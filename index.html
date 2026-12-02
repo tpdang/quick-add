@@ -28,6 +28,11 @@
   textarea, input, select { width: 100%; font: inherit; color: var(--text); background: var(--bg); padding: 12px;
          border: 1px solid #444746; border-radius: 12px; }
   textarea:focus, input:focus, select:focus { outline: none; border-color: var(--blue); }
+  /* iOS draws date and time fields at their own width; make them fit their box. */
+  input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%;
+         min-height: 48px; text-align: left; }
+  input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; }
+  #eTimes > div { min-width: 0; }
   textarea { resize: none; }
   select { -webkit-appearance: none; appearance: none; padding-right: 30px;
          background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239aa0a6' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center; }
