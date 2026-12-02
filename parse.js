@@ -11,8 +11,30 @@ var MONTH_RE_ = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 var DAY_RE_ = '(monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sunday)';
 var NUM_WORDS_ = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, half: 0.5 };
 
+/**
+ * Spoken times as digits, so dictation works like typing: "at seven" -> "at 7", "seven thirty pm" -> "7:30 pm",
+ * "from seven to eleven" -> "from 7 to 11", "half past three" -> "3:30", "quarter to five" -> "4:45".
+ * Only next to a time word (at, from, by, until, around, between, am/pm, o'clock), so "talk to two people" stays.
+ */
+var HOUR_WORDS_ = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+var MINUTE_WORDS_ = { 'oh five': 5, 'o five': 5, ten: 10, fifteen: 15, twenty: 20, 'twenty five': 25, thirty: 30, 'thirty five': 35,
+  forty: 40, 'forty five': 45, fifty: 50, 'fifty five': 55 };
+function wordTimes_(text) {
+  var H = '(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
+  var M = '(?:\\s+(oh five|o five|twenty[ -]five|thirty[ -]five|forty[ -]five|fifty[ -]five|fifteen|twenty|thirty|forty|fifty|ten))?';
+  function h(w) { return HOUR_WORDS_[w.toLowerCase()]; }
+  function mm(w) { return w ? ':' + ('0' + MINUTE_WORDS_[w.toLowerCase().replace(/-/g, ' ')]).slice(-2) : ''; }
+  return String(text || '')
+    .replace(new RegExp('\\bhalf past ' + H + '\\b', 'gi'), function (m, a) { return h(a) + ':30'; })
+    .replace(new RegExp('\\bquarter past ' + H + '\\b', 'gi'), function (m, a) { return h(a) + ':15'; })
+    .replace(new RegExp('\\bquarter (?:to|till|of) ' + H + '\\b', 'gi'), function (m, a) { return (h(a) === 1 ? 12 : h(a) - 1) + ':45'; })
+    .replace(new RegExp('\\b(at|from|until|till|til|by|around|between)\\s+' + H + M + '\\b', 'gi'), function (m, p, a, b) { return p + ' ' + h(a) + mm(b); })
+    .replace(new RegExp('(\\d(?::\\d\\d)?\\s*(?:am|pm)?\\s*(?:to|-|until|till|and)\\s+)' + H + M + '\\b', 'gi'), function (m, p, a, b) { return p + h(a) + mm(b); })
+    .replace(new RegExp('\\b' + H + M + '(?=\\s*(?:am|pm|a\\.m|p\\.m|o\\s?\'?clock)\\b)', 'gi'), function (m, a, b) { return h(a) + mm(b); });
+}
+
 function parseWhen_(text, now) {
-  var s = ' ' + String(text || '').replace(/\b([ap])\.\s?m\.?/gi, '$1m').replace(/\s+/g, ' ') + ' ';
+  var s = ' ' + wordTimes_(text).replace(/\b([ap])\.\s?m\.?/gi, '$1m').replace(/\s+/g, ' ') + ' ';
   var low = s.toLowerCase();
   var today = ymd_(now), nowMin = nowMinutes_(now), wd = weekday_(now);
   var r = { date: null, start: null, end: null, allDay: false, duration: null, hint: null };
