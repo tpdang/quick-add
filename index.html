@@ -424,7 +424,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.9';
+const APP_VERSION = 'v1.0.10';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -836,17 +836,19 @@ function colHtml(ymd, today) {
     const list = (nodes, here, psp) => {
       const inner = here ? nodes.filter(n => n.it.k === 'event' && going(n.sp)).pop() : null;
       const mine = here && !inner;
-      // In the card you're in, the time between its items (and before the first, and after the last) gets room,
-      // about 15px an hour, so the line moves down through it as the time passes instead of waiting by the next item.
-      const pxMin = mine ? Math.min(0.5, Math.max(0.2, 110 / (psp.e - psp.s))) : 0;
-      const gap = min => { const px = Math.round(Math.min(90, min * pxMin)); return px >= 6 ? '<div class="nowgap" style="height:' + px + 'px"></div>' : ''; };
+      // The time between the items inside a card (and before the first, and after the last) gets a little room, so
+      // the card shows roughly when things happen in it. The card you're in gets more (about 15px an hour), so the
+      // now line moves down through it as the time passes instead of waiting by the next item.
+      const dur = psp.e - psp.s;
+      const pxMin = mine ? Math.min(0.5, Math.max(0.2, 110 / dur)) : Math.min(0.2, Math.max(0.08, 45 / dur)), cap = mine ? 90 : 30;
+      const gap = min => { const px = Math.round(Math.min(cap, min * pxMin)); return px >= 5 ? '<div class="nowgap" style="height:' + px + 'px"></div>' : ''; };
       let h = '', at = psp.s;
       nodes.forEach(n => {
-        if (mine) h += gap(n.sp.s - at);
+        h += gap(n.sp.s - at);
         h += kid(n, n === inner, mine);
         at = Math.max(at, n.it.k === 'task' ? n.sp.s : n.sp.e);
       });
-      if (mine) h += gap(psp.e - at);
+      h += gap(psp.e - at);
       return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '">' + h + '</div>';
     };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
@@ -1468,12 +1470,27 @@ async function openSettings() {
   fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { WIDGET_CODE = t; }).catch(() => {});
   SET_DIRTY = false;
   const saved = store.get('qa-settings', null);
-  if (saved) fillSettings(saved); else $('sCals').innerHTML = '<div class="empty">Loading…</div>';
+  if (saved) { fillSettings(saved); prefetchOff(saved); } else $('sCals').innerHTML = '<div class="empty">Loading…</div>';
   try {
     const s = await api('settings');
     store.set('qa-settings', s);
+    if (!saved) prefetchOff(s);
     if (VIEW === 'set' && !SET_DIRTY) fillSettings(s);
   } catch (e) { if (!saved) say('setMsg', e.message, true); }
+}
+/** Events of the calendars you don't show, by calendar and day, read when Settings opens (see saveSettings). */
+let OFFCAL = {};
+function prefetchOff(s) {
+  const off = s.calendars.filter(c => !c.on).map(c => c.id), have = Object.keys(DAYS).sort();
+  if (!off.length || !have.length) return;
+  const from = have[0] > addDays(SEL, -14) ? have[0] : addDays(SEL, -14), last = have[have.length - 1];
+  const n = Math.min(42, Math.round((dateOf(last) - dateOf(from)) / 864e5) + 1);
+  api('calItems', { cals: off, from, n }).then(r => {
+    const got = {};
+    off.forEach(id => { got[id] = {}; });
+    (r.days || []).forEach(d => d.items.forEach(it => { if (got[it.c]) (got[it.c][d.ymd] = got[it.c][d.ymd] || []).push(it); }));
+    off.forEach(id => { OFFCAL[id] = got[id]; });
+  }).catch(() => {});
 }
 function fillSettings(s) {
     $('sCals').innerHTML = s.calendars.map(c => '<label class="chk"><input type="checkbox" value="' + esc(c.id) + '"' + (c.on ? ' checked' : '') + '>' +
@@ -1521,6 +1538,25 @@ function saveSettings() {
   const sv = store.get('qa-settings', null);
   if (sv) { sv.calendars.forEach(c => { c.on = ids.includes(c.id); }); sv.calendars.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); sv.order = order; sv.defaults = { cal: $('sDefCal').value, list: $('sDefList').value }; store.set('qa-settings', sv); }
   if (META) META.order = order; // the hours show in the new order right away
+  // Calendars turned off leave the days now (kept, in case you turn them back on); ones turned on come in from
+  // what Settings read when it opened. The full load after saving confirms it all.
+  const onNow = new Set(ids), listed = new Set(order);
+  Object.keys(DAYS).forEach(y => {
+    DAYS[y] = DAYS[y].filter(it => {
+      if (it.k !== 'event' || onNow.has(it.c)) return true;
+      if (listed.has(it.c)) { const c = OFFCAL[it.c] = OFFCAL[it.c] || {}; (c[y] = c[y] || []).push(it); return false; }
+      return true;
+    });
+  });
+  ids.forEach(id => {
+    const c = OFFCAL[id]; if (!c) return;
+    Object.keys(c).forEach(y => {
+      if (!DAYS[y]) return;
+      c[y].forEach(it => { if (!DAYS[y].some(x => x.k === 'event' && x.id === it.id && x.st === it.st)) DAYS[y].push(it); });
+    });
+    delete OFFCAL[id];
+  });
+  saveLocal();
   goHome();
   OP_AT = Date.now();
   api('saveSettings', { calendars: ids, order, cal: $('sDefCal').value, list: $('sDefList').value })
