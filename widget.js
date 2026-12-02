@@ -14,14 +14,10 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.0'; // matches the number next to the title in QuickCal
-// A widget can't open a home-screen web app itself (iOS passes every tap through Scriptable, which can't), but a
-// Shortcut can. Empty space and the day strip run the Shortcut named here, which opens the QuickCal app.
-// Rows open that exact item (in Safari: the web app can't be sent to one item). Widget Parameter "safari" sends
-// empty space to Safari too, for when there's no Shortcut.
-const SHORTCUT = 'Open QuickCal';
+const VERSION = 'v1.1'; // matches the number next to the title in QuickCal
+// Every tap opens QuickCal in Safari: rows open that exact item, empty space and the day strip open the day.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
-function appUrl(key) { return params().includes('safari') ? APP + '#k=' + key : 'shortcuts://run-shortcut?name=' + encodeURIComponent(SHORTCUT); }
+function appUrl(key) { return APP + '#k=' + key; }
 const KC = 'quickcal-key';
 const C = { bg: new Color('#1f1f1f'), card: new Color('#2b2b2b'), text: new Color('#e3e3e3'), muted: new Color('#9aa0a6'),
   blue: new Color('#a8c7fa'), red: new Color('#f28b82'), green: new Color('#81c995'), track: new Color('#ffffff', 0.1), now: new Color('#ea4335') };
