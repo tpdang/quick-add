@@ -22,6 +22,7 @@
          padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 150px); -webkit-user-select: none; user-select: none; }
   input, textarea { -webkit-user-select: text; user-select: text; }
   h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0; }
+  h1 .ver { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--dim); opacity: .7; vertical-align: 3px; margin-left: 2px; }
   h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 20px 4px 8px; }
   h2.today { color: var(--blue); } h2.late { color: var(--red); }
   .card { background: var(--card); border-radius: 16px; padding: 2px 14px; margin-bottom: 10px; }
@@ -327,7 +328,7 @@
 
 <!-- First run: no key on this device yet -->
 <section id="vKey" hidden>
-  <h1>QuickCal</h1>
+  <h1>QuickCal <span class="ver"></span></h1>
   <div class="card pad">
     <p style="margin-top:0">Open the <b>“Open QuickCal”</b> notification in Bark to connect this device, or paste your key here.</p>
     <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Key">
@@ -338,7 +339,7 @@
 
 <!-- Home: week strip + day timeline, or the week as a list -->
 <section id="vHome" hidden>
-  <div class="top"><h1>QuickCal</h1>
+  <div class="top"><h1>QuickCal <span class="ver"></span></h1>
     <div class="row" style="flex:0 0 auto"><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
   <div class="seg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab">Day</button><button id="mTwo" role="tab">2 days</button><button id="mWeek" role="tab">Week</button></div>
   <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div></div>
@@ -410,6 +411,9 @@
 <script src="parse.js"></script>
 <script>
 'use strict';
+// Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
+const APP_VERSION = 'v1.0';
+document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
 const store = {

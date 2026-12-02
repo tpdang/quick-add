@@ -14,8 +14,14 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-// Taps open the QuickCal app on your home screen (webapp://, iOS 16.4+), not a Safari tab. Set to APP to use Safari.
-const OPEN = 'webapp://tpdang.github.io/quick-add/';
+const VERSION = 'v1.0'; // matches the number next to the title in QuickCal
+// A widget can't open a home-screen web app itself (iOS passes every tap through Scriptable, which can't), but a
+// Shortcut can. Empty space and the day strip run the Shortcut named here, which opens the QuickCal app.
+// Rows open that exact item (in Safari: the web app can't be sent to one item). Widget Parameter "safari" sends
+// empty space to Safari too, for when there's no Shortcut.
+const SHORTCUT = 'Open QuickCal';
+function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
+function appUrl(key) { return params().includes('safari') ? APP + '#k=' + key : 'shortcuts://run-shortcut?name=' + encodeURIComponent(SHORTCUT); }
 const KC = 'quickcal-key';
 const C = { bg: new Color('#1f1f1f'), card: new Color('#2b2b2b'), text: new Color('#e3e3e3'), muted: new Color('#9aa0a6'),
   blue: new Color('#a8c7fa'), red: new Color('#f28b82'), green: new Color('#81c995'), track: new Color('#ffffff', 0.1), now: new Color('#ea4335') };
@@ -92,10 +98,10 @@ function dayItems(d, ymd) { const x = (d.days || []).find(y => y.ymd === ymd); r
 function startOf(it, ymd) { return it.k === 'task' ? (it.minutes == null ? null : dateOf(ymd, it.minutes).getTime()) : (it.allDay ? null : it.st); }
 /** A row's link. It carries the item's name, time and place too, so QuickCal shows it the moment it opens. */
 function itemUrl(it, key) {
-  if (!it.s) return OPEN;
+  if (!it.s) return appUrl(key);
   const p = '/' + encodeURIComponent(JSON.stringify({ n: it.name, w: it.when || '', c: String(it.cal || '').replace(/@.*$/, ''), loc: it.location || '', u: it.urgent ? 1 : 0 }));
-  return it.k === 'task' ? OPEN + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s + p
-    : OPEN + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s + p;
+  return it.k === 'task' ? APP + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s + p
+    : APP + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s + p;
 }
 /** Opens Scriptable to reload this script's data (a widget can't refresh itself on a tap). */
 function refreshUrl() { return 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?refresh=1'; }
@@ -157,11 +163,11 @@ function strip(w, d, key) {
   const s = w.addStack(), today = ymdOf(new Date()), mon = addDays(today, 1 - ((new Date().getDay()) || 7));
   for (let i = 0; i < 7; i++) {
     const y = addDays(mon, i), st = stats(d, y), col = s.addStack();
-    col.layoutVertically(); col.centerAlignContent(); col.size = new Size(40, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
-    col.url = OPEN;
+    col.layoutVertically(); col.centerAlignContent(); col.size = new Size(44, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
+    col.url = appUrl(key);
     // today: an outline and a see-through fill (a solid fill turns into a blob in tinted mode, hiding the day)
     if (y === today) { col.backgroundColor = new Color('#a8c7fa', 0.12); col.borderWidth = 1; col.borderColor = new Color('#a8c7fa', 0.45); }
-    const top = col.addStack(); top.addSpacer(); text(top, 'MTWTFSS'[i] + ' | ' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); top.addSpacer();
+    const top = col.addStack(); top.addSpacer(); const dayLab = text(top, 'MTWTFSS'[i] + '\u2009|\u2009' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); dayLab.minimumScaleFactor = 0.6; top.addSpacer();
     col.addSpacer(3);
     const barRow = col.addStack(); barRow.addSpacer();
     const bar = barRow.addStack(); bar.layoutVertically(); bar.size = new Size(16, 28); bar.cornerRadius = 3; bar.backgroundColor = C.track;
@@ -178,7 +184,7 @@ function overdueLine(parent, d) {
   const f = parent.addStack(); f.centerAlignContent();
   if (n) text(f, n + ' overdue', 11, new Color('#fdd663'), 'semi');
   f.addSpacer();
-  text(f, d.stale ? 'offline · ' + (d.at || '') : 'updated ' + String(d.at || '').toLowerCase().replace(/\s+/g, ''), 10, C.muted);
+  text(f, VERSION + ' · ' + (d.stale ? 'offline · ' + (d.at || '') : 'updated ' + String(d.at || '').toLowerCase().replace(/\s+/g, '')), 10, C.muted);
   f.addSpacer(6);
   reloadButton(f);
 }
@@ -279,7 +285,7 @@ async function build(family) {
   const w = new ListWidget();
   const key = await getKey();
   if (!key) { text(w, 'Open this script in Scriptable once to add your QuickCal key.', 12, C.text); w.backgroundColor = C.bg; return w; }
-  w.url = OPEN;
+  w.url = appUrl(key);
   let d;
   try { d = await getData(key); }
   catch (e) { w.backgroundColor = C.bg; text(w, 'QuickCal', 14, C.blue, 'bold'); text(w, 'Couldn\'t load: ' + (e.message || e), 11, C.muted).lineLimit = 3; return w; }
@@ -289,7 +295,7 @@ async function build(family) {
   else if (family === 'accessoryRectangular') lockRect(w, d);
   else if (family === 'accessoryInline' || family === 'accessoryCircular') lockInline(w, d);
   else large(w, d, key);
-  if (String(args.widgetParameter || '').trim().toLowerCase() === 'refresh') w.url = refreshUrl();
+  if (params().includes('refresh')) w.url = refreshUrl();
   // refresh by the next start (or in 15 minutes); iOS decides the exact time
   const nn = nowNext(d), next = nn.coming[0];
   let at = Date.now() + 15 * 60000;
@@ -320,12 +326,12 @@ if (config.runsInWidget) {
     a.title = 'Couldn\'t reach QuickCal';
     a.message = err + '\n\nTap ↻ again in a moment.';
     a.addAction('Done'); a.addAction('Open QuickCal');
-    if (await a.presentAlert() === 1) Safari.open(OPEN);
+    if (await a.presentAlert() === 1) Safari.open(APP);
   }
 } else {
   const ok = !(await reload()); // running it in the app reloads the widget too
   const a = new Alert();
-  a.title = 'QuickCal widget' + (ok ? ' · updated' : '');
+  a.title = 'QuickCal widget ' + VERSION + (ok ? ' · updated' : '');
   a.message = 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings. Tap ↻ on the widget to reload it.';
   ['Small', 'Medium', 'Large'].forEach(s => a.addAction(s));
   a.addDestructiveAction('Change key');
