@@ -132,9 +132,10 @@
   .two .anyh { font-size: 11px; margin: 10px 2px 6px; }
   .two .odbar { font-size: 12px; padding: 7px 9px; } .two .odbar span { white-space: normal; }
   /* 3 days: the calendar's color fills the card (so the calendar's name can go), the essentials only */
-  .three .it:not(.task) { background: color-mix(in srgb, var(--c) 24%, var(--card)); }
-  .three .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
-  .three .kid .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--card)); }
+  #days.three .it:not(.task) { background: color-mix(in srgb, var(--c) 24%, var(--card)); }
+  #days.three .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
+  #days.three .kid .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--card)); }
+  #days.three .kid .kid .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
   .three .it { padding: 4px 6px; border-radius: 8px; }
   .three .it .nm { font-size: 12px; line-height: 1.25; -webkit-line-clamp: 3; }
   .three .it .sb { font-size: 10.5px; } .three .it .tm { color: var(--text); opacity: .8; }
@@ -160,6 +161,10 @@
   .done .nm { text-decoration: line-through; color: var(--muted); font-weight: 500; }
   .kids { margin-top: 7px; display: flex; flex-direction: column; gap: 5px; }
   /* inside a bigger event: the same card, smaller; each level a shade apart so three deep still reads */
+  .it:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--card)); }
+  .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--bg)); }
+  .kid .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--card)); }
+  .kid .kid .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--bg)); }
   .kid { display: block; background: var(--bg); border-radius: 8px; padding: 5px 9px; border-left: 3px solid var(--c, var(--blue)); cursor: pointer; min-width: 0; }
   .kid .kid { background: var(--card); } .kid .kid .kid { background: var(--bg); }
   .kid .kids { margin-top: 5px; }
@@ -419,7 +424,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.8';
+const APP_VERSION = 'v1.0.9';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -787,7 +792,7 @@ function colHtml(ymd, today) {
   const anyTime = shown.filter(i => i.k === 'task' && i.minutes == null);
 
   let t = '';
-  allDay.forEach(it => { t += '<div class="ent"><div class="t">All day</div>' + card(it, row(it), ymd) + '</div>'; });
+  allDay.forEach(it => { t += '<div class="ent"><div class="t">All day</div>' + card(it, row(it), ymd, it.end <= Date.now()) + '</div>'; });
   // Long events (a shift, 3 hours or more) hold what happens inside them; inside, an event holds what fits
   // inside it in turn, as deep as it goes (a class inside a shift, a call inside the class).
   const used = new Set();
@@ -825,7 +830,7 @@ function colHtml(ymd, today) {
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
     const tl = it.k === 'task' ? fmtMin(en.s) : fmtMin(en.s) + '<span>' + (en.e >= 1440 ? '…' : fmtMin(en.e)) + '</span>';
     let kids = '';
-    const nowBar = sp => '<i class="nowin" aria-hidden="true" style="width:' + Math.round(Math.min(100, Math.max(3, (nm - sp.s) / (sp.e - sp.s) * 100))) + '%"></i>';
+    const nowBar = (sp, main) => '<i class="nowin' + (main ? ' main' : '') + '" aria-hidden="true" style="width:' + Math.round(Math.min(100, Math.max(3, (nm - sp.s) / (sp.e - sp.s) * 100))) + '%"></i>';
     // A list of nested items. When its card holds "now": the line goes inside the item that's going on now (if one
     // is), or else in this card at its time (placeNow works out where, from the times on the items: data-s/data-e).
     const list = (nodes, here, psp) => {
@@ -851,14 +856,14 @@ function colHtml(ymd, today) {
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"' + at + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
         '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
-      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (here && !n.kids.length ? nowBar(sp) : '') +
+      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
         '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + '<span class="rest"> · ' +
         esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
     };
     const here = en === holder;
     if (en.kids.length) kids = list(en.kids, here, en);
-    t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, here && !en.kids.length ? nowBar(en) : '') + '</div>';
+    t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '') + '</div>';
   });
   if (anyTime.length) {
     t += '<div class="anyh">Any time</div>';
@@ -899,7 +904,7 @@ function placeNow(col) {
   const tl = col.querySelector('.tl'); if (!tl) return;
   tl.querySelectorAll('.nowx').forEach(e => e.remove());
   if (!tl.clientWidth) return; // hidden: drawn when it shows
-  const k = tl.querySelector('.nowlist'), b = tl.querySelector('.nowin'), a = k || b; if (!a) return;
+  const k = tl.querySelector('.nowlist'), b = tl.querySelector('.nowin.main'), a = k || b; if (!a) return;
   const card = a.closest('.ent') && a.closest('.ent').querySelector(':scope > .it'); if (!card) return;
   const T = tl.getBoundingClientRect(), A = a.getBoundingClientRect(), C = card.getBoundingClientRect();
   const y = k ? nowY(k, nowMin(), T) : A.bottom - 1.5 - T.top, x = C.left - T.left;

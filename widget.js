@@ -14,7 +14,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.0.8'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.0.9'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -159,15 +159,15 @@ function row(parent, it, ymd, key, size, prog, f) {
   r.addSpacer(7);
   const col = prog ? r.addStack() : r;
   if (prog) col.layoutVertically();
-  // the event you're in: an outlined NOW in front of its name, readable when the home screen tints everything one color
+  // every event going on now: an outlined NOW in front of its name, readable when the home screen tints everything one color
   let line = col;
-  if (prog && prog.here) {
+  if (prog) {
     line = col.addStack(); line.centerAlignContent();
     const b = line.addStack(); b.borderWidth = 1; b.borderColor = C.red; b.cornerRadius = 4; b.setPadding(1, 4, 1, 4);
     text(b, 'NOW', size - 5, C.red, 'bold');
     line.addSpacer(5);
   }
-  const nm = text(line, (it.urgent ? '‼️ ' : '') + it.name, size, it.done ? C.muted : C.text, prog && prog.here ? 'bold' : 'semi');
+  const nm = text(line, (it.urgent ? '‼️ ' : '') + it.name, size, it.done ? C.muted : C.text, prog ? 'bold' : 'semi');
   if (it.k === 'event' && it.end < Date.now()) nm.textOpacity = 0.5;
   if (prog) {
     col.addSpacer(3);
