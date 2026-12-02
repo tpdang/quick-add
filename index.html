@@ -413,6 +413,12 @@
   .vanish { opacity: 0 !important; scale: .97; height: 0 !important; min-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important;
     padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; transition: opacity .16s ease, scale .16s ease, height .26s cubic-bezier(.2, .8, .2, 1),
     margin .26s cubic-bezier(.2, .8, .2, 1), padding .26s cubic-bezier(.2, .8, .2, 1); }
+  /* one-motion changes (hiding or showing done tasks): every row slides, resizes and fades together */
+  ::view-transition-group(*) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .26s; }
+  /* a row that goes fades out quickly, before others slide over it; one that comes waits until there's room */
+  ::view-transition-old(*):only-child { animation-duration: .14s; }
+  ::view-transition-new(*):only-child { animation-duration: .2s; animation-delay: .17s; animation-fill-mode: both; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
   /* item page (from notification links) */
@@ -582,7 +588,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.18';
+const APP_VERSION = 'v1.1.19';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -825,7 +831,7 @@ function render() {
   const moved = ensureRange() || !$('days').children.length;
   if (moved) buildCols();
   const cols = $('days').children, btns = $('strip').children, today = localYmd();
-  const before = !moved && FLIP_UNTIL > Date.now() ? flipSnap() : null; // (before ROWMAP changes: it names the rows)
+  const before = !IN_MORPH && !moved && FLIP_UNTIL > Date.now() ? flipSnap() : null; // (before ROWMAP changes: it names the rows)
   ROWMAP = {};
   for (let i = 0; i < RANGE.n; i++) {
     const y = addDays(RANGE.start, i);
@@ -862,6 +868,32 @@ function flipKey(el) {
   }
   if (el.classList.contains('kid')) { const it = rowItem(el.dataset.r); return it ? 'k:' + itKey(it) : null; }
   return el.className.split(' ')[0];
+}
+/**
+ * Changes the page in one motion: the browser pictures the rows before and after the change, then fades out what
+ * goes, fades in what comes, and slides and resizes the rest, all together (Safari 18 and up). Where it can't, the
+ * change is folded and slid in two steps (fold, flipPlay).
+ */
+let IN_MORPH = false;
+const VTN = new Map();
+function canMorph() { return !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function morph(fn) {
+  if (!canMorph()) { fn(); return; }
+  nameRows();
+  const t = document.startViewTransition(() => { IN_MORPH = true; try { fn(); } finally { IN_MORPH = false; } nameRows(); });
+  t.finished.finally(() => document.querySelectorAll('#days [style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; }));
+}
+/** A name per row on screen (the same row keeps its name), so the browser can match each one before and after. */
+function nameRows() {
+  const used = new Set(), W = innerWidth, H = innerHeight;
+  flipEls().forEach(([k, el]) => {
+    el.style.viewTransitionName = '';
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.bottom < -80 || r.top > H + 80 || r.right < 0 || r.left > W || used.has(k)) return;
+    used.add(k);
+    if (!VTN.has(k)) VTN.set(k, 'qv' + VTN.size);
+    el.style.viewTransitionName = VTN.get(k);
+  });
 }
 function itKey(it) { return it.k + ':' + (it.id || it.name) + ':' + (it.k === 'event' ? it.st : ''); }
 function flipEls() {
@@ -1659,6 +1691,7 @@ function fold(els, then) {
   els = els.map(el => el.matches('.it') && el.parentElement.matches('.ent') ? el.parentElement : el);
   smooth();
   if (!els.length) { then(); return; }
+  if (canMorph()) { morph(then); return; }
   els.forEach(el => { el.style.height = el.offsetHeight + 'px'; });
   void document.body.offsetHeight;
   els.forEach(el => el.classList.add('vanish'));
@@ -2050,7 +2083,7 @@ $('days').addEventListener('click', e => {
   if (e.target.closest('.hidedone')) {
     HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); smooth();
     // hiding: the done ones fold away first; showing: they fade in where they go and the rest makes room
-    if (HIDEDONE) fold([...document.querySelectorAll('#days .it.done[data-r], #days .kid.done[data-r]')], render); else render();
+    if (HIDEDONE) fold([...document.querySelectorAll('#days .it.done[data-r], #days .kid.done[data-r]')], render); else if (canMorph()) morph(render); else render();
     return;
   }
   const r = e.target.closest('[data-r]');
