@@ -408,7 +408,9 @@
   #toast { transition: opacity .2s ease, translate .2s ease; } #toast.out { opacity: 0; translate: 0 8px; }
   .fadein { animation: fadein .2s ease; } @keyframes fadein { from { opacity: 0; } }
   .cardin { animation: cardin .22s cubic-bezier(.2,.8,.2,1); } @keyframes cardin { from { opacity: 0; translate: 18px 0; } }
-  .vanish { opacity: 0 !important; scale: .96; transition: opacity .18s ease, scale .18s ease; }
+  .vanish { opacity: 0 !important; scale: .97; height: 0 !important; min-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important;
+    padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; transition: opacity .16s ease, scale .16s ease, height .26s cubic-bezier(.2, .8, .2, 1),
+    margin .26s cubic-bezier(.2, .8, .2, 1), padding .26s cubic-bezier(.2, .8, .2, 1); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
   /* item page (from notification links) */
@@ -578,7 +580,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.13';
+const APP_VERSION = 'v1.1.14';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -821,6 +823,7 @@ function render() {
   const moved = ensureRange() || !$('days').children.length;
   if (moved) buildCols();
   const cols = $('days').children, btns = $('strip').children, today = localYmd();
+  const before = !moved && FLIP_UNTIL > Date.now() ? flipSnap() : null; // (before ROWMAP changes: it names the rows)
   ROWMAP = {};
   for (let i = 0; i < RANGE.n; i++) {
     const y = addDays(RANGE.start, i);
@@ -836,7 +839,63 @@ function render() {
   fitHeight(); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc && !tc.querySelector('.nowx')) placeNow(tc);
   weekHead();
   markJust();
+  if (before) flipPlay(before);
   needData();
+}
+
+// ---------- smooth changes ----------
+/**
+ * After a tap changes the day (a tick, a done task hidden or shown, an edit), the next draws of the page, for a few
+ * seconds while Google catches up, slide what moved from where it was, fade in what's new and fade text that
+ * changed. Going away is vanish(): it fades and folds shut, so what's under it slides up.
+ */
+let FLIP_UNTIL = 0;
+function smooth() { FLIP_UNTIL = Date.now() + 5000; }
+const FLIP_SEL = '.ent, .kid, .anyh, .hidedone, .nowl, .nowcard, .odbar, .empty';
+function flipKey(el) {
+  if (el.classList.contains('ent')) {
+    const c = el.querySelector(':scope > .it[data-r]'), f = el.querySelector(':scope > [data-free]');
+    const it = c && rowItem(c.dataset.r);
+    return it ? 'e:' + itKey(it) : f ? 'f:' + f.dataset.free : null;
+  }
+  if (el.classList.contains('kid')) { const it = rowItem(el.dataset.r); return it ? 'k:' + itKey(it) : null; }
+  return el.className.split(' ')[0];
+}
+function itKey(it) { return it.k + ':' + (it.id || it.name) + ':' + (it.k === 'event' ? it.st : ''); }
+function flipEls() {
+  const out = [];
+  [...$('days').children].forEach(col => col.querySelectorAll(FLIP_SEL).forEach(el => { const k = flipKey(el); if (k) out.push([col.dataset.col + '|' + k, el]); }));
+  return out;
+}
+function flipSnap() {
+  const m = new Map();
+  flipEls().forEach(([k, el]) => { const r = el.getBoundingClientRect(); if (r.width) m.set(k, { x: r.left, y: r.top, text: el.textContent }); });
+  return m;
+}
+function flipPlay(before) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const moved = new Map(), ease = 'cubic-bezier(.2, .8, .2, 1)', W = innerWidth, H = innerHeight;
+  const off = (x, y, w, h) => x + w < 0 || x > W || y + h < 0 || y > H; // off screen: no one sees it move
+  flipEls().forEach(([k, el]) => {
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    const o0 = before.get(k);
+    if (off(r.left, r.top, r.width, r.height) && (!o0 || off(o0.x, o0.y, r.width, r.height))) return;
+    // how far the nearest thing around it that slides has moved: it goes along with that
+    let up = [0, 0];
+    for (let p = el.parentElement; p && p.id !== 'days'; p = p.parentElement) if (moved.has(p)) { up = moved.get(p); break; }
+    const o = before.get(k);
+    if (!o) { // new here: fades in
+      moved.set(el, up);
+      el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out', delay: 60, fill: 'backwards' });
+      return;
+    }
+    const dx = o.x - r.left, dy = o.y - r.top; moved.set(el, [dx, dy]);
+    const ox = dx - up[0], oy = dy - up[1];
+    if (Math.abs(ox) > 0.5 || Math.abs(oy) > 0.5) el.animate([{ transform: 'translate(' + ox + 'px,' + oy + 'px)' }, { transform: 'none' }], { duration: 320, easing: ease });
+    if (o.text !== el.textContent && !el.matches('.ent, .kid')) el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  });
+  // the now line is drawn where things end up: it shows once they're there
+  document.querySelectorAll('#days .nowx').forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 300, fill: 'backwards' }));
 }
 
 function stripHtml(y, i) {
@@ -1106,7 +1165,7 @@ function placeNow(col) {
   // a card with nothing inside: its own bar shows the progress; a faint stretch joins the dot to it
   const gap = k ? 0 : b.getBoundingClientRect().left - C.left;
   el.innerHTML = '<span>' + fmtMin(nowMin()) + '</span><b style="left:' + x + 'px"></b>' +
-    (k ? '<i style="left:' + x + 'px"></i>' : gap > 6 ? '<i style="left:' + x + 'px;right:auto;width:' + Math.round(gap) + 'px"></i>' : '');
+    (k ? '<i style="left:' + x + 'px;right:auto;width:' + Math.round(C.width) + 'px"></i>' : gap > 6 ? '<i style="left:' + x + 'px;right:auto;width:' + Math.round(gap) + 'px"></i>' : '');
   tl.appendChild(el);
 }
 /** "Free · 3½h" with one small bar per hour (a half bar for a half hour), so a long gap looks long. */
@@ -1177,7 +1236,7 @@ function markJust() {
   });
 }
 async function setDone(it, done) {
-  it.done = done;
+  it.done = done; smooth();
   if (done) {
     JUSTDONE[it.id] = Date.now();
     // "Hide done" on: it stays for its tick, then fades away
@@ -1591,12 +1650,21 @@ function background(p, okText, onUndo) {
 /** Fades an item out where it shows, then runs `then`. */
 function vanish(it, then) {
   const els = [...document.querySelectorAll('#days .it[data-r], #days .kid[data-r]')].filter(el => rowItem(el.dataset.r) === it);
+  fold(els, then);
+}
+/** Fades rows out and folds them shut (a top-level card with its time), then runs `then`, smoothly drawn. */
+function fold(els, then) {
+  els = els.map(el => el.matches('.it') && el.parentElement.matches('.ent') ? el.parentElement : el);
+  smooth();
   if (!els.length) { then(); return; }
-  els.forEach(el => { el.style.height = el.offsetHeight + 'px'; void el.offsetHeight; el.classList.add('vanish'); });
-  setTimeout(then, 200);
+  els.forEach(el => { el.style.height = el.offsetHeight + 'px'; });
+  void document.body.offsetHeight;
+  els.forEach(el => el.classList.add('vanish'));
+  setTimeout(then, 270);
 }
 /** Puts what the sheet says onto the item on screen, and moves it to its new day. */
 function applyLocal(it, S, descChanged) {
+  smooth();
   removeLocal(it);
   it.name = S.name.trim(); it.urgent = S.urgent; it.busy = true;
   if (it.k === 'task') {
@@ -1646,7 +1714,7 @@ function sheetAction(what, arg, btn) {
     background(p, 'Deleted: ' + it.name, what === 'delete' ? () => p.then(serverUndo, () => {}) : null);
     return;
   }
-  if (local) { local.busy = true; render(); }
+  if (local) { local.busy = true; smooth(); render(); }
   if (what === 'snooze' || what === 'unsnooze') p.then(r => { if (local) { local.snooze = r.until || 0; local.busy = false; render(); } }, () => {});
   background(p);
 }
@@ -1977,7 +2045,12 @@ $('days').addEventListener('click', e => {
   const fr = e.target.closest('[data-free]');
   if (fr) { const [y, m] = fr.dataset.free.split('|'); startAdd(y, +m); return; }
   if (e.target.closest('.sortBtn')) { openSorter(); return; }
-  if (e.target.closest('.hidedone')) { HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); render(); return; }
+  if (e.target.closest('.hidedone')) {
+    HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); smooth();
+    // hiding: the done ones fold away first; showing: they fade in where they go and the rest makes room
+    if (HIDEDONE) fold([...document.querySelectorAll('#days .it.done[data-r], #days .kid.done[data-r]')], render); else render();
+    return;
+  }
   const r = e.target.closest('[data-r]');
   if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it && !it.pending && !it.busy) openSheet(it); }
 });
