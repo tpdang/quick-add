@@ -16,7 +16,7 @@ const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQb
 const APP = 'https://tpdang.github.io/quick-add/';
 const KC = 'quickcal-key';
 const C = { bg: new Color('#1f1f1f'), card: new Color('#2b2b2b'), text: new Color('#e3e3e3'), muted: new Color('#9aa0a6'),
-  blue: new Color('#a8c7fa'), red: new Color('#f28b82'), green: new Color('#81c995'), track: new Color('#3a3a3a'), now: new Color('#ea4335') };
+  blue: new Color('#a8c7fa'), red: new Color('#f28b82'), green: new Color('#81c995'), track: new Color('#ffffff', 0.1), now: new Color('#ea4335') };
 
 // ---------- data ----------
 async function getKey() {
@@ -149,7 +149,7 @@ function header(w, d, sizeBig) {
   text(h, now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), sizeBig, C.text, 'bold');
   h.addSpacer();
   const st = stats(d, ymdOf(now));
-  if (st.work) { const c = h.addStack(); c.backgroundColor = new Color('#1e3a28'); c.cornerRadius = 8; c.setPadding(2, 7, 2, 7); text(c, 'Work ' + hrs(st.work), 11, new Color('#b7f0c6'), 'semi'); }
+  if (st.work) { const c = h.addStack(); c.backgroundColor = new Color('#81c995', 0.18); c.cornerRadius = 8; c.setPadding(2, 7, 2, 7); text(c, 'Work ' + hrs(st.work), 11, new Color('#b7f0c6'), 'semi'); }
 }
 function strip(w, d, key) {
   const s = w.addStack(), today = ymdOf(new Date()), mon = addDays(today, 1 - ((new Date().getDay()) || 7));
@@ -157,7 +157,8 @@ function strip(w, d, key) {
     const y = addDays(mon, i), st = stats(d, y), col = s.addStack();
     col.layoutVertically(); col.centerAlignContent(); col.size = new Size(40, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
     col.url = APP + '#k=' + key;
-    if (y === today) col.backgroundColor = C.card;
+    // today: an outline and a see-through fill (a solid fill turns into a blob in tinted mode, hiding the day)
+    if (y === today) { col.backgroundColor = new Color('#a8c7fa', 0.12); col.borderWidth = 1; col.borderColor = new Color('#a8c7fa', 0.45); }
     const top = col.addStack(); top.addSpacer(); text(top, 'MTWTFSS'[i] + ' ' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); top.addSpacer();
     col.addSpacer(3);
     const barRow = col.addStack(); barRow.addSpacer();
@@ -175,10 +176,24 @@ function overdueLine(parent, d) {
   const f = parent.addStack(); f.centerAlignContent();
   if (n) text(f, n + ' overdue', 11, new Color('#fdd663'), 'semi');
   f.addSpacer();
-  // tap the time (or the ↻) to reload
-  const r = f.addStack(); r.centerAlignContent(); r.url = refreshUrl();
-  text(r, (d.stale ? 'offline · ' + (d.at || '') : 'updated ' + String(d.at || '').toLowerCase().replace(/\s+/g, '')) + '  ', 10, C.muted);
-  text(r, '↻', 12, C.blue, 'bold');
+  text(f, d.stale ? 'offline · ' + (d.at || '') : 'updated ' + String(d.at || '').toLowerCase().replace(/\s+/g, ''), 10, C.muted);
+  f.addSpacer(6);
+  reloadButton(f);
+}
+/**
+ * The reload button: a round button with the arrow centered in it. Its fill is see-through on purpose: in iOS's
+ * tinted mode a solid fill turns into an opaque blob that hides what's on it.
+ */
+function reloadButton(parent) {
+  const b = parent.addStack();
+  b.size = new Size(24, 24); b.cornerRadius = 12; b.centerAlignContent();
+  b.backgroundColor = new Color('#a8c7fa', 0.16); b.borderWidth = 1; b.borderColor = new Color('#a8c7fa', 0.35);
+  b.url = refreshUrl();
+  b.addSpacer();
+  const sym = SFSymbol.named('arrow.clockwise'); sym.applySemiboldWeight();
+  const img = b.addImage(sym.image); img.imageSize = new Size(12, 12); img.tintColor = C.blue;
+  b.addSpacer();
+  return b;
 }
 
 function small(w, d, key) {
