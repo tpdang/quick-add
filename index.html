@@ -43,6 +43,7 @@
   .row > * { flex: 1; min-width: 0; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .top .row > * { flex: 0 0 auto; }
+  .top h1 { white-space: nowrap; } .top .row { gap: 6px; } .top #todayBtn { padding: 0 11px; } .top #gear { min-width: 36px; padding: 0 10px; }
   .top .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 14px; white-space: nowrap; line-height: 1; }
   .muted { color: var(--muted); font-size: 14px; }
   a { color: var(--blue); }
@@ -88,6 +89,7 @@
           margin: 4px -14px 0; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .col { flex: 0 0 100%; min-width: 0; padding: 0 14px; scroll-snap-align: start; scroll-snap-stop: always; }
   #days.two .col { flex-basis: 50%; padding: 0 7px; scroll-snap-stop: normal; }
+  #days.three .col { flex-basis: 33.333%; padding: 0 3px; }
   .nowcard { margin-top: 8px; background: #13283f; border-radius: 14px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
   .nowcard b { color: var(--blue); margin-right: 6px; }
   .nowcard .sm { color: #c2d4ee; font-size: 13px; }
@@ -129,6 +131,23 @@
   .two .nowl span { display: none; } .two .nowl i { left: 6px; }
   .two .anyh { font-size: 11px; margin: 10px 2px 6px; }
   .two .odbar { font-size: 12px; padding: 7px 9px; } .two .odbar span { white-space: normal; }
+  /* 3 days: the calendar's color fills the card (so the calendar's name can go), the essentials only */
+  .three .it:not(.task) { background: color-mix(in srgb, var(--c) 24%, var(--card)); }
+  .three .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
+  .three .kid .kid:not(.task) { background: color-mix(in srgb, var(--c) 20%, var(--card)); }
+  .three .it { padding: 4px 6px; border-radius: 8px; }
+  .three .it .nm { font-size: 12px; line-height: 1.25; -webkit-line-clamp: 3; }
+  .three .it .sb { font-size: 10.5px; } .three .it .tm { color: var(--text); opacity: .8; }
+  .three .sep, .three .rest, .three .it .dur, .three .kid .dur, .three .nowcard, .three .sum .hd .muted, .three .chips .cn, .three .free .hrs { display: none; }
+  .three .kid { padding: 3px 4px 3px 5px; border-radius: 6px; } .three .kid .kn { font-size: 11px; line-height: 1.25; } .three .kid .ks { font-size: 10px; }
+  .three .kids { gap: 3px; margin-top: 4px; }
+  .three .kid.task { gap: 4px; } .three .ck, .three .kid .ck { width: 14px; height: 14px; flex-basis: 14px; } .three .it.task { gap: 5px; }
+  .three .sum { padding: 6px 6px; border-radius: 10px; } .three .sum .hd b { font-size: 12px; }
+  .three .chips { gap: 3px; margin-top: 4px; } .three .chips > span { font-size: 10px; padding: 2px 5px; gap: 3px; }
+  .three .it .tag { font-size: 9px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
+  .three .free { padding: 4px 6px; font-size: 11px; border-radius: 8px; }
+  .three .odbar { font-size: 11px; padding: 6px 7px; } .three .anyh { font-size: 10px; margin: 8px 1px 5px; }
+  .three .ent { margin-bottom: 4px; } .three .hidedone { font-size: 11px; }
   .it.task { border-left: 0; display: flex; gap: 10px; align-items: flex-start; }
   .it.task .tx { flex: 1; min-width: 0; }
   .it.past { opacity: .5; }
@@ -287,10 +306,10 @@
   #pv .warn { color: #f28b82; border-color: rgba(242,139,130,.4); }
 
   /* Day / 2 days: a small switch in the title bar; the blue dot slides */
-  .mseg { position: relative; display: inline-flex; height: 36px; padding: 3px; border-radius: 18px; background: var(--chip); }
-  .mseg button { position: relative; z-index: 1; width: 30px; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
+  .mseg { position: relative; display: inline-flex; flex: 0 0 auto; height: 36px; padding: 3px; border-radius: 18px; background: var(--chip); }
+  .mseg button { position: relative; z-index: 1; width: 27px; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
   .mseg button.on { color: var(--onblue); }
-  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 30px; border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 27px; border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
 
   /* motion: short and quick */
   .opts button, .acts button, .pill, .btn, .free, .whenbtn, #send { transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
@@ -329,7 +348,7 @@
 <!-- Home: week strip + day timeline (one or two days) -->
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal <span class="ver"></span></h1>
-    <div class="row" style="flex:0 0 auto"><div class="mseg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab" aria-label="One day">1</button><button id="mTwo" role="tab" aria-label="Two days">2</button></div><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
+    <div class="row" style="flex:0 0 auto"><div class="mseg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab" aria-label="One day">1</button><button id="mTwo" role="tab" aria-label="Two days">2</button><button id="mThree" role="tab" aria-label="Three days">3</button></div><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
   <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div></div>
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
@@ -400,7 +419,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.7';
+const APP_VERSION = 'v1.0.8';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -414,7 +433,9 @@ const saved = store.get('qa-data2', null);
 let META = saved ? saved.meta : null;   // overdue, calendars, lists, defaults, work calendar
 let DAYS = saved ? saved.days : {};     // ymd -> items
 let SEL = localYmd();                   // the day shown
-let MODE = store.get('qa-mode', 'day'); if (MODE !== 'two') MODE = 'day'; // (there was a Week view)
+let MODE = store.get('qa-mode', 'day'); if (MODE !== 'two' && MODE !== 'three') MODE = 'day'; // (there was a Week view)
+/** How many days show side by side. */
+function nDays() { return MODE === 'three' ? 3 : MODE === 'two' ? 2 : 1; }
 let HIDEDONE = store.get('qa-hidedone', false);
 let VIEW = 'home', CUR = null, CTX = null, SH = null, SORT = null;
 
@@ -611,7 +632,7 @@ function calHours(stats) {
   // the order you set in Settings; before that, Work first, then the most hours
   return Object.keys(all).map(id => all[id]).filter(c => c.m >= 15).sort((a, b) => order.length ? at(a.id) - at(b.id) || b.m - a.m : (b.id === work) - (a.id === work) || b.m - a.m);
 }
-function hourChips(list) { return list.map(c => '<span class="hc"><i style="background:' + esc(c.color) + '"></i>' + esc(c.name) + ' ' + hrs(c.m) + '</span>').join(''); }
+function hourChips(list) { return list.map(c => '<span class="hc" title="' + esc(c.name) + '"><i style="background:' + esc(c.color) + '"></i><span class="cn">' + esc(c.name) + ' </span>' + hrs(c.m) + '</span>').join(''); }
 
 // ---------- render ----------
 // Day and 2-day views are one long row of day columns that scroll sideways (and snap to a day). The week
@@ -634,9 +655,10 @@ function buildCols() {
 
 function render() {
   if (VIEW !== 'home') return;
-  $('mDay').classList.toggle('on', MODE === 'day'); $('mTwo').classList.toggle('on', MODE === 'two');
-  $('segInd').style.transform = MODE === 'two' ? 'translateX(100%)' : '';
-  $('days').classList.toggle('two', MODE === 'two');
+  $('mDay').classList.toggle('on', MODE === 'day'); $('mTwo').classList.toggle('on', MODE === 'two'); $('mThree').classList.toggle('on', MODE === 'three');
+  $('segInd').style.transform = 'translateX(' + (nDays() - 1) * 100 + '%)';
+  // 3 days builds on the 2-day look (times in the cards, smaller), then goes further
+  $('days').classList.toggle('two', MODE !== 'day'); $('days').classList.toggle('three', MODE === 'three');
   const moved = ensureRange() || !$('days').children.length;
   if (moved) buildCols();
   const cols = $('days').children, btns = $('strip').children, today = localYmd();
@@ -665,9 +687,9 @@ function stripHtml(y, i) {
 }
 /** Selected / today / past marks on the strip and the columns, without drawing them again. */
 function markSel() {
-  const today = localYmd(), two = MODE === 'two' ? addDays(SEL, 1) : null;
+  const today = localYmd(), last = addDays(SEL, nDays() - 1);
   [...$('strip').children].forEach(b => { const y = b.dataset.day;
-    b.className = (y === SEL ? 'sel' : y === two ? 'sel2' : y === today ? 'today' : '') + (y < today && y !== SEL ? ' past' : ''); });
+    b.className = (y === SEL ? 'sel' : y > SEL && y <= last ? 'sel2' : y === today ? 'today' : '') + (y < today && y !== SEL ? ' past' : ''); });
   [...$('days').children].forEach(c => c.classList.toggle('sel', c.dataset.col === SEL));
 }
 /** The week label and hours per calendar, for the seven days showing in the strip. */
@@ -681,7 +703,7 @@ function stripFirst() { const s = $('strip'), w = s.firstElementChild ? s.firstE
 /** Asks for any of the days on screen that aren't here yet. */
 function needData() {
   const first = addDays(RANGE.start, stripFirst());
-  [SEL, addDays(SEL, 1), first, addDays(first, 6)].forEach(y => {
+  [SEL, addDays(SEL, nDays()), first, addDays(first, 6)].forEach(y => {
     if (DAYS[y]) return;
     const mon = mondayOf(y);
     if (!(Date.now() - (FAILED[mon] || 0) < 15000)) load(mon);
@@ -693,7 +715,7 @@ const SC = { prog: false, t: 0, st: 0 };
 function colW() { const c = $('days').firstElementChild; return (c && c.offsetWidth) || 1; }
 function stripTo(y, smooth) {
   const s = $('strip'), w = s.firstElementChild ? s.firstElementChild.offsetWidth : 0; if (!w) return;
-  const i = idxOf(y), first = stripFirst(), end = MODE === 'two' ? i + 1 : i;
+  const i = idxOf(y), first = stripFirst(), end = i + nDays() - 1;
   if (i >= first && end <= first + 6 && smooth) return;
   s.scrollTo({ left: idxOf(mondayOf(y)) * w, behavior: smooth ? 'smooth' : 'auto' });
 }
@@ -731,7 +753,7 @@ $('strip').addEventListener('scroll', () => { if (VIEW !== 'home' || !$('strip')
 /** The row of columns is as tall as the tallest one near the selected day (not the tallest of all ten weeks). */
 function fitHeight() {
   const cols = $('days').children, i = idxOf(SEL); let h = 0;
-  for (let j = i - 1; j <= i + (MODE === 'two' ? 2 : 1); j++) if (cols[j]) h = Math.max(h, cols[j].offsetHeight);
+  for (let j = i - 1; j <= i + nDays(); j++) if (cols[j]) h = Math.max(h, cols[j].offsetHeight);
   $('days').style.height = h ? h + 'px' : '';
 }
 
@@ -826,13 +848,13 @@ function colHtml(ymd, today) {
     const kid = (n, here, timed) => {
       const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
-      const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '';
+      const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"' + at + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
-        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? ' · ' + esc(k.cal) : '') + '</div></div></div>';
+        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
       return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (here && !n.kids.length ? nowBar(sp) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
-        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + ' · ' +
-        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
+        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + '<span class="rest"> · ' +
+        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
     };
     const here = en === holder;
     if (en.kids.length) kids = list(en.kids, here, en);
@@ -898,18 +920,18 @@ function freeBlock(ymd, s, e) {
 
 function card(it, r, ymd, past, kids, nowbar) {
   if (it.k === 'task') {
-    const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + ' · </span>' : '';
+    const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + '<span class="sep"> · </span></span>' : '';
     return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
-      (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') +
-      '</div><div class="sb">' + tm + esc(it.pending ? 'Adding…' : it.cal || '') + '</div></div></div>';
+      (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') +
+      '</div><div class="sb">' + tm + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.cal || '') + '</span></div></div></div>';
   }
   const sp = spanIn(it, ymd);
-  const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + ' · </span>' : '';
+  const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + '<span class="sep"> · </span></span>' : '';
   const sub = it.pending ? 'Adding…' : it.allDay ? it.cal : it.cal + (it.location ? ' · ' + it.location : '');
   return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + (nowbar ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + (nowbar || '') +
     (sp && !it.allDay ? '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' : '') + '<div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
-    (it.urgent ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
+    (it.urgent ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
 }
 function shortCal(s) { return String(s || '').replace(/@[\w.-]+/g, ''); }
 
@@ -1039,7 +1061,7 @@ function renderPreview() {
         if (p.kind === 'task') h += '<span class="tt">' + fmtMin(s) + '</span>';
         else { const e = p.r.end != null ? p.r.end : s + (p.r.duration || 60); h += '<span class="tt">' + fmtMin(s) + '–' + fmtMin(e) + '</span>'; }
       } else if (p.kind === 'event' && ymd) h += '<span class="tt">All day</span>';
-      if (p.urgent) h += '<span class="u">Must-not-miss</span>';
+      if (p.urgent) h += '<span class="u">Urgent</span>';
       if (p.kind === 'event' && !ymd && !p.repeat) h += '<span class="warn">Needs a day or time</span>';
       if (p.kind === 'task' && !ymd) h += '<span class="nd">No date</span>';
     }
@@ -1076,7 +1098,7 @@ async function send() {
     // show it right away, on its day
     PENDING.push(pend); $('ask').value = ''; CTX = null;
     const py = pend.due || pend.date;
-    if (py !== SEL && !(MODE === 'two' && py === addDays(SEL, 1))) selectDay(py);
+    if (py < SEL || py > addDays(SEL, nDays() - 1)) selectDay(py);
     renderPreview(); render();
   }
   try {
@@ -1199,7 +1221,7 @@ function renderSheet() {
       'data-cal="' + esc(c.id) + '"', 'cal')).join('') + '</div>';
   }
   // place and description (events), notes (tasks)
-  h += '<div class="box"><label>Must-not-miss<input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
+  h += '<div class="box"><label>Urgent<input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
   if (task) h += '<label class="tall"><span class="muted">Notes</span><textarea id="shNotes" rows="2" placeholder="Add notes">' + esc(SH.notes) + '</textarea></label>';
   else {
     h += '<label>Where<input id="shLoc" placeholder="Add a place" value="' + esc(SH.loc) + '"></label>' +
@@ -1566,6 +1588,7 @@ function rowItem(v) { const p = String(v).split('|'); return (ROWMAP[p[0]] || []
 // header and strip
 $('mDay').onclick = () => setMode('day');
 $('mTwo').onclick = () => setMode('two');
+$('mThree').onclick = () => setMode('three');
 $('todayBtn').onclick = () => { selectDay(localYmd()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('prevW').onclick = () => selectDay(addDays(SEL, -7));
 $('nextW').onclick = () => selectDay(addDays(SEL, 7));
