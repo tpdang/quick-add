@@ -3,7 +3,9 @@
 // icon-color: blue; icon-glyph: calendar-alt;
 
 // QuickCal widget for Scriptable (iPhone home screen and lock screen).
-//   Small: what's next.  Medium: what's left today, then the next days.  Large: the week strip, then the same list, longer.
+//   Small: what's next.  Medium and Large: today and the next 2 days side by side, as blocks (like QuickCal's
+//   3-day view). Widget Parameter "2 days": two days, roomier. "list": the older list (what's left today, then the
+//   next days; Large adds the week strip).
 //   Lock screen (rectangular / inline): what's next.
 // Widgets can only show things; a tap opens QuickCal (a row opens that item). The ↻ in the corner reloads it:
 // it opens Scriptable for a second, gets fresh data, and the widget redraws from it.
@@ -14,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.8'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.9'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -316,7 +318,21 @@ function agenda(w, d, key, o) {
   if (first && doneToday) text(w, 'Nothing coming up', o.size - 1, C.muted, 'semi');
 }
 
+/** How many days side by side (Widget Parameter "2 days"; default 3), or null for the list ("list"). */
+function columnsWanted() {
+  const p = params();
+  if (p.includes('list')) return null;
+  return p.includes('2') || p.includes('days2') || p.includes('two') ? 2 : 3;
+}
 function medium(w, d, key) {
+  const n = columnsWanted();
+  if (n) {
+    const sz = widgetSize('medium');
+    dayColumns(w, d, key, { n, w: sz.w - 28, h: sz.h - 52, head: 12, name: 11, time: 9 });
+    w.addSpacer();
+    overdueLine(w, d);
+    return;
+  }
   header(w, d, 15);
   w.addSpacer(8);
   agenda(w, d, key, { size: 13, gap: 3, budget: 4.6, t1: 10.5, t2: 9, allDayMax: 1, barW: 200, nowLine: false, recent: false });
@@ -327,12 +343,128 @@ function medium(w, d, key) {
 function large(w, d, key) {
   header(w, d, 16);
   w.addSpacer(8);
+  const n = columnsWanted();
+  if (n) {
+    const sz = widgetSize('large');
+    dayColumns(w, d, key, { n, w: sz.w - 28, h: sz.h - 84, head: 13, name: 12, time: 10 });
+    w.addSpacer();
+    overdueLine(w, d);
+    return;
+  }
   strip(w, d, key);
   w.addSpacer(10);
   agenda(w, d, key, { size: 14, gap: 5, budget: 11.6, maxRows: 8, t1: 12, t2: 10, allDayMax: 2, barW: 240, nowLine: true, recent: true });
   w.addSpacer();
   overdueLine(w, d);
 }
+// ---------- days side by side, as blocks (like QuickCal's 3-day view) ----------
+/** The widget's size in points for this phone (iOS sizes widgets by screen width). */
+function widgetSize(family) {
+  const sw = Device.screenSize().width, i = sw >= 428 ? 0 : sw >= 400 ? 1 : sw >= 390 ? 2 : sw >= 375 ? 3 : 4;
+  return { w: [364, 345, 338, 329, 292][i], h: family === 'medium' ? [170, 162, 158, 155, 141][i] : [382, 366, 354, 345, 311][i] };
+}
+/** A short time for narrow columns: 9a, 9:30a, 12p. */
+function tShort(m) { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + (mm ? ':' + pad2(mm) : '') + (h < 12 ? 'a' : 'p'); }
+function minOf(ms) { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); }
+/** An event's time on this day, short: "9–11a", "11a–1p", "9a…" when it runs past midnight. */
+function rangeShort(it, ymd) {
+  const d0 = dateOf(ymd).getTime(), d1 = dateOf(addDays(ymd, 1)).getTime(), s = minOf(Math.max(it.st, d0));
+  if (it.end >= d1) return tShort(s) + '…';
+  const e = minOf(it.end), a = tShort(s), b = tShort(e);
+  return (a.slice(-1) === b.slice(-1) ? a.slice(0, -1) : a) + '–' + b;
+}
+/** The outlined NOW tag (readable when the home screen tints everything one color). */
+function nowTag(parent, size) {
+  const b = parent.addStack(); b.borderWidth = 1; b.borderColor = C.red; b.cornerRadius = 3; b.setPadding(0, 3, 0, 3);
+  text(b, 'NOW', size - 1, C.red, 'bold');
+}
+/**
+ * Two or three days side by side, each a column of blocks like QuickCal's: an event is a tinted card with its
+ * calendar's color strip, name and time (one going on now: outlined, with NOW); one inside a longer event (a class
+ * in a shift) sits a step in; tasks are a circle and a name; all-day events a thin pill on top. Today starts at
+ * now (with the time in red when nothing is going on). What doesn't fit: "+2 more". Tap a block for that item, a
+ * column for that day.
+ */
+function dayColumns(w, d, key, o) {
+  const today = ymdOf(new Date()), now = Date.now(), gap = 5;
+  const colW = Math.floor((o.w - gap * (o.n - 1)) / o.n);
+  const lh = pt => Math.ceil(pt * 1.22);
+  const cardH = 5 + lh(o.name) + lh(o.time), lineH = lh(o.name) + 2, pillH = lh(o.time) + 4, moreH = lh(o.time) + 2;
+  const row = w.addStack(); row.topAlignContent();
+  for (let k = 0; k < o.n; k++) {
+    const ymd = addDays(today, k), col = row.addStack();
+    col.layoutVertically(); col.size = new Size(colW, o.h); col.url = appUrl(key) + '&d=' + ymd;
+    const dt = dateOf(ymd), hd = col.addStack(); hd.centerAlignContent();
+    text(hd, k === 0 ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' }), o.head, k === 0 ? C.blue : C.text, 'bold');
+    hd.addSpacer(4); text(hd, String(dt.getDate()), o.head, C.muted, 'semi'); hd.addSpacer();
+    col.addSpacer(4);
+    let left = o.h - lh(o.head) - 4;
+
+    // what to show, in order, with the height each takes
+    const its = dayItems(d, ymd).filter(i => !i.done && !i.late);
+    const ents = [];
+    its.filter(i => i.k === 'event' && i.allDay).forEach(i => ents.push({ i, kind: 'pill', h: pillH }));
+    const timed = its.filter(i => startOf(i, ymd) != null && !(i.k === 'event' && i.allDay))
+      .filter(i => k > 0 || (i.k === 'event' ? i.end > now : startOf(i, ymd) + 30 * 60000 > now)) // today: from now on
+      .sort((a, b) => startOf(a, ymd) - startOf(b, ymd));
+    const long = timed.filter(i => i.k === 'event' && i.end - i.st >= 3 * 3600000);
+    const inside = i => i.k === 'event' && long.some(p => p !== i && p.st <= i.st && p.end >= i.end);
+    const going = k === 0 ? timed.filter(i => i.k === 'event' && i.st <= now && i.end > now) : [];
+    let lineDone = k > 0 || going.length > 0 || !timed.length;
+    timed.forEach(i => {
+      if (!lineDone && startOf(i, ymd) > now) { ents.push({ kind: 'now', h: lh(o.time) + 2 }); lineDone = true; }
+      ents.push(i.k === 'event' ? { i, kind: 'card', h: cardH, inside: inside(i), now: going.includes(i) } : { i, kind: 'task', h: lineH });
+    });
+    its.filter(i => i.k === 'task' && i.minutes == null).forEach(i => ents.push({ i, kind: 'task', h: lineH }));
+
+    let shown = 0;
+    for (const e of ents) {
+      const rest = ents.length - shown - 1;
+      if (e.h + 3 + (rest > 0 ? moreH : 0) > left) break;
+      left -= e.h + 3; shown++;
+      if (e.kind === 'now') { // the time now, in red, where you are in the day
+        const r = col.addStack(); r.centerAlignContent();
+        text(r, tShort(minOf(now)), o.time, C.red, 'bold'); r.addSpacer(3);
+        const ln = r.addStack(); ln.size = new Size(colW - 30, 1.5); ln.backgroundColor = C.now; r.addSpacer();
+      } else if (e.kind === 'pill') {
+        const p = col.addStack(); p.size = new Size(colW, pillH); p.cornerRadius = 4; p.setPadding(0, 5, 0, 5); p.centerAlignContent();
+        p.backgroundColor = new Color(e.i.color || '#a8c7fa', 0.22); p.url = itemUrl(e.i, key);
+        text(p, e.i.name, o.time, C.text, 'semi'); p.addSpacer();
+      } else if (e.kind === 'task') {
+        const r = col.addStack(); r.centerAlignContent(); r.url = itemUrl(e.i, key);
+        const ck = r.addStack(); ck.size = new Size(8, 8); ck.cornerRadius = 4; ck.borderWidth = 1.3; ck.borderColor = e.i.urgent ? C.red : C.muted;
+        r.addSpacer(4);
+        if (e.i.minutes != null) { text(r, tShort(e.i.minutes), o.time, C.muted); r.addSpacer(3); }
+        text(r, (e.i.ghost ? '↻ ' : '') + (e.i.urgent ? '‼️ ' : '') + e.i.name, o.name - 1, e.i.ghost ? C.muted : C.text);
+        r.addSpacer();
+      } else block(col, e.i, ymd, key, o, colW, cardH, e);
+      col.addSpacer(3);
+    }
+    const note = shown < ents.length ? '+' + (ents.length - shown) + ' more' : !ents.length ? (k === 0 ? 'Done for today' : 'Nothing planned') : '';
+    if (note) { const r = col.addStack(); r.addSpacer(2); text(r, note, o.time, C.muted, 'semi'); r.addSpacer(); }
+    col.addSpacer();
+    if (k < o.n - 1) row.addSpacer(gap);
+  }
+}
+/** One event as a block: tinted card, color strip, name, time (or NOW · til 11a). */
+function block(col, it, ymd, key, o, colW, cardH, e) {
+  let parent = col, W = colW;
+  if (e.inside) { parent = col.addStack(); parent.addSpacer(6); W -= 6; } // a step in: it's inside a longer event
+  const c = parent.addStack(); c.size = new Size(W, cardH); c.cornerRadius = 6; c.centerAlignContent(); c.url = itemUrl(it, key);
+  c.backgroundColor = new Color(it.color || '#a8c7fa', 0.22);
+  if (e.now) { c.borderWidth = 1.5; c.borderColor = C.red; }
+  const strip = c.addStack(); strip.size = new Size(3, cardH); strip.backgroundColor = new Color(it.color || '#a8c7fa');
+  c.addSpacer(5);
+  const tx = c.addStack(); tx.layoutVertically();
+  // each line in its own row with a spacer after it, so it sits on the left
+  const nl = tx.addStack(); text(nl, (it.urgent ? '‼️ ' : '') + it.name, o.name, C.text, 'semi'); nl.addSpacer();
+  const tl = tx.addStack(); tl.centerAlignContent();
+  if (e.now) { nowTag(tl, o.time); tl.addSpacer(3); text(tl, 'til ' + tShort(minOf(it.end)), o.time, C.red, 'semi'); }
+  else text(tl, rangeShort(it, ymd), o.time, C.muted);
+  tl.addSpacer();
+  c.addSpacer(4);
+}
+
 function nowLine(w) {
   const r = w.addStack(); r.centerAlignContent();
   const t = r.addStack(); t.size = new Size(50, 0); text(t, fmtTime(Date.now()), 11, C.red, 'bold');

@@ -81,6 +81,9 @@
   #strip .today .in { color: var(--blue); background: var(--card); }
   #strip .sel .in { background: var(--blue); color: var(--onblue); }
   #strip .sel2 .in { box-shadow: inset 0 0 0 2px var(--blue); }
+  /* today, selected: a deeper blue with a light ring, so you can tell at a glance you're on today */
+  #strip .today.sel .in { background: #7cacf8; color: #041e49; box-shadow: inset 0 0 0 2px #d3e3fd; }
+  #strip .today.sel2 .in { box-shadow: inset 0 0 0 2px #7cacf8; }
   #strip .sel .bar { background: rgba(6,46,111,.25); }
   #strip .past { opacity: .55; }
 
@@ -122,6 +125,7 @@
   .rp:last-of-type { border-bottom: 0; }
   .rp .rx { flex: 1; min-width: 0; } .rp .rx small { display: block; color: var(--muted); font-size: 13px; }
   .rp button { font-size: 13px; padding: 6px 10px; border-radius: 12px; background: var(--chip); }
+  .rpadd[hidden] { display: none; }
   .rpadd { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
   .rpadd select { min-width: 0; }
   .rpadd button { grid-column: 1 / -1; }
@@ -466,7 +470,7 @@
   </div>
   <h2>Repeating tasks</h2>
   <div class="card pad" id="sRep"><div class="empty">Loading…</div></div>
-  <p class="muted" style="font-size:13px;margin:8px 6px 0">Google Tasks shows a repeating task's next time only on its day, and never tells other apps a task repeats. QuickCal guesses from tasks you've done twice or more and shows the next one early. Done only once, or guessed wrong? Set it here.</p>
+  <p class="muted" style="font-size:13px;margin:8px 6px 0">Google Tasks shows a repeating task's next time only on its day, and never tells other apps a task repeats. QuickCal guesses from what you've done (monthly: twice; weekly: three times) and shows the next one early. Guessed wrong, or missing one? Fix it here (from what you did in the last month).</p>
   <h2>Guides</h2>
   <details class="card guide">
     <summary>What you can say</summary>
@@ -562,7 +566,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.8';
+const APP_VERSION = 'v1.1.9';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -832,7 +836,7 @@ function stripHtml(y, i) {
 function markSel() {
   const today = localYmd(), last = addDays(SEL, nDays() - 1);
   [...$('strip').children].forEach(b => { const y = b.dataset.day;
-    b.className = (y === SEL ? 'sel' : y > SEL && y <= last ? 'sel2' : y === today ? 'today' : '') + (y < today && y !== SEL ? ' past' : ''); });
+    b.className = [y === SEL ? 'sel' : y > SEL && y <= last ? 'sel2' : '', y === today ? 'today' : '', y < today && y !== SEL ? 'past' : ''].filter(Boolean).join(' '); });
   [...$('days').children].forEach(c => c.classList.toggle('sel', c.dataset.col === SEL));
 }
 /** The week label and hours per calendar, for the seven days showing in the strip. */
@@ -1742,8 +1746,8 @@ function fillRepeats(r) {
   const off = r.done.filter(x => x.mark === 'none').map(x => '<div class="rp"><div class="rx">' + esc(x.name) + '<small>Not a repeat (you said)</small></div>' +
     '<button data-rkey="' + esc(x.key) + '" data-every="">Undo</button></div>').join('');
   const pick = r.done.filter(x => !r.guesses.some(g => g.key === x.key) && x.mark !== 'none');
-  $('sRep').innerHTML = (rows || '<div class="muted">None yet.</div>') + off +
-    (pick.length ? '<div class="rpadd"><select id="rpTask">' + pick.map(x => '<option value="' + esc(x.key) + '">' + esc(x.name) + ' · done ' + esc(monthDay(x.last)) + '</option>').join('') +
+  $('sRep').innerHTML = (rows || '<div class="muted">None found yet.</div>') + off +
+    (pick.length ? '<button class="btn alt" id="rpOpen" style="margin-top:12px">Set one yourself…</button><div class="rpadd" hidden><select id="rpTask">' + pick.map(x => '<option value="' + esc(x.key) + '">' + esc(x.name) + ' · done ' + esc(monthDay(x.last)) + '</option>').join('') +
       '</select><select id="rpEvery">' + Object.keys(REP_EVERY).map(k => '<option value="' + k + '"' + (k === 'm1' ? ' selected' : '') + '>' + REP_EVERY[k] + '</option>').join('') +
       '</select><button class="btn alt" id="rpAdd" style="margin:0">Repeats: show its next time early</button></div>' : '');
 }
@@ -1753,6 +1757,7 @@ async function setRepeat(key, every) {
 }
 $('sRep').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'rpOpen') { b.hidden = true; b.nextElementSibling.hidden = false; return; }
   if (b.id === 'rpAdd') { b.disabled = true; b.textContent = 'Saving…'; setRepeat($('rpTask').value, $('rpEvery').value); return; }
   if (b.dataset.rkey != null) { b.disabled = true; setRepeat(b.dataset.rkey, b.dataset.every); }
 });
