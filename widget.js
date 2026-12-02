@@ -14,7 +14,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.0.1'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, empty space and the day strip open the day.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
