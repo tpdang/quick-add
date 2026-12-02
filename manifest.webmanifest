@@ -1,6 +1,6 @@
 {
-  "name": "Quick Add",
-  "short_name": "Quick Add",
+  "name": "QuickCal",
+  "short_name": "QuickCal",
   "display": "standalone",
   "background_color": "#1f1f1f",
   "theme_color": "#1f1f1f",

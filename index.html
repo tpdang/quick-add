@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Quick Add">
+<meta name="apple-mobile-web-app-title" content="QuickCal">
 <meta name="theme-color" content="#1f1f1f">
 <meta name="robots" content="noindex">
-<title>Quick Add</title>
+<title>QuickCal</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -116,9 +116,9 @@
 
 <!-- First run: no key on this device yet -->
 <section id="vKey" hidden>
-  <h1>Quick Add</h1>
+  <h1>QuickCal</h1>
   <div class="card pad">
-    <p style="margin-top:0">Open the <b>“Open Quick Add”</b> notification in Bark to connect this device, or paste your key here.</p>
+    <p style="margin-top:0">Open the <b>“Open QuickCal”</b> notification in Bark to connect this device, or paste your key here.</p>
     <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Key">
     <button id="keyBtn">Connect</button>
     <div class="msg" id="keyMsg"></div>
@@ -127,13 +127,13 @@
 
 <!-- Shown in Safari right after connecting -->
 <div id="installTip" class="card pad" hidden>
-  <b>Add Quick Add to your home screen</b>
+  <b>Add QuickCal to your home screen</b>
   <p class="muted" style="margin:6px 0 0">Tap Share <span aria-hidden="true">(□↑)</span> → <b>Add to Home Screen</b> → Add. Then open it from your home screen.</p>
 </div>
 
 <!-- Home: add + lists -->
 <section id="vHome" hidden>
-  <div class="top"><h1>Quick Add</h1><button class="alt small" id="gear">⚙ Settings</button></div>
+  <div class="top"><h1>QuickCal</h1><button class="alt small" id="gear">⚙ Settings</button></div>
   <div class="card pad">
     <textarea id="text" rows="2" aria-label="What to add"></textarea>
     <div class="row">
@@ -475,7 +475,7 @@ function openItem(it, fromLink) {
       '" target="_blank" rel="noopener">Open Google Calendar</a></div><button class="red" data-act="delete">Delete event</button>';
   }
   $('iActions').innerHTML = a; $('iMore').innerHTML = more;
-  $('itemBack').textContent = KEY ? '‹ Back' : '‹ Quick Add';
+  $('itemBack').textContent = KEY ? '‹ Back' : '‹ QuickCal';
   show('item');
 }
 

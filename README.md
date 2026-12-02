@@ -1,4 +1,4 @@
-# Quick Add
+# QuickCal
 
 A small home-screen app for adding Google Calendar events and Google Tasks by typing or speaking
 ("Dentist Friday at 2pm", "task call mom tomorrow at 5"), with Done / Snooze / Edit for what's coming up.
