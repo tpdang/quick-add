@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.16'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.17'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -311,7 +311,7 @@ function medium(w, d, key) {
   const n = columnsWanted();
   if (n) {
     const sz = widgetSize('medium');
-    dayColumns(w, d, key, { n, w: sz.w - 28, h: sz.h - 46, head: 12, name: 11, time: 9 });
+    dayColumns(w, d, key, { n, w: sz.w - 28, h: sz.h - 40, head: 12, name: 11, time: 9 });
     w.addSpacer();
     overdueLine(w, d);
     return;
@@ -329,7 +329,7 @@ function large(w, d, key) {
   const n = columnsWanted();
   if (n) {
     const sz = widgetSize('large');
-    dayColumns(w, d, key, { n, w: sz.w - 28, h: sz.h - 84, head: 13, name: 12, time: 10, grow: 15 });
+    dayColumns(w, d, key, { n, w: sz.w - 28, h: sz.h - 68, head: 13, name: 12, time: 10, grow: 15 });
     w.addSpacer();
     overdueLine(w, d);
     return;
@@ -395,10 +395,18 @@ function dayColumns(w, d, key, o) {
       .sort((a, b) => startOf(a, ymd) - startOf(b, ymd) || (b.end || 0) - (a.end || 0));
     const long = timed.filter(i => i.k === 'event' && i.end - i.st >= 3 * 3600000);
     const going = k === 0 ? timed.filter(i => i.k === 'event' && i.st <= now && i.end > now) : [];
-    let lineDue = k === 0 && !going.length && timed.length > 0, prev = null;
+    // The time now, as a red line where you are in the day. In a long event going on now (a shift) it goes inside
+    // it, between what's in it, like QuickCal. Not over an ordinary card: that one says NOW instead.
+    let lineDue = k === 0 && !going.some(i => !long.includes(i)) && timed.length > 0, prev = null;
+    const pushNow = () => {
+      const par = long.filter(p => p.st <= now && p.end > now).sort((a, b) => (a.end - a.st) - (b.end - b.st))[0];
+      const e = { kind: 'now', card: lh(o.time) + 2, par };
+      if (par) { e.square = true; const above = out[out.length - 1]; if (above && above.i === par) { above.kids = true; above.square = true; } }
+      out.push(e); lineDue = false; prev = null;
+    };
     timed.forEach(i => {
       const s = startOf(i, ymd);
-      if (lineDue && s > now) { out.push({ kind: 'now', card: lh(o.time) + 2 }); lineDue = false; prev = null; }
+      if (lineDue && s > now) pushNow();
       // inside a long event: the innermost one that holds it
       const par = long.filter(p => p !== i && p.st <= s && (i.k === 'task' ? p.end > s : p.end >= i.end && p.end - p.st > i.end - i.st))
         .sort((a, b) => (a.end - a.st) - (b.end - b.st))[0];
@@ -407,6 +415,7 @@ function dayColumns(w, d, key, o) {
       if (par) { e.square = true; const above = out[out.length - 1]; if (above && above.i === par) { above.kids = true; above.square = true; } }
       out.push(e); prev = e;
     });
+    if (lineDue && going.length) pushNow(); // nothing after it: at the end of the long event you're in
     its.filter(i => i.k === 'task' && i.minutes == null).forEach(i => out.push({ i, kind: 'task', card: lineH }));
     // heights: rows in the same long event join through the space between them; the last one gets its bottom edge
     out.forEach((e, j) => {
@@ -436,7 +445,11 @@ function dayColumns(w, d, key, o) {
       // the very end: room for "+N more"
       if (lastCol && j < ents.length) while (j > from && used + moreH > avail) { j--; used -= ents[j].h + ents[j].gap; }
       // nothing of it fits here (and this column already has something): the next column
-      if (j === from && ents.length && cols[ci].length) { if (lastCol) { ci = o.n; break; } ci++; left = o.h; continue; } // (the last one: stop there)
+      if (j === from && ents.length && cols[ci].length) {
+        if (!lastCol) { ci++; left = o.h; continue; }
+        if (avail >= moreH) cols[ci].push({ ymd, k, ents, from, to: j, cont, top, more: ents.length - j }); // the last one: "Thu 17 · +2 more"
+        ci = o.n; break;
+      }
       cols[ci].push({ ymd, k, ents, from, to: j, cont, top, more: lastCol && j < ents.length ? ents.length - j : 0 });
       left -= top + headH + used + (!ents.length || (lastCol && j < ents.length) ? moreH : 0);
       if (j >= ents.length || lastCol) { if (lastCol && j < ents.length) ci = o.n; break; }
@@ -445,6 +458,14 @@ function dayColumns(w, d, key, o) {
   }
 
   const tint = tintOf, solid = c => new Color(c || '#a8c7fa');
+  /** The time now in red, then a red line across the rest (its width worked out from the time's, so "5:03p" fits). */
+  const nowLine = (parent, W, h) => {
+    const r = parent.addStack(); r.size = new Size(W, h); r.centerAlignContent();
+    const t = tShort(minOf(now)), tw = Math.ceil(t.length * o.time * 0.58) + 2;
+    r.addSpacer(2); const tx = text(r, t, o.time, C.red, 'bold'); tx.lineLimit = 1; r.addSpacer(3);
+    const ln = r.addStack(); ln.size = new Size(Math.max(8, W - tw - 6), 1.5); ln.backgroundColor = C.now;
+    r.addSpacer();
+  };
   /** A long event's edge: its strip and tint, `w` wide and `h` tall (left side: with the strip). */
   /** A long event's side inside its row (the row has its tint): its strip on the left side, or just room. */
   const side = (parent, c, wdt, h, strip) => {
@@ -487,11 +508,7 @@ function dayColumns(w, d, key, o) {
       for (let j = sg.from; j < sg.to; j++) {
         const e = sg.ents[j], last = j === sg.to - 1;
         const join = last ? 0 : e.join, foot = e.foot || (last && e.par ? FOOT : 0), H = e.card + join;
-        if (e.kind === 'now') { // the time now, in red, where you are in the day
-          const r = col.addStack(); r.centerAlignContent();
-          text(r, tShort(minOf(now)), o.time, C.red, 'bold'); r.addSpacer(3);
-          const ln = r.addStack(); ln.size = new Size(colW - 30, 1.5); ln.backgroundColor = C.now; r.addSpacer();
-        } else if (e.kind === 'pill') {
+        if (e.kind === 'pill') {
           const p = col.addStack(); p.size = new Size(colW, pillH); p.cornerRadius = 4; p.setPadding(0, 5, 0, 5); p.centerAlignContent();
           p.backgroundColor = tint(e.i.color); p.url = itemUrl(e.i, key);
           text(p, e.i.name, o.time, C.text, 'semi'); p.addSpacer();
@@ -502,6 +519,7 @@ function dayColumns(w, d, key, o) {
           if (e.par) { r.size = new Size(colW, H); r.backgroundColor = tint(e.par.color); side(r, e.par.color, RAIL, H, true); W -= RAIL + RIGHT; }
           else if (e.nub) { nubEdge(r, e.nub, e.i, e.card); W -= RAIL; }                     // overlaps the one above: it carries on beside
           if (e.kind === 'card') block(r, e.i, sg.ymd, key, o, W, e.card, e);
+          else if (e.kind === 'now') nowLine(r, W, e.card);
           else taskLine(r, e.i, key, o, W, null);
           if (e.par) side(r, e.par.color, RIGHT, H, false);
           if (foot) edge(col, e.par.color, colW, foot, true);                                  // the long event's bottom edge
