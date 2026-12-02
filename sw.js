@@ -1,8 +1,8 @@
 // Keeps the app's own files on the phone so it still opens offline.
 // The page itself is always checked for a newer version first (GitHub Pages answers in a blink);
-// the saved copy is used only when the network is slow (over 2 seconds) or offline.
+// the saved copy is used only when the network is slow (over 1 second) or offline.
 // Data always comes fresh from the Apps Script; only these files are cached.
-const VERSION = 'qa-7';
+const VERSION = 'qa-8';
 const FILES = ['./', 'index.html', 'parse.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
     });
     const saved = await cache.match(e.request, { ignoreSearch: true });
     if (!saved) return network;
-    const slow = new Promise(r => setTimeout(() => r(saved), 2000));
+    const slow = new Promise(r => setTimeout(() => r(saved), 1000));
     return Promise.race([network.catch(() => saved), slow]);
   }));
 });

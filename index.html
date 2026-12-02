@@ -59,40 +59,70 @@
   .wk { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
   .wk .nav { display: flex; align-items: center; gap: 2px; font-size: 16px; font-weight: 600; }
   .wk .nav button { width: 32px; height: 32px; color: #c4c7c5; font-size: 22px; line-height: 1; }
-  .workchip { font-size: 13px; font-weight: 600; color: #b7f0c6; background: #1e3a28; border-radius: 10px; padding: 5px 10px; }
-  #strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; touch-action: pan-y; }
-  #strip button { border-radius: 14px; padding: 7px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text); }
+  .hrsrow { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+  .hrsrow:empty { display: none; }
+  .hc { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; background: var(--card); border-radius: 10px; padding: 5px 10px; white-space: nowrap; }
+  .hc i { width: 8px; height: 8px; border-radius: 3px; flex: 0 0 8px; }
+  #strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 8px -14px 0; padding: 0 14px; scroll-padding: 0 14px; }
+  #strip::-webkit-scrollbar, #days::-webkit-scrollbar, .hrsrow::-webkit-scrollbar { display: none; }
+  #strip button { flex: 0 0 calc(100% / 7); padding: 0 2px; scroll-snap-align: start; color: var(--text); }
+  #strip .in { border-radius: 14px; padding: 7px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: background .2s, color .2s; }
   #strip .w { font-size: 12px; opacity: .8; font-weight: 500; }
   #strip .n { font-size: 17px; font-weight: 700; }
   #strip .bar { width: 22px; height: 30px; border-radius: 4px; overflow: hidden; background: var(--card); display: flex; flex-direction: column-reverse; }
   #strip .bar i { display: block; width: 100%; }
   #strip .h { font-size: 11px; opacity: .8; font-weight: 500; }
-  #strip .today { color: var(--blue); background: var(--card); }
-  #strip .sel { background: var(--blue); color: var(--onblue); }
+  #strip .today .in { color: var(--blue); background: var(--card); }
+  #strip .sel .in { background: var(--blue); color: var(--onblue); }
+  #strip .sel2 .in { box-shadow: inset 0 0 0 2px var(--blue); }
   #strip .sel .bar { background: rgba(6,46,111,.25); }
   #strip .past { opacity: .55; }
 
-  /* day view */
-  .nowcard { margin-top: 12px; background: #13283f; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45; }
+  /* day and 2-day views: a sideways row of day columns */
+  #days { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none;
+          margin: 4px -14px 0; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .col { flex: 0 0 100%; min-width: 0; padding: 0 14px; scroll-snap-align: start; scroll-snap-stop: always; }
+  #days.two .col { flex-basis: 50%; padding: 0 7px; scroll-snap-stop: normal; }
+  .nowcard { margin-top: 8px; background: #13283f; border-radius: 14px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
   .nowcard b { color: var(--blue); margin-right: 6px; }
-  .nowcard .sm { color: #c2d4ee; font-size: 14px; }
-  .sum { margin-top: 10px; background: var(--card); border-radius: 16px; padding: 12px 14px; }
-  .sum .hd { display: flex; align-items: baseline; justify-content: space-between; }
-  .sum .hd b { font-size: 19px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chips span { font-size: 13px; background: var(--chip); border-radius: 10px; padding: 5px 10px; }
-  .chips .wkc { color: #b7f0c6; background: #1e3a28; font-weight: 600; }
+  .nowcard .sm { color: #c2d4ee; font-size: 13px; }
+  .sum { margin-top: 8px; background: var(--card); border-radius: 14px; padding: 9px 12px; border: 2px solid transparent; transition: border-color .2s; }
+  .two .col.sel .sum { border-color: var(--blue); }
+  .sum .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .sum .hd b { font-size: 17px; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chips:empty { display: none; }
+  .chips > span { font-size: 12px; background: var(--chip); border-radius: 9px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 5px; }
+  .chips .hc { font-weight: 600; }
   .chips .fr { color: #d3e3fd; background: #0f2a4d; }
-  .odbar { margin-top: 10px; display: flex; align-items: center; gap: 10px; background: #3a2f12; border-radius: 12px; padding: 10px 14px; color: #fde9a6; font-size: 14px; }
+  .odbar { margin-top: 8px; display: flex; align-items: center; gap: 8px; background: #3a2f12; border-radius: 12px; padding: 8px 12px; color: #fde9a6; font-size: 13px; }
   .odbar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .odbar button { color: #fdd663; font-size: 14px; padding: 4px; }
-  #tl { margin-top: 12px; position: relative; min-height: 120px; }
-  .ent { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 10px; margin-bottom: 8px; align-items: start; }
-  .ent .t { text-align: right; font-size: 13px; color: #c4c7c5; padding-top: 11px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .odbar button { color: #fdd663; font-size: 13px; padding: 4px; }
+  .tl { margin-top: 8px; position: relative; min-height: 120px; }
+  .ent { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 8px; margin-bottom: 5px; align-items: start; }
+  .ent .t { text-align: right; font-size: 12px; color: #c4c7c5; padding-top: 7px; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .ent .t span { display: block; font-size: 11px; color: var(--dim); }
-  .it { background: var(--card); border-radius: 12px; padding: 10px 12px; border-left: 4px solid var(--c, var(--blue)); cursor: pointer; }
-  .it .nm { font-size: 16px; font-weight: 600; word-break: break-word; }
-  .it .sb { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .it { background: var(--card); border-radius: 10px; padding: 6px 10px; border-left: 4px solid var(--c, var(--blue)); cursor: pointer; }
+  .it .nm { font-size: 15px; font-weight: 600; word-break: break-word; line-height: 1.3; }
+  .it .sb { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it .tm, .tag .sh, .free .pl { display: none; }
+  .it.pending, .kid.pending { opacity: .6; animation: pend 1.2s ease-in-out infinite alternate; }
+  @keyframes pend { from { opacity: .45; } to { opacity: .8; } }
+  /* 2 days side by side: times move into the cards, everything a bit smaller */
+  .two .ent { display: block; }
+  .two .ent .t { display: none; }
+  .two .it { padding: 5px 8px; border-left-width: 3px; }
+  .two .it .nm { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .two .it .tm { display: inline; color: #c4c7c5; } .two .it .until { display: none; }
+  .two .kid { font-size: 12px; padding: 5px 7px; gap: 6px; } .two .kids { gap: 4px; margin-top: 6px; }
+  .two .tag .lg { display: none; } .two .tag .sh { display: inline; }
+  .two .it.task { gap: 7px; } .two .ck { width: 18px; height: 18px; flex-basis: 18px; }
+  .two .sum { padding: 8px 9px; } .two .sum .hd b { font-size: 14px; } .two .sum .hd .muted { font-size: 12px; }
+  .two .chips > span { font-size: 11px; padding: 3px 6px; }
+  .two .nowcard { font-size: 12px; padding: 8px 9px; } .two .nowcard .sm { font-size: 12px; }
+  .two .nowl span { display: none; } .two .nowl i { left: 6px; }
+  .two .anyh { font-size: 11px; margin: 10px 2px 6px; }
+  .two .odbar { font-size: 12px; padding: 7px 9px; } .two .odbar span { white-space: normal; }
   .it.task { border-left: 0; display: flex; gap: 10px; align-items: flex-start; }
   .it.task .tx { flex: 1; min-width: 0; }
   .it.past { opacity: .5; }
@@ -106,12 +136,17 @@
   .kids { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
   .kid { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 8px; padding: 7px 10px; font-size: 14px; cursor: pointer; }
   .kid i { width: 8px; height: 8px; border-radius: 4px; flex: 0 0 8px; }
-  .free { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; border: 1px dashed #444746;
-          border-radius: 12px; padding: 11px 12px; color: var(--muted); font-size: 14px; font-weight: 500; }
-  .free b { color: var(--blue); }
+  .free { width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; border: 1px dashed #444746;
+          border-radius: 10px; padding: 7px 10px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .free .fl b { color: var(--text); font-weight: 600; }
+  .free .hrs { flex: 1 1 auto; display: flex; gap: 2px; align-items: center; min-width: 0; }
+  .free .hrs i { flex: 0 0 6px; height: 10px; border-radius: 2px; background: rgba(168,199,250,.5); }
+  .free .hrs i.h { flex-basis: 3px; }
+  .free .pl { display: inline; color: var(--blue); font-weight: 700; margin-left: auto; }
+  .two .free { padding: 6px 8px; font-size: 12px; } .two .free .hrs { order: 3; flex-basis: 100%; } .two .free .ad { display: none; }
   .nowl { position: relative; height: 14px; margin: -2px 0 6px; }
-  .nowl span { position: absolute; left: 0; width: 52px; text-align: right; top: -1px; font-size: 12px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; }
-  .nowl i { position: absolute; left: 62px; right: 0; top: 6px; height: 2px; background: var(--now); }
+  .nowl span { position: absolute; left: 0; width: 46px; text-align: right; top: -1px; font-size: 12px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; }
+  .nowl i { position: absolute; left: 60px; right: 0; top: 6px; height: 2px; background: var(--now); }
   .nowl i::before { content: ''; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 6px; background: var(--now); }
   .anyh { margin: 16px 4px 8px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
   .empty { color: var(--muted); padding: 18px 4px; text-align: center; font-size: 15px; }
@@ -149,6 +184,7 @@
   /* add-or-ask bar */
   #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px);
          background: linear-gradient(rgba(31,31,31,0), var(--bg) 26%); }
+  body.kb #bar { padding-bottom: 8px; }
   #pv { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   #pv span { font-size: 13px; font-weight: 600; background: #303134; border: 1px solid #444746; border-radius: 10px; padding: 4px 9px; }
   #pv .k { background: var(--blue); color: var(--onblue); border-color: var(--blue); }
@@ -231,11 +267,11 @@
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal</h1>
     <div class="row" style="flex:0 0 auto"><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
-  <div class="seg" role="tablist"><button id="mDay" class="on" role="tab">Day</button><button id="mWeek" role="tab">Week</button></div>
-  <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div>
-    <span class="workchip" id="wkWork" hidden></span></div>
+  <div class="seg" role="tablist"><button id="mDay" class="on" role="tab">Day</button><button id="mTwo" role="tab">2 days</button><button id="mWeek" role="tab">Week</button></div>
+  <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div></div>
+  <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
-  <div id="dayView"></div>
+  <div id="days"></div>
   <div id="weekView" hidden></div>
   <p class="muted" id="status"></p>
 </section>
@@ -350,7 +386,7 @@ function monthDay(ymd) { return dateOf(ymd).toLocaleDateString('en-US', { month:
 function relDay(ymd) { const t = localYmd(); return ymd === t ? 'Today' : ymd === addDays(t, 1) ? 'Tomorrow' : ymd === addDays(t, -1) ? 'Yesterday' : dayName(ymd, true); }
 function fmtDur(min) { if (min < 60) return min + ' min'; const h = Math.floor(min / 30) / 2; return (h % 1 ? Math.floor(h) + '½' : h) + (h === 1 ? ' hour' : ' hours'); }
 function fmtIn(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : ''); }
-function hrs(min) { if (!min) return '–'; const h = Math.round(min / 30) / 2; return (h % 1 ? Math.floor(h) + '½' : h) + 'h'; }
+function hrs(min) { if (!min) return '–'; const h = Math.round(min / 30) / 2; return (h % 1 ? (Math.floor(h) || '') + '½' : h) + 'h'; }
 // What parse.js (a copy of the script's Parse.js) needs:
 function ymd_(d) { return localYmd(d); }
 function nowMinutes_(d) { return d.getHours() * 60 + d.getMinutes(); }
@@ -393,18 +429,22 @@ async function serverUndo() {
 
 // ---------- data ----------
 function saveLocal() { store.set('qa-data2', { meta: META, days: DAYS }); }
-const INFLIGHT = {};
+const INFLIGHT = {}, FULL_AT = {}, FAILED = {};
+function setMeta(d) { META = { today: d.today, overdueItems: d.overdueItems, work: d.work, calendars: d.calendars, lists: d.lists, defaults: d.defaults, at: d.at }; }
 async function load(from) {
   if (!KEY) return;
   const want = from || mondayOf(SEL);
   if (INFLIGHT[want]) return;
   INFLIGHT[want] = true;
+  const started = Date.now();
   $('status').textContent = 'Updating…';
   try {
     const d = await api('data', { from: want });
     if (!d.days) throw new Error('Old server version');
-    d.days.forEach(x => { DAYS[x.ymd] = x.items; });
-    META = { today: d.today, overdueItems: d.overdueItems, work: d.work, calendars: d.calendars, lists: d.lists, defaults: d.defaults, at: d.at };
+    d.days.forEach(x => { DAYS[x.ymd] = x.items; FULL_AT[x.ymd] = Date.now(); });
+    setMeta(d); META.full = Date.now();
+    // added items: the real ones are in now
+    PENDING = PENDING.filter(p => !(p.confirmed && p.confirmed < started));
     // keep about six weeks around this one
     Object.keys(DAYS).forEach(y => { if (Math.abs(dateOf(y) - dateOf(want)) > 42 * 864e5) delete DAYS[y]; });
     saveLocal(); render();
@@ -416,8 +456,34 @@ async function load(from) {
   }
   delete INFLIGHT[want];
 }
-const FAILED = {};
-function itemsOf(ymd) { return DAYS[ymd] || null; }
+/**
+ * The fast first look when the app opens: today and the week ahead from the script's saved copy (about a
+ * second, against several for the full load, which runs at the same time). Days the full load has already
+ * filled are left alone; tasks done earlier stay until the full load says otherwise.
+ */
+async function loadQuick() {
+  if (!KEY || INFLIGHT.quick) return;
+  INFLIGHT.quick = true;
+  const started = Date.now();
+  try {
+    const d = await api('data', { quick: true }, 1);
+    if (d.quick && d.days) {
+      d.days.forEach(x => {
+        if ((FULL_AT[x.ymd] || 0) > started) return;
+        const done = (DAYS[x.ymd] || []).filter(i => i.k === 'task' && i.done && !x.items.some(j => j.id === i.id));
+        DAYS[x.ymd] = done.length ? x.items.concat(done).sort((a, b) => a.sort - b.sort) : x.items;
+      });
+      if (!META || !META.full || META.full < started) setMeta(d);
+      saveLocal(); render();
+    }
+  } catch (e) { /* the full load is on its way */ }
+  delete INFLIGHT.quick;
+}
+function itemsOf(ymd) {
+  const base = DAYS[ymd]; if (!base) return null;
+  const extra = PENDING.filter(p => (p.k === 'task' ? p.due : p.date) === ymd && !base.some(i => i.id === p.id));
+  return extra.length ? base.concat(extra).sort((a, b) => a.sort - b.sort) : base;
+}
 function calName(id) { const c = (META && META.calendars || []).find(x => x.id === id); return c ? c.name : ''; }
 
 /** Minutes of an event inside one day (events crossing midnight are cut at the day's edges). */
@@ -429,70 +495,183 @@ function spanIn(it, ymd) {
   if (e <= s) return null;
   return { s: Math.round((s - d0) / 60000), e: Math.round((e - d0) / 60000) };
 }
-/** Busy minutes per color for the strip bars, total, and Work minutes. */
+/** Busy minutes per color for the strip bars, total, Work minutes, and minutes per calendar. */
 function dayStats(ymd) {
   const items = itemsOf(ymd); if (!items) return null;
-  const by = {}; let total = 0, work = 0;
+  const by = {}, cals = {}; let total = 0, work = 0;
   items.forEach(it => {
     if (it.k !== 'event' || it.allDay) return;
     const sp = spanIn(it, ymd); if (!sp) return;
-    const m = sp.e - sp.s;
-    by[it.color || '#a8c7fa'] = (by[it.color || '#a8c7fa'] || 0) + m; total += m;
+    const m = sp.e - sp.s, col = it.color || '#a8c7fa';
+    by[col] = (by[col] || 0) + m; total += m;
     if (META && it.c === META.work) work += m;
+    const c = cals[it.c] || (cals[it.c] = { id: it.c, name: calLabel(it), color: calColor(it), m: 0 });
+    c.m += m;
   });
   const segs = Object.keys(by).map(c => ({ c, m: by[c] }));
   const workColor = META && (items.find(i => i.c === META.work) || {}).color;
   segs.sort((a, b) => (b.c === workColor) - (a.c === workColor) || b.m - a.m); // Work at the bottom
-  return { segs, total, work };
+  return { segs, total, work, cals };
 }
+/** "Work", "Class", "Personal" (your main calendar). */
+function calLabel(it) {
+  const cs = (META && META.calendars) || [];
+  if (cs[0] && it.c === cs[0].id) return 'Personal';
+  const c = cs.find(x => x.id === it.c);
+  return shortCal(c ? c.name : it.cal).trim() || 'Calendar';
+}
+function calColor(it) { const c = ((META && META.calendars) || []).find(x => x.id === it.c); return c ? c.color : it.color || '#a8c7fa'; }
+/** Minutes per calendar over several days: Work first, then the most hours. */
+function calHours(stats) {
+  const all = {}, work = META && META.work;
+  stats.forEach(st => st && Object.keys(st.cals).forEach(id => {
+    const c = st.cals[id], a = all[id] || (all[id] = { id, name: c.name, color: c.color, m: 0 });
+    a.m += c.m;
+  }));
+  return Object.keys(all).map(id => all[id]).filter(c => c.m >= 15).sort((a, b) => (b.id === work) - (a.id === work) || b.m - a.m);
+}
+function hourChips(list) { return list.map(c => '<span class="hc"><i style="background:' + esc(c.color) + '"></i>' + esc(c.name) + ' ' + hrs(c.m) + '</span>').join(''); }
 
 // ---------- render ----------
+// Day and 2-day views are one long row of day columns that scroll sideways (and snap to a day). The week
+// strip above is a row of the same days. The selected day is the leftmost column that's mostly on screen;
+// what you type with no day goes there.
+const RANGE = { start: null, n: 70 };
+let ROWMAP = {}, LASTMODE = null;
+function idxOf(y) { return Math.round((dateOf(y) - dateOf(RANGE.start)) / 864e5); }
+/** Keeps about ten weeks of columns around the selected day; true when it had to move them. */
+function ensureRange() {
+  if (RANGE.start) { const i = idxOf(SEL); if (i >= 7 && i < RANGE.n - 14) return false; }
+  RANGE.start = addDays(mondayOf(SEL), -28);
+  return true;
+}
+function buildCols() {
+  let d = '', s = '';
+  for (let i = 0; i < RANGE.n; i++) { const y = addDays(RANGE.start, i); d += '<div class="col" data-col="' + y + '"></div>'; s += '<button data-day="' + y + '"></button>'; }
+  $('days').innerHTML = d; $('strip').innerHTML = s;
+}
+
 function render() {
   if (VIEW !== 'home') return;
-  renderStrip();
-  $('mDay').classList.toggle('on', MODE === 'day'); $('mWeek').classList.toggle('on', MODE === 'week');
-  $('dayView').hidden = MODE !== 'day'; $('weekView').hidden = MODE !== 'week';
-  if (MODE === 'day') renderDay(); else renderWeek();
-}
-
-function renderStrip() {
-  const mon = mondayOf(SEL), today = localYmd();
-  let h = '', week = 0, any = false;
-  for (let i = 0; i < 7; i++) {
-    const y = addDays(mon, i), st = dayStats(y);
-    if (st) { week += st.work; any = true; }
-    const cls = (y === SEL ? 'sel' : y === today ? 'today' : '') + (y < today && y !== SEL ? ' past' : '');
-    const bar = st ? st.segs.map(s => '<i style="height:' + Math.min(100, s.m / 7.2) + '%;background:' + esc(s.c) + '"></i>').join('') : '';
-    h += '<button class="' + cls + '" data-day="' + y + '"><span class="w">' + 'MTWTFSS'[i] + '</span><span class="n">' + +y.slice(8) +
-      '</span><span class="bar">' + bar + '</span><span class="h">' + (st ? hrs(st.total) : '…') + '</span></button>';
+  $('mDay').classList.toggle('on', MODE === 'day'); $('mTwo').classList.toggle('on', MODE === 'two'); $('mWeek').classList.toggle('on', MODE === 'week');
+  $('days').hidden = MODE === 'week'; $('weekView').hidden = MODE !== 'week';
+  $('days').classList.toggle('two', MODE === 'two');
+  const moved = ensureRange() || !$('days').children.length;
+  if (moved) buildCols();
+  const cols = $('days').children, btns = $('strip').children, today = localYmd();
+  ROWMAP = {};
+  for (let i = 0; i < RANGE.n; i++) {
+    const y = addDays(RANGE.start, i);
+    const b = stripHtml(y, i);
+    if (btns[i]._h !== b) { btns[i].innerHTML = b; btns[i]._h = b; }
+    if (MODE === 'week') continue;
+    const h = colHtml(y, today);
+    if (cols[i]._h !== h) { cols[i].innerHTML = h; cols[i]._h = h; }
   }
-  $('strip').innerHTML = h;
-  const sun = addDays(mon, 6);
-  $('wkLabel').textContent = monthDay(mon) + ' – ' + (mon.slice(5, 7) === sun.slice(5, 7) ? +sun.slice(8) : monthDay(sun));
-  $('wkWork').hidden = !(META && META.work && any && week);
-  $('wkWork').textContent = 'Work ' + hrs(week);
-  if ((!itemsOf(mon) || !itemsOf(sun)) && !(Date.now() - (FAILED[mon] || 0) < 15000)) load(mon);
+  markSel();
+  if (moved || LASTMODE !== MODE) { jumpTo(SEL); }
+  LASTMODE = MODE;
+  if (MODE === 'week') renderWeek(); else fitHeight();
+  weekHead();
+  needData();
 }
 
-function renderDay() {
-  const ymd = SEL, items = itemsOf(ymd), today = localYmd(), isToday = ymd === today;
-  if (!items) { $('dayView').innerHTML = '<div class="empty">Loading…</div>'; return; }
-  const nm = nowMin();
-  let h = isToday ? nowCard(items) : '';
+function stripHtml(y, i) {
+  const st = dayStats(y);
+  const bar = st ? st.segs.map(s => '<i style="height:' + Math.min(100, s.m / 7.2) + '%;background:' + esc(s.c) + '"></i>').join('') : '';
+  return '<span class="in"><span class="w">' + 'MTWTFSS'[dow(y) - 1] + '</span><span class="n">' + +y.slice(8) +
+    '</span><span class="bar">' + bar + '</span><span class="h">' + (st ? hrs(st.total) : '…') + '</span></span>';
+}
+/** Selected / today / past marks on the strip and the columns, without drawing them again. */
+function markSel() {
+  const today = localYmd(), two = MODE === 'two' ? addDays(SEL, 1) : null;
+  [...$('strip').children].forEach(b => { const y = b.dataset.day;
+    b.className = (y === SEL ? 'sel' : y === two ? 'sel2' : y === today ? 'today' : '') + (y < today && y !== SEL ? ' past' : ''); });
+  [...$('days').children].forEach(c => c.classList.toggle('sel', c.dataset.col === SEL));
+}
+/** The week label and hours per calendar, for the seven days showing in the strip. */
+function weekHead() {
+  const first = addDays(RANGE.start, stripFirst()), last = addDays(first, 6);
+  $('wkLabel').textContent = monthDay(first) + ' – ' + (first.slice(5, 7) === last.slice(5, 7) ? +last.slice(8) : monthDay(last));
+  const stats = []; for (let i = 0; i < 7; i++) stats.push(dayStats(addDays(first, i)));
+  $('hrs').innerHTML = hourChips(calHours(stats));
+}
+function stripFirst() { const s = $('strip'), w = s.firstElementChild ? s.firstElementChild.offsetWidth : 0; return w ? Math.max(0, Math.min(RANGE.n - 7, Math.round(s.scrollLeft / w))) : idxOf(mondayOf(SEL)); }
+/** Asks for any of the days on screen that aren't here yet. */
+function needData() {
+  const first = addDays(RANGE.start, stripFirst());
+  [SEL, addDays(SEL, 1), first, addDays(first, 6)].forEach(y => {
+    if (DAYS[y]) return;
+    const mon = mondayOf(y);
+    if (!(Date.now() - (FAILED[mon] || 0) < 15000)) load(mon);
+  });
+}
 
-  // summary chips
-  const evs = items.filter(i => i.k === 'event'), tasks = items.filter(i => i.k === 'task' && !i.done);
+// ---------- sideways scrolling ----------
+const SC = { prog: false, t: 0, st: 0 };
+function colW() { const c = $('days').firstElementChild; return (c && c.offsetWidth) || 1; }
+function stripTo(y, smooth) {
+  const s = $('strip'), w = s.firstElementChild ? s.firstElementChild.offsetWidth : 0; if (!w) return;
+  const i = idxOf(y), first = stripFirst(), end = MODE === 'two' ? i + 1 : i;
+  if (i >= first && end <= first + 6 && smooth) return;
+  s.scrollTo({ left: idxOf(mondayOf(y)) * w, behavior: smooth ? 'smooth' : 'auto' });
+}
+function jumpTo(y) { if (MODE !== 'week') $('days').scrollLeft = idxOf(y) * colW(); stripTo(y, false); }
+function scrollToDay(y) {
+  const d = $('days'), left = idxOf(y) * colW();
+  stripTo(y, true);
+  if (MODE === 'week' || Math.abs(d.scrollLeft - left) < 2) return;
+  SC.prog = true;
+  d.scrollTo({ left, behavior: 'smooth' });
+}
+function dayAtScroll() { return addDays(RANGE.start, Math.max(0, Math.min(RANGE.n - 1, Math.round($('days').scrollLeft / colW())))); }
+/** The day under your thumb became the selected one. */
+function setSel(y) {
+  SEL = y;
+  if (CTX && CTX.ymd !== y) CTX = null;
+  markSel(); renderPreview(); stripTo(y, true); needData();
+}
+$('days').addEventListener('scroll', () => {
+  clearTimeout(SC.t);
+  SC.t = setTimeout(() => {
+    SC.prog = false;
+    const y = dayAtScroll(); if (y !== SEL) setSel(y);
+    fitHeight();
+    if (ensureRange()) render();
+  }, 130);
+  if (SC.prog) return;
+  const y = dayAtScroll(); if (y !== SEL) setSel(y);
+}, { passive: true });
+$('strip').addEventListener('scroll', () => { cancelAnimationFrame(SC.st); SC.st = requestAnimationFrame(() => { weekHead(); needData(); }); }, { passive: true });
+/** The row of columns is as tall as the tallest one near the selected day (not the tallest of all ten weeks). */
+function fitHeight() {
+  if (MODE === 'week') return;
+  const cols = $('days').children, i = idxOf(SEL); let h = 0;
+  for (let j = i - 1; j <= i + (MODE === 'two' ? 2 : 1); j++) if (cols[j]) h = Math.max(h, cols[j].offsetHeight);
+  $('days').style.height = h ? h + 'px' : '';
+}
+
+// ---------- one day's column ----------
+function colHtml(ymd, today) {
+  const items = itemsOf(ymd), isToday = ymd === today;
+  const head = '<div class="sum"><div class="hd"><b>' + esc(dayName(ymd, true)) + '</b><span class="muted">' + (isToday ? 'Today' : relDay(ymd) === dayName(ymd, true) ? '' : relDay(ymd)) + '</span></div>';
+  if (!items) return head + '</div><div class="empty">Loading…</div>';
+  const nm = nowMin();
+  const rows = ROWMAP[ymd] = [];
+  const row = it => { rows.push(it); return ymd + '|' + (rows.length - 1); };
+
+  // summary: hours per calendar, tasks, free from
+  const tasks = items.filter(i => i.k === 'task' && !i.done);
   const st = dayStats(ymd), free = freeFrom(items, ymd, isToday ? nm : 0);
-  h += '<div class="sum"><div class="hd"><b>' + esc(dayName(ymd, true)) + '</b><span class="muted">' + (isToday ? 'Today' : relDay(ymd) === dayName(ymd, true) ? '' : relDay(ymd)) + '</span></div><div class="chips">' +
-    (evs.length ? '<span>' + evs.length + (evs.length === 1 ? ' event' : ' events') + '</span>' : '') +
+  let h = head + '<div class="chips">' + hourChips(calHours([st])) +
     (tasks.length ? '<span>' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks') + '</span>' : '') +
-    (st && st.work ? '<span class="wkc">Work ' + hrs(st.work) + '</span>' : '') +
     (free ? '<span class="fr">' + esc(free) + '</span>' : '') + '</div></div>';
+  if (isToday) h += nowCard(items);
 
   // overdue banner
   const od = (META && META.overdueItems) || [];
   if (isToday && od.length) {
-    h += '<div class="odbar"><span>' + od.length + ' overdue · ' + esc(od.map(i => i.name).join(', ')) + '</span><button id="sortBtn">Sort them</button></div>';
+    h += '<div class="odbar"><span>' + od.length + ' overdue · ' + esc(od.map(i => i.name).join(', ')) + '</span><button class="sortBtn">Sort</button></div>';
   }
 
   // timeline
@@ -500,8 +679,6 @@ function renderDay() {
   const allDay = shown.filter(i => i.k === 'event' && i.allDay);
   const timed = shown.filter(i => spanIn(i, ymd)).map(i => ({ it: i, sp: spanIn(i, ymd) })).sort((a, b) => a.sp.s - b.sp.s);
   const anyTime = shown.filter(i => i.k === 'task' && i.minutes == null);
-  ROWS = [];
-  const row = it => { ROWS.push(it); return ROWS.length - 1; };
 
   let t = '';
   allDay.forEach(it => { t += '<div class="ent"><div class="t">All day</div>' + card(it, row(it), ymd) + '</div>'; });
@@ -528,16 +705,12 @@ function renderDay() {
 
   entries.forEach(en => {
     if (en.now) { t += '<div class="nowl"><span>' + fmtMin(nm) + '</span><i></i></div>'; return; }
-    if (en.free) {
-      t += '<div class="ent"><div class="t">' + fmtMin(en.free[0]) + '</div><button class="free" data-free="' + ymd + '|' + en.free[0] + '"><span>Free · ' +
-        fmtDur(en.free[1] - en.free[0]) + '</span><b>+ Add here</b></button></div>';
-      return;
-    }
+    if (en.free) { t += '<div class="ent"><div class="t">' + fmtMin(en.free[0]) + '</div>' + freeBlock(ymd, en.free[0], en.free[1]) + '</div>'; return; }
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
     const tl = it.k === 'task' ? fmtMin(en.s) : fmtMin(en.s) + '<span>' + (en.e >= 1440 ? '…' : fmtMin(en.e)) + '</span>';
     let kids = '';
     if (en.kids.length) kids = '<div class="kids">' + en.kids.map(k => { const sp = spanIn(k, ymd);
-      return '<div class="kid" data-r="' + row(k) + '"><i style="background:' + esc(k.k === 'task' ? '#9aa0a6' : k.color) + '"></i>' + esc(fmtMin(sp.s) + ' ' + k.name) + '</div>'; }).join('') + '</div>';
+      return '<div class="kid' + (k.pending ? ' pending' : '') + '" data-r="' + row(k) + '"><i style="background:' + esc(k.k === 'task' ? '#9aa0a6' : k.color) + '"></i>' + esc(fmtMin(sp.s) + ' ' + k.name) + '</div>'; }).join('') + '</div>';
     t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids) + '</div>';
   });
   if (anyTime.length) {
@@ -546,22 +719,30 @@ function renderDay() {
   }
   if (!allDay.length && !entries.some(e => e.it) && !anyTime.length) t += '<div class="empty">Nothing planned. Long-press here or type below to add.</div>';
   const doneN = items.filter(i => i.done).length;
-  if (doneN) t += '<button class="hidedone" id="hideDone">' + (HIDEDONE ? 'Show ' + doneN + ' done' : 'Hide done') + '</button>';
-  h += '<div id="tl">' + t + '</div>';
-  $('dayView').innerHTML = h;
+  if (doneN) t += '<button class="hidedone">' + (HIDEDONE ? 'Show ' + doneN + ' done' : 'Hide done') + '</button>';
+  return h + '<div class="tl">' + t + '</div>';
+}
+
+/** "Free · 3½h" with one small bar per hour (a half bar for a half hour), so a long gap looks long. */
+function freeBlock(ymd, s, e) {
+  const halves = Math.floor((e - s) / 30), ticks = '<i></i>'.repeat(Math.floor(halves / 2)) + (halves % 2 ? '<i class="h"></i>' : '');
+  return '<button class="free" data-free="' + ymd + '|' + s + '"><span class="fl">Free · <b>' + hrs(e - s) + '</b></span><span class="hrs" aria-hidden="true">' + ticks +
+    '</span><span class="pl">+<span class="ad"> Add</span></span></button>';
 }
 
 function card(it, r, ymd, past, kids) {
   if (it.k === 'task') {
-    return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
-      (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag">Must-not-miss</span>' : '') +
-      '</div><div class="sb">' + esc(it.cal || '') + '</div></div></div>';
+    const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + ' · </span>' : '';
+    return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.pending ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
+      (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') +
+      '</div><div class="sb">' + tm + esc(it.pending ? 'Adding…' : it.cal || '') + '</div></div></div>';
   }
   const sp = spanIn(it, ymd);
-  const sub = it.allDay ? it.cal : (sp && sp.e - sp.s >= 120 && !kids ? 'until ' + fmtMin(sp.e) + ' · ' : '') + it.cal + (it.location ? ' · ' + it.location : '');
-  return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '"><div class="nm">' +
+  const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + ' · </span>' : '';
+  const sub = it.pending ? 'Adding…' : it.allDay ? it.cal : it.cal + (it.location ? ' · ' + it.location : '');
+  return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending ? ' pending' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '"><div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
-    (it.urgent ? '<span class="tag">Must-not-miss</span>' : '') + '</div><div class="sb">' + esc(shortCal(sub)) + '</div>' + (kids || '') + '</div>';
+    (it.urgent ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
 }
 function shortCal(s) { return String(s || '').replace(/@[\w.-]+/g, ''); }
 
@@ -765,27 +946,35 @@ function preview(text) {
   else if (r.hasTime) out.date = r.start > r.nowMin ? r.today : addDays(r.today, 1);
   return out;
 }
-/** The day (and time) a new item gets when what's typed has none: a tapped free slot, or the day on screen. */
+/** The day (and time) a new item gets when what's typed has no day: a tapped free slot, or the selected day. */
 function context() {
   if (CTX) return CTX;
-  return SEL !== localYmd() && MODE === 'day' ? { ymd: SEL, min: null, soft: true } : null;
+  return SEL !== localYmd() && MODE !== 'week' ? { ymd: SEL, min: null, soft: true } : null;
+}
+/** What sending would add, and where: {p, ymd, s (start minute or null), text (what goes to the script)}. */
+function plan(raw) {
+  const p = preview(raw), c = context();
+  if (!p || (p.kind !== 'event' && p.kind !== 'task')) return { p, ymd: null, s: null, text: raw };
+  const useCtx = !!(c && !p.hasDate && !p.repeat);
+  const ymd = useCtx ? c.ymd : p.date || null, s = p.hasTime ? p.r.start : useCtx ? c.min : null;
+  // the year too, or a day that's already gone would be read as next year's
+  const text = useCtx ? raw + ' on ' + monthDay(c.ymd) + ' ' + c.ymd.slice(0, 4) + (!p.hasTime && c.min != null ? ' at ' + fmtMin(c.min) : '') : raw;
+  return { p, ymd, s, text };
 }
 function renderPreview() {
-  const text = $('ask').value, p = preview(text), c = context();
+  const c = context(), { p, ymd, s } = plan($('ask').value);
   let h = '';
   if (c && !c.soft) h += '<span class="ctx">' + esc(relDay(c.ymd) + (c.min != null ? ' · ' + fmtMin(c.min) : '')) + '<button id="ctxX" aria-label="Clear">×</button></span>';
   if (p) {
     if (p.kind === 'ask') h += '<span class="k">Question</span>';
     else if (p.kind === 'edit') h += '<span class="k">Change</span>';
     else {
-      const useCtx = c && !p.hasDate && !p.hasTime, ymd = p.date || (useCtx ? c.ymd : null);
       h += '<span class="k">' + (p.kind === 'task' ? 'Task' : 'Event') + '</span>';
       if (p.kind === 'task' && p.list) h += '<span>' + esc(p.list.name) + '</span>';
       if (p.kind === 'event' && p.cal) h += '<span>' + esc(shortCal(p.cal.name)) + '</span>';
       if (p.name) h += '<span>' + esc(p.name) + '</span>';
       if (p.repeat) h += '<span>↻ ' + esc(p.repeat.charAt(0).toUpperCase() + p.repeat.slice(1)) + '</span>';
       else if (ymd) h += '<span>' + esc(relDay(ymd)) + '</span>';
-      const s = p.hasTime ? p.r.start : useCtx ? c.min : null;
       if (s != null && !p.r.allDay) {
         if (p.kind === 'task') h += '<span>@' + fmtMin(s) + '</span>';
         else { const e = p.r.end != null ? p.r.end : s + (p.r.duration || 60); h += '<span>' + fmtMin(s) + '–' + fmtMin(e) + '</span>'; }
@@ -797,29 +986,60 @@ function renderPreview() {
   }
   $('pv').innerHTML = h;
 }
-async function send() {
-  let text = $('ask').value.trim();
-  if (!text) { $('ask').focus(); return; }
-  const p = preview(text), c = context();
-  if (c && p && (p.kind === 'event' || p.kind === 'task') && !p.hasDate && !p.hasTime && !p.repeat) {
-    text += ' on ' + monthDay(c.ymd) + (c.min != null ? ' at ' + fmtMin(c.min) : '');
+
+// Items just sent, shown at once (dimmed, "Adding…") until the next full load brings the real ones.
+let PENDING = [], PN = 0;
+function pendingItem(pl, raw) {
+  const p = pl.p, ymd = pl.ymd, s = pl.s;
+  if (!p || !ymd || (p.kind !== 'event' && p.kind !== 'task')) return null;
+  const name = p.name || raw;
+  if (p.kind === 'task') {
+    return { k: 'task', pending: true, id: 'pending' + (++PN), l: p.list && p.list.id, cal: p.list ? p.list.name : '', name, urgent: p.urgent,
+      due: ymd, minutes: s, done: false, sort: s == null ? 1440 : s, t1: s == null ? '' : fmtMin(s), when: relDay(ymd) };
   }
+  const allDay = s == null || !!p.r.allDay;
+  let e = allDay ? null : p.r.end != null ? p.r.end : s + (p.r.duration || 60);
+  if (!allDay && e <= s) e += 1440;
+  return { k: 'event', pending: true, id: 'pending' + (++PN), c: p.cal && p.cal.id, cal: p.cal ? p.cal.name : '', color: p.cal ? p.cal.color : '#a8c7fa',
+    name, urgent: p.urgent, date: ymd, allDay, rep: !!p.repeat, location: '',
+    st: allDay ? dateOf(ymd).getTime() : dateOf(ymd, s).getTime(), end: allDay ? dateOf(addDays(ymd, 1)).getTime() : dateOf(ymd, e).getTime(),
+    startMin: allDay ? null : s, endMin: allDay ? null : e % 1440, sort: allDay ? -1 : s, t1: allDay ? 'All day' : fmtMin(s), t2: allDay ? '' : fmtMin(e) };
+}
+async function send() {
+  const raw = $('ask').value.trim();
+  if (!raw) { $('ask').focus(); return; }
+  const pl = plan(raw), pend = pendingItem(pl, raw);
   $('send').disabled = true; $('answer').hidden = true;
+  if (pend) {
+    // show it right away, on its day
+    PENDING.push(pend); $('ask').value = ''; CTX = null;
+    const py = pend.due || pend.date;
+    if (MODE !== 'week' && py !== SEL && !(MODE === 'two' && py === addDays(SEL, 1))) selectDay(py);
+    renderPreview(); render();
+  }
   try {
-    const r = await api('say', { text });
-    $('ask').value = ''; CTX = null; renderPreview();
+    const r = await api('say', { text: pl.text });
+    if (!pend) { $('ask').value = ''; CTX = null; renderPreview(); }
+    if (pend) {
+      if (r.item && r.item.id) { Object.assign(pend, { id: r.item.id, pending: false, confirmed: Date.now() }, r.item.k === 'event' ? { c: r.item.c, st: r.item.st } : { l: r.item.l }); }
+      else PENDING = PENDING.filter(x => x !== pend);
+      render();
+    }
     if (r.item || /^(Added|Moved|Renamed|Deleted|Marked|Snoozed|Undone|Okay)|( is now | is no longer )/.test(r.message)) {
       toast(r.message, /^Undone|^Okay/.test(r.message) ? null : serverUndo);
-      if (r.item && r.item.when) { /* show the day it went to */ const y = (r.item.k === 'event' ? localYmd(new Date(r.item.st)) : null); if (y && MODE === 'day' && y !== SEL) { SEL = y; render(); } }
+      if (!pend && r.item && r.item.k === 'event' && r.item.st) { const y = localYmd(new Date(r.item.st)); if (MODE !== 'week' && y !== SEL) selectDay(y); }
       load();
     } else showAnswer(r.message);
-  } catch (e) { toast(e.message, null, true); }
+  } catch (e) {
+    if (pend) { PENDING = PENDING.filter(x => x !== pend); if (!$('ask').value) $('ask').value = raw; renderPreview(); render(); }
+    toast(e.message, null, true);
+  }
   $('send').disabled = false;
 }
 function showAnswer(text) { const a = $('answer'); a.querySelector('span').textContent = text; a.hidden = false; }
 function startAdd(ymd, min) {
+  if (MODE !== 'week' && ymd !== SEL) selectDay(ymd);
   CTX = { ymd, min: min == null ? null : min };
-  if (MODE === 'day' && ymd !== SEL) { SEL = ymd; render(); }
   renderPreview();
   $('ask').focus();
 }
@@ -1073,33 +1293,47 @@ async function route() {
     try { openItem((await api('getEvent', { cal: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]), st: +m[3], s: m[4] })).item, true); } catch (e) { linkError(e); }
     return;
   }
-  goHome(); load();
+  goHome(); loadQuick(); load();
 }
 function showLoading() { $('iName').textContent = 'Loading…'; $('iWhen').textContent = ''; $('iWhere').textContent = ''; $('iNotes').textContent = '';
   $('iActions').innerHTML = ''; $('iMore').innerHTML = ''; say('iMsg', ''); show('item'); }
 function linkError(e) { $('iName').textContent = 'Couldn’t open this'; say('iMsg', e.message, true); }
-function selectDay(y) { SEL = y; CTX = null; renderPreview(); render(); }
+/** Shows a day: scrolls the columns (and the strip) to it. */
+function selectDay(y, instant) {
+  SEL = y; CTX = null; renderPreview();
+  if (ensureRange()) { render(); return; }
+  if (MODE === 'week') { render(); stripTo(y, true); return; }
+  markSel(); needData();
+  if (instant) jumpTo(y); else scrollToDay(y);
+}
+function setMode(m) { MODE = m; store.set('qa-mode', MODE); render(); renderPreview(); }
+function rowItem(v) { const p = String(v).split('|'); return (ROWMAP[p[0]] || [])[+p[1]]; }
 
 // header and strip
-$('mDay').onclick = () => { MODE = 'day'; store.set('qa-mode', MODE); render(); renderPreview(); };
-$('mWeek').onclick = () => { MODE = 'week'; store.set('qa-mode', MODE); render(); renderPreview(); };
-$('todayBtn').onclick = () => { selectDay(localYmd()); window.scrollTo(0, 0); };
+$('mDay').onclick = () => setMode('day');
+$('mTwo').onclick = () => setMode('two');
+$('mWeek').onclick = () => setMode('week');
+$('todayBtn').onclick = () => { selectDay(localYmd()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('prevW').onclick = () => selectDay(addDays(SEL, -7));
 $('nextW').onclick = () => selectDay(addDays(SEL, 7));
 $('gear').onclick = openSettings;
-$('strip').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b && Date.now() - LP.fired > 600) { if (MODE === 'week') MODE = 'day', store.set('qa-mode', MODE); selectDay(b.dataset.day); } });
+$('strip').addEventListener('click', e => {
+  const b = e.target.closest('[data-day]'); if (!b || Date.now() - LP.fired < 600) return;
+  if (MODE === 'week') { SEL = b.dataset.day; CTX = null; setMode('day'); return; }
+  selectDay(b.dataset.day);
+});
 
-// day view
-$('dayView').addEventListener('click', e => {
-  if (Date.now() - LP.fired < 600 || Date.now() - DS.at < 400) return;
+// day columns
+$('days').addEventListener('click', e => {
+  if (Date.now() - LP.fired < 600) return;
   const ck = e.target.closest('[data-ck]');
-  if (ck) { const it = ROWS[+ck.dataset.ck]; setDone(it, !it.done); return; }
+  if (ck) { const it = rowItem(ck.dataset.ck); if (it && !it.pending) setDone(it, !it.done); return; }
   const fr = e.target.closest('[data-free]');
   if (fr) { const [y, m] = fr.dataset.free.split('|'); startAdd(y, +m); return; }
-  if (e.target.closest('#sortBtn')) { openSorter(); return; }
-  if (e.target.closest('#hideDone')) { HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); render(); return; }
+  if (e.target.closest('.sortBtn')) { openSorter(); return; }
+  if (e.target.closest('.hidedone')) { HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); render(); return; }
   const r = e.target.closest('[data-r]');
-  if (r) openSheet(ROWS[+r.dataset.r]);
+  if (r) { const it = rowItem(r.dataset.r); if (it && !it.pending) openSheet(it); }
 });
 // week view
 $('weekView').addEventListener('click', e => {
@@ -1110,7 +1344,7 @@ $('weekView').addEventListener('click', e => {
   if (b) { quick(ROWS[+row.dataset.r], b.dataset.act, b.dataset.arg, row); return; }
   if (Date.now() - SW.at < 400) return;
   if (SW.open) { closeOpen(); return; }
-  openSheet(ROWS[+row.dataset.r]);
+  if (!ROWS[+row.dataset.r].pending) openSheet(ROWS[+row.dataset.r]);
 });
 $('weekView').addEventListener('touchstart', swStart, { passive: true });
 $('weekView').addEventListener('touchmove', swMove, { passive: false });
@@ -1118,36 +1352,25 @@ $('weekView').addEventListener('touchend', swEnd);
 $('weekView').addEventListener('touchcancel', swEnd);
 document.addEventListener('click', e => { if (SW.open && !e.target.closest('#weekView')) closeOpen(); });
 
-// long-press: on a day in the strip, or on the day's timeline, to add there (a free slot adds at its time)
+// long-press: on a day in the strip, or on a day's timeline, to add there (a free slot adds at its time)
 const LP = { t: 0, x: 0, y: 0, fired: 0 };
 function lpStart(e) {
-  const day = e.target.closest('[data-day]'), fr = e.target.closest('[data-free]'), tl = e.target.closest('#tl, #dayView .empty');
+  const day = e.target.closest('[data-day]'), fr = e.target.closest('[data-free]'), col = e.target.closest('.col'), tl = e.target.closest('.tl, .col .empty');
   if (!day && !tl) return;
-  if (e.target.closest('.it, .kid, .ck, #hideDone') && !fr) return;
+  if (e.target.closest('.it, .kid, .ck, .hidedone') && !fr) return;
   LP.x = e.touches[0].clientX; LP.y = e.touches[0].clientY;
   clearTimeout(LP.t);
   LP.t = setTimeout(() => {
     LP.fired = Date.now();
     if (fr) { const [y, m] = fr.dataset.free.split('|'); startAdd(y, +m); }
-    else startAdd(day ? day.dataset.day : SEL, null);
+    else startAdd(day ? day.dataset.day : col ? col.dataset.col : SEL, null);
   }, 520);
 }
 function lpMove(e) { if (Math.abs(e.touches[0].clientX - LP.x) > 10 || Math.abs(e.touches[0].clientY - LP.y) > 10) clearTimeout(LP.t); }
 function lpEnd() { clearTimeout(LP.t); }
-['strip', 'dayView'].forEach(id => { $(id).addEventListener('touchstart', lpStart, { passive: true }); $(id).addEventListener('touchmove', lpMove, { passive: true });
+['strip', 'days'].forEach(id => { $(id).addEventListener('touchstart', lpStart, { passive: true }); $(id).addEventListener('touchmove', lpMove, { passive: true });
   $(id).addEventListener('touchend', lpEnd); $(id).addEventListener('touchcancel', lpEnd); });
-$('dayView').addEventListener('contextmenu', e => e.preventDefault());
-
-// swipe the strip for another week, the day for another day
-const DS = { x: 0, y: 0, el: null, at: 0 };
-function dsStart(e) { DS.x = e.touches[0].clientX; DS.y = e.touches[0].clientY; DS.el = e.currentTarget.id; }
-function dsEnd(e) {
-  const dx = e.changedTouches[0].clientX - DS.x, dy = e.changedTouches[0].clientY - DS.y;
-  if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-  DS.at = Date.now();
-  selectDay(addDays(SEL, (dx < 0 ? 1 : -1) * (DS.el === 'strip' ? 7 : 1)));
-}
-['strip', 'dayView'].forEach(id => { $(id).addEventListener('touchstart', dsStart, { passive: true }); $(id).addEventListener('touchend', dsEnd); });
+$('days').addEventListener('contextmenu', e => e.preventDefault());
 
 // add-or-ask bar
 $('ask').addEventListener('input', renderPreview);
@@ -1182,7 +1405,23 @@ $('copyKey').onclick = () => copyText(KEY, 'Key');
 $('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; goHome(); });
 $('keyBtn').onclick = () => { const k = $('keyIn').value.trim(); if (!k) return; KEY = k; store.set('qa-key', k); goHome(); load(); };
 window.addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && VIEW === 'home') { if (SEL < localYmd() && !SH) SEL = localYmd(); load(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || VIEW !== 'home') return;
+  if (SEL < localYmd() && !SH) selectDay(localYmd(), true);
+  loadQuick(); load();
+});
+
+// The add bar sits on top of the keyboard, even when you scroll the page while typing (iOS leaves fixed
+// things at the bottom of the whole page, behind the keyboard; this lifts them to the visible part).
+function placeBar() {
+  const vv = window.visualViewport; if (!vv) return;
+  const lift = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  document.body.classList.toggle('kb', lift > 80);
+  const tr = lift ? 'translateY(' + -lift + 'px)' : '';
+  ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', placeBar); visualViewport.addEventListener('scroll', placeBar); }
+window.addEventListener('resize', () => { placeBar(); if (VIEW === 'home' && MODE !== 'week') jumpTo(SEL); });
 setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !SW.row && !SW.open && !document.hidden && document.activeElement !== $('ask')) render(); }, 60000);
 
 // pull down to refresh
