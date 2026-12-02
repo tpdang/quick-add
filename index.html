@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quick Add">
+<meta name="theme-color" content="#1f1f1f">
+<meta name="robots" content="noindex">
+<title>Quick Add</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { color-scheme: dark; --bg:#1f1f1f; --card:#2b2b2b; --line:#3a3a3a; --text:#e3e3e3; --muted:#9aa0a6; --dim:#8e918f;
+          --blue:#a8c7fa; --onblue:#062e6f; --red:#f28b82; --green:#81c995; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { font: 17px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
+         padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+  h1 { font-size: 28px; font-weight: 600; margin: 4px 0 14px; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 22px 4px 8px; }
+  h2.late { color: var(--red); }
+  .card { background: var(--card); border-radius: 16px; padding: 2px 14px; margin-bottom: 10px; }
+  .pad { padding: 14px; }
+  textarea, input, select { width: 100%; font: inherit; color: var(--text); background: var(--bg); padding: 12px;
+         border: 1px solid #444746; border-radius: 12px; }
+  textarea:focus, input:focus, select:focus { outline: none; border-color: var(--blue); }
+  textarea { resize: none; }
+  select { -webkit-appearance: none; appearance: none; padding-right: 30px;
+         background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239aa0a6' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center; }
+  button { width: 100%; font: inherit; font-weight: 600; padding: 13px; margin-top: 10px; border: 0; border-radius: 24px;
+         background: var(--blue); color: var(--onblue); }
+  button.alt { background: #3c3c3f; color: var(--text); }
+  button.red { background: #8c1d18; color: #f9dedc; }
+  button:disabled { opacity: .5; }
+  button.small { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; min-width: 0; }
+  .row > button { margin-top: 10px; }
+  .row select, .row input { margin-top: 10px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .muted { color: var(--muted); font-size: 14px; }
+  a { color: var(--blue); }
+  .item { display: grid; grid-template-columns: 62px 14px 1fr; column-gap: 10px; align-items: start; padding: 12px 0;
+          border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:last-child { border: 0; }
+  .item.empty { display: block; color: var(--muted); cursor: default; }
+  .tm { font-size: 14px; color: #c4c7c5; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
+  .tm span { display: block; color: var(--dim); font-size: 12px; }
+  .mk { width: 12px; height: 12px; margin-top: 5px; border-radius: 4px; }
+  .mk.task { border: 2px solid var(--muted); border-radius: 50%; width: 10px; height: 10px; box-sizing: content-box; margin-top: 3px; }
+  .nm { line-height: 1.35; word-break: break-word; }
+  .sub { display: block; font-size: 13px; color: var(--dim); }
+  .sub.late { color: var(--red); }
+  .msg { margin-top: 12px; font-weight: 600; min-height: 1px; }
+  .msg.ok { color: var(--green); } .msg.bad { color: var(--red); }
+  .chk { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .chk:last-child { border: 0; }
+  .chk input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); flex: 0 0 20px; }
+  .chk .mk { margin-top: 0; flex: 0 0 12px; }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 2px 6px; }
+  #status { text-align: center; margin-top: 18px; }
+  #pull { height: 0; overflow: hidden; text-align: center; color: var(--muted); font-size: 14px; transition: height .2s; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="pull">Release to refresh</div>
+
+<!-- First run: no key on this device yet -->
+<section id="vKey" hidden>
+  <h1>Quick Add</h1>
+  <div class="card pad">
+    <p style="margin-top:0">Open the <b>“Open Quick Add”</b> notification in Bark to connect this device, or paste your key here.</p>
+    <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Key">
+    <button id="keyBtn">Connect</button>
+    <div class="msg" id="keyMsg"></div>
+  </div>
+</section>
+
+<!-- Shown in Safari right after connecting -->
+<div id="installTip" class="card pad" hidden>
+  <b>Add Quick Add to your home screen</b>
+  <p class="muted" style="margin:6px 0 0">Tap Share <span aria-hidden="true">(□↑)</span> → <b>Add to Home Screen</b> → Add. Then open it from your home screen.</p>
+</div>
+
+<!-- Home: add + lists -->
+<section id="vHome" hidden>
+  <div class="top"><h1>Quick Add</h1><button class="alt small" id="gear">⚙ Settings</button></div>
+  <div class="card pad">
+    <textarea id="text" rows="2" aria-label="What to add"></textarea>
+    <div class="row">
+      <select id="calSel" aria-label="Calendar"></select>
+      <select id="listSel" aria-label="Task list"></select>
+    </div>
+    <button id="addBtn">Add</button>
+    <div class="msg" id="addMsg"></div>
+    <div id="undo"></div>
+    <p class="muted" style="margin:10px 0 0">Start with <b>task</b> for a task, or <b>urgent</b> for a must-not-miss alert.</p>
+  </div>
+  <div id="lists"></div>
+  <p class="muted" id="status"></p>
+</section>
+
+<!-- One task or event -->
+<section id="vItem" hidden>
+  <button class="alt small" id="itemBack">‹ Back</button>
+  <h1 id="iName" style="margin-top:14px"></h1>
+  <div class="card pad">
+    <div id="iWhen"></div>
+    <div id="iWhere" class="muted"></div>
+    <p id="iNotes" class="muted" style="white-space:pre-wrap;margin-bottom:0"></p>
+    <div id="iActions"></div>
+    <div class="msg" id="iMsg"></div>
+  </div>
+  <div id="iMore"></div>
+</section>
+
+<!-- Edit -->
+<section id="vEdit" hidden>
+  <button class="alt small" id="editBack">‹ Cancel</button>
+  <h1 style="margin-top:14px" id="eTitle">Edit</h1>
+  <div class="card pad">
+    <label class="f" for="eName">Name</label><input id="eName">
+    <label class="f" for="eDate">Date</label><input id="eDate" type="date">
+    <div id="eTaskFields">
+      <label class="f" for="eTime">Time (optional)</label>
+      <div class="row"><input id="eTime" type="time" style="margin-top:0"><button class="alt small" id="eClearTime" style="flex:0 0 auto;margin:0">Clear</button></div>
+      <label class="f" for="eNotes">Notes</label><textarea id="eNotes" rows="3"></textarea>
+    </div>
+    <div id="eEventFields">
+      <label class="chk" style="border:0;padding-bottom:0"><input type="checkbox" id="eAllDay"><span>All day</span></label>
+      <div class="row" id="eTimes"><div><label class="f" for="eStart">Starts</label><input id="eStart" type="time" style="margin-top:0"></div>
+        <div><label class="f" for="eEnd">Ends</label><input id="eEnd" type="time" style="margin-top:0"></div></div>
+      <label class="f" for="eLoc">Location</label><input id="eLoc">
+    </div>
+    <label class="chk" style="border:0;padding-bottom:0"><input type="checkbox" id="eUrgent"><span>Must-not-miss (rings through silent)</span></label>
+    <button id="eSave">Save</button>
+    <div class="msg" id="eMsg"></div>
+  </div>
+</section>
+
+<!-- Settings -->
+<section id="vSet" hidden>
+  <button class="alt small" id="setBack">‹ Back</button>
+  <h1 style="margin-top:14px">Settings</h1>
+  <h2>Show and remind about</h2>
+  <div class="card" id="sCals"><div class="item empty">Loading…</div></div>
+  <h2>When you don't name one</h2>
+  <div class="card pad">
+    <label class="f" for="sDefCal" style="margin-top:0">Add events to</label><select id="sDefCal"></select>
+    <label class="f" for="sDefList">Add tasks to</label><select id="sDefList"></select>
+    <p class="muted" style="margin:10px 2px 0">Siri uses these too. Saying “…on my Work calendar” or “…on my Groceries list” still picks that one.</p>
+  </div>
+  <button id="setSave">Save</button>
+  <div class="msg" id="setMsg"></div>
+  <h2>This device</h2>
+  <div class="card pad"><button class="alt" id="forget" style="margin-top:0">Disconnect this device</button></div>
+</section>
+
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let KEY = store.get('qa-key', '');
+let DATA = store.get('qa-data', null);
+let CUR = null;       // item open in the detail view
+let LAST_ADD = null;  // for Undo
+let VIEW = 'home';
+
+// ---------- talking to the Apps Script ----------
+async function api(fn, args, tries) {
+  tries = tries || 3;
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(API, {
+        method: 'POST', credentials: 'omit', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ fn, k: KEY || undefined, args: args || {} })
+      });
+      const out = await res.json();
+      if (out.error) throw Object.assign(new Error(out.error), { fromServer: true });
+      return out;
+    } catch (e) {
+      if (e.fromServer || i >= tries) throw e;
+      await new Promise(r => setTimeout(r, 700 * i));
+    }
+  }
+}
+
+// ---------- helpers ----------
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function say(id, text, bad) { const m = $(id); m.textContent = text || ''; m.className = 'msg ' + (bad ? 'bad' : 'ok'); }
+function show(view) {
+  VIEW = view;
+  for (const [v, id] of [['key', 'vKey'], ['home', 'vHome'], ['item', 'vItem'], ['edit', 'vEdit'], ['set', 'vSet']]) $(id).hidden = v !== view;
+  window.scrollTo(0, 0);
+}
+function twice(btn, fn) {
+  if (btn.dataset.armed) { fn(); return; }
+  btn.dataset.armed = '1'; const t = btn.textContent; btn.textContent = 'Tap again to confirm';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = t; }, 4000);
+}
+function hhmm(min) { return min == null ? '' : String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+function itemArgs(it) { return it.k === 'task' ? { l: it.l, t: it.id, s: it.s } : { cal: it.c, id: it.id, st: it.st, s: it.s }; }
+
+// ---------- home ----------
+function render() {
+  if (!DATA) return;
+  let h = '';
+  DATA.sections.forEach((s, si) => {
+    h += '<h2' + (s.label === 'Overdue' ? ' class="late"' : '') + '>' + esc(s.label) + '</h2><div class="card">';
+    if (!s.items.length) h += '<div class="item empty">Nothing scheduled</div>';
+    s.items.forEach((it, ii) => {
+      const mk = it.k === 'event' ? '<div class="mk" style="background:' + esc(it.color || '#a8c7fa') + '"></div>' : '<div class="mk task"></div>';
+      h += '<div class="item" data-s="' + si + '" data-i="' + ii + '"><div class="tm">' + esc(it.t1 || '') + (it.t2 ? '<span>' + esc(it.t2) + '</span>' : '') + '</div>' + mk +
+        '<div class="nm">' + (it.urgent ? '‼️ ' : '') + esc(it.name) + (it.late ? '<span class="sub late">' + esc(it.late) + '</span>' : '') + '</div></div>';
+    });
+    h += '</div>';
+  });
+  $('lists').innerHTML = h;
+  fillMenus();
+  if (navigator.setAppBadge) navigator.setAppBadge(DATA.overdue || 0).catch(() => {});
+}
+
+function fillMenus() {
+  const d = DATA.defaults || {}, cs = $('calSel'), ls = $('listSel');
+  const calKey = JSON.stringify([DATA.calendars, d.cal]), listKey = JSON.stringify([DATA.lists, d.list]);
+  if (cs.dataset.k !== calKey) {
+    cs.dataset.k = calKey;
+    cs.innerHTML = (DATA.calendars || []).map(c => '<option value="' + esc(c.id) + '">📅 ' + esc(c.name) + '</option>').join('');
+    cs.value = store.get('qa-cal', '') || d.cal || (DATA.calendars[0] || {}).id || '';
+  }
+  if (ls.dataset.k !== listKey) {
+    ls.dataset.k = listKey;
+    ls.innerHTML = (DATA.lists || []).map(l => '<option value="' + esc(l.id) + '">☐ ' + esc(l.name) + '</option>').join('');
+    ls.value = store.get('qa-list', '') || d.list || (DATA.lists[0] || {}).id || '';
+  }
+}
+
+async function load() {
+  if (!KEY) return;
+  $('status').textContent = DATA ? 'Updating…' : 'Loading…';
+  try {
+    DATA = await api('data');
+    store.set('qa-data', DATA);
+    render();
+    $('status').textContent = 'Updated ' + DATA.at;
+  } catch (e) {
+    $('status').textContent = e.message === 'Not allowed.' ? 'This device’s key is no longer valid. Disconnect it in Settings and reconnect.' : 'Couldn’t refresh. Pull down to try again.';
+  }
+}
+
+async function add() {
+  const text = $('text').value.trim();
+  if (!text) return;
+  $('addBtn').disabled = true; say('addMsg', 'Adding…'); $('undo').innerHTML = '';
+  try {
+    const r = await api('add', { text, cal: $('calSel').value, list: $('listSel').value });
+    $('text').value = ''; say('addMsg', r.message);
+    LAST_ADD = r.item;
+    $('undo').innerHTML = '<button class="alt" id="undoBtn">Undo</button>';
+    $('undoBtn').onclick = undo;
+    load();
+  } catch (e) { say('addMsg', e.message, true); }
+  $('addBtn').disabled = false;
+}
+
+async function undo() {
+  const it = LAST_ADD; if (!it) return;
+  $('undo').innerHTML = ''; say('addMsg', 'Undoing…');
+  try {
+    if (it.k === 'task') await api('task', { action: 'delete', l: it.l, t: it.id });
+    else await api('event', { action: 'delete', cal: it.c, id: it.id, st: it.st });
+    say('addMsg', 'Undone.'); LAST_ADD = null; load();
+  } catch (e) { say('addMsg', e.message, true); }
+}
+
+// ---------- one item ----------
+function openItem(it, fromLink) {
+  CUR = it; CUR.fromLink = !!fromLink;
+  $('iName').textContent = (it.urgent ? '‼️ ' : '') + it.name;
+  $('iWhen').textContent = it.when + (it.late ? '  (overdue)' : '') + (it.done ? '  ✓ done' : '');
+  $('iWhere').textContent = [it.cal, it.location ? '📍 ' + it.location : ''].filter(Boolean).join(' · ');
+  $('iNotes').textContent = it.notes || '';
+  say('iMsg', '');
+  let a = '', more = '';
+  if (it.k === 'task') {
+    a = it.done ? '<button class="alt" data-act="undone">Mark not done</button>' :
+      '<button data-act="done">✓ Done</button>' +
+      '<div class="row"><button class="alt" data-act="snooze" data-arg="1h">1 hour</button><button class="alt" data-act="snooze" data-arg="3h">3 hours</button></div>' +
+      '<div class="row"><button class="alt" data-act="snooze" data-arg="tonight">Tonight 7pm</button><button class="alt" data-act="snooze" data-arg="tomorrow">Tomorrow</button></div>';
+    more = '<div class="card pad"><button class="alt" data-act="edit" style="margin-top:0">✎ Edit</button>' +
+      '<p style="margin:12px 0 0"><a href="https://tasks.google.com/" target="_blank" rel="noopener">Open Google Tasks</a></p></div>' +
+      '<button class="red" data-act="delete">Delete task</button>';
+  } else {
+    const d = new Date(it.st);
+    a = '<button class="alt" data-act="edit">✎ Edit</button>';
+    more = '<div class="card pad"><a href="https://calendar.google.com/calendar/r/day/' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() +
+      '" target="_blank" rel="noopener">Open Google Calendar</a></div><button class="red" data-act="delete">Delete event</button>';
+  }
+  $('iActions').innerHTML = a; $('iMore').innerHTML = more;
+  $('itemBack').textContent = KEY ? '‹ Back' : '‹ Quick Add';
+  show('item');
+}
+
+async function act(action, arg, btn) {
+  const it = CUR;
+  if (action === 'edit') { openEdit(it); return; }
+  if (action === 'delete') { twice(btn, () => act('delete!', null, btn)); return; }
+  const real = action === 'delete!' ? 'delete' : action;
+  document.querySelectorAll('#vItem button').forEach(b => b.disabled = true);
+  say('iMsg', 'Working…');
+  try {
+    const r = it.k === 'task' ? await api('task', Object.assign(itemArgs(it), { action: real, arg: arg || '' }))
+                              : await api('event', Object.assign(itemArgs(it), { action: real }));
+    say('iMsg', r.message);
+    if (real !== 'snooze' && real !== 'undone' && DATA) {
+      DATA.sections.forEach(s => { s.items = s.items.filter(i => !(i.k === it.k && i.id === it.id)); });
+      store.set('qa-data', DATA); render();
+    }
+    setTimeout(() => { if (KEY) { goHome(); load(); } }, 900);
+  } catch (e) { say('iMsg', e.message, true); }
+  document.querySelectorAll('#vItem button').forEach(b => b.disabled = false);
+}
+
+// ---------- edit ----------
+function openEdit(it) {
+  const task = it.k === 'task';
+  $('eTitle').textContent = task ? 'Edit task' : 'Edit event';
+  $('eTaskFields').hidden = !task; $('eEventFields').hidden = task;
+  $('eName').value = it.name;
+  $('eUrgent').checked = !!it.urgent;
+  if (task) {
+    $('eDate').value = it.due || ''; $('eTime').value = hhmm(it.minutes); $('eNotes').value = it.notes || '';
+  } else {
+    $('eDate').value = it.date; $('eAllDay').checked = !!it.allDay;
+    $('eStart').value = hhmm(it.startMin); $('eEnd').value = hhmm(it.endMin); $('eLoc').value = it.location || '';
+    $('eTimes').hidden = !!it.allDay;
+  }
+  say('eMsg', ''); show('edit');
+}
+
+async function saveEdit() {
+  const it = CUR, task = it.k === 'task';
+  $('eSave').disabled = true; say('eMsg', 'Saving…');
+  try {
+    const r = task
+      ? await api('editTask', Object.assign(itemArgs(it), { name: $('eName').value, date: $('eDate').value, time: $('eTime').value, notes: $('eNotes').value, urgent: $('eUrgent').checked }))
+      : await api('editEvent', Object.assign(itemArgs(it), { title: ($('eUrgent').checked ? '! ' : '') + $('eName').value, date: $('eDate').value,
+          allDay: $('eAllDay').checked, start: $('eStart').value, end: $('eEnd').value, location: $('eLoc').value }));
+    openItem(r.item, it.fromLink); say('iMsg', 'Saved.');
+    if (KEY) load();
+  } catch (e) { say('eMsg', e.message, true); }
+  $('eSave').disabled = false;
+}
+
+// ---------- settings ----------
+async function openSettings() {
+  show('set'); say('setMsg', '');
+  $('sCals').innerHTML = '<div class="item empty">Loading…</div>';
+  try {
+    const s = await api('settings');
+    $('sCals').innerHTML = s.calendars.map(c => '<label class="chk"><input type="checkbox" value="' + esc(c.id) + '"' + (c.on ? ' checked' : '') + '>' +
+      '<span class="mk" style="background:' + esc(c.color) + '"></span><span>' + esc(c.name) + '</span></label>').join('');
+    $('sDefCal').innerHTML = '<option value="">Main calendar</option>' + s.writable.slice(1).map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+    $('sDefCal').value = s.defaults.cal || '';
+    $('sDefList').innerHTML = '<option value="">' + esc((s.lists[0] || {}).name || 'Default list') + ' (default)</option>' + s.lists.slice(1).map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>').join('');
+    $('sDefList').value = s.defaults.list || '';
+  } catch (e) { say('setMsg', e.message, true); }
+}
+
+async function saveSettings() {
+  const ids = [...document.querySelectorAll('#sCals input:checked')].map(i => i.value);
+  $('setSave').disabled = true; say('setMsg', 'Saving…');
+  try {
+    await api('saveSettings', { calendars: ids, cal: $('sDefCal').value, list: $('sDefList').value });
+    store.del('qa-cal'); store.del('qa-list'); $('calSel').dataset.k = ''; $('listSel').dataset.k = '';
+    say('setMsg', 'Saved.');
+    setTimeout(() => { goHome(); load(); }, 600);
+  } catch (e) { say('setMsg', e.message, true); }
+  $('setSave').disabled = false;
+}
+
+// ---------- navigation and start-up ----------
+function goHome() {
+  if (location.hash && !/^#k=/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  if (!KEY) { show('key'); return; }
+  show('home'); render();
+}
+
+async function route() {
+  const h = location.hash;
+  let m;
+  if ((m = h.match(/^#k=([\w-]+)/))) {
+    KEY = m[1]; store.set('qa-key', KEY);
+    // In Safari keep the key in the address so "Add to Home Screen" carries it over; in the app, tidy it away.
+    if (standalone) history.replaceState(null, '', location.pathname); else $('installTip').hidden = false;
+    goHome(); load(); return;
+  }
+  if ((m = h.match(/^#t=([^/]+)\/([^/]+)\/([\w-]+)$/))) {
+    const a = { l: decodeURIComponent(m[1]), t: decodeURIComponent(m[2]), s: m[3] };
+    showLoading();
+    try { openItem((await api('getTask', a)).item, true); } catch (e) { linkError(e); }
+    return;
+  }
+  if ((m = h.match(/^#e=([^/]+)\/([^/]+)\/(\d+)\/([\w-]+)$/))) {
+    const a = { cal: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]), st: +m[3], s: m[4] };
+    showLoading();
+    try { openItem((await api('getEvent', a)).item, true); } catch (e) { linkError(e); }
+    return;
+  }
+  goHome(); load();
+}
+function showLoading() { $('iName').textContent = 'Loading…'; $('iWhen').textContent = ''; $('iWhere').textContent = ''; $('iNotes').textContent = '';
+  $('iActions').innerHTML = ''; $('iMore').innerHTML = ''; say('iMsg', ''); show('item'); }
+function linkError(e) { $('iName').textContent = 'Couldn’t open this'; say('iMsg', e.message, true); }
+
+// Events
+$('addBtn').onclick = add;
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); } });
+$('calSel').onchange = () => store.set('qa-cal', $('calSel').value);
+$('listSel').onchange = () => store.set('qa-list', $('listSel').value);
+$('lists').addEventListener('click', e => {
+  const row = e.target.closest('.item[data-s]'); if (!row) return;
+  openItem(DATA.sections[+row.dataset.s].items[+row.dataset.i], false);
+});
+$('vItem').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (b) act(b.dataset.act, b.dataset.arg, b); });
+$('itemBack').onclick = goHome;
+$('editBack').onclick = () => openItem(CUR, CUR.fromLink);
+$('eSave').onclick = saveEdit;
+$('eClearTime').onclick = () => { $('eTime').value = ''; };
+$('eAllDay').onchange = () => { $('eTimes').hidden = $('eAllDay').checked; };
+$('gear').onclick = openSettings;
+$('setBack').onclick = goHome;
+$('setSave').onclick = saveSettings;
+$('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data'); KEY = ''; DATA = null; goHome(); });
+$('keyBtn').onclick = () => { const k = $('keyIn').value.trim(); if (!k) return; KEY = k; store.set('qa-key', k); goHome(); load(); };
+window.addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && VIEW === 'home') load(); });
+
+// Pull down to refresh
+let pullY = null;
+document.addEventListener('touchstart', e => { pullY = window.scrollY <= 0 && VIEW === 'home' ? e.touches[0].clientY : null; }, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (pullY == null) return; const d = e.touches[0].clientY - pullY;
+  $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0';
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null;
+  $('pull').style.height = '0'; if (d > 110) load();
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+route();
+</script>
+</body>
+</html>
