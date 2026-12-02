@@ -34,6 +34,25 @@ async function getKey() {
 }
 
 /**
+ * One call to the QuickCal script. Google answers a POST with a redirect to the result, which must be fetched
+ * with a plain GET: following it as a POST gets an error page (that was the "Couldn't reach QuickCal"). So the
+ * redirect is followed here, by hand.
+ */
+async function callApi(body) {
+  let next = null;
+  const r = new Request(API);
+  r.method = 'POST'; r.timeoutInterval = 30;
+  r.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+  r.body = JSON.stringify(body);
+  r.onRedirect = req => { next = req.url; return null; };
+  let txt = await r.loadString();
+  if (!next) { const h = (r.response && r.response.headers) || {}; next = h.Location || h.location || null; if (next && /^\s*\{/.test(txt)) next = null; }
+  if (next) { const g = new Request(next); g.method = 'GET'; g.timeoutInterval = 30; txt = await g.loadString(); }
+  try { return JSON.parse(txt); }
+  catch (e) { throw new Error('QuickCal sent something unexpected (' + ((r.response && r.response.statusCode) || '?') + '): ' + String(txt || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)); }
+}
+
+/**
  * Fresh data from QuickCal. The widget reuses a copy saved in the last 2 minutes (a ↻ reload just made one), so it
  * redraws at once with what you just added; `fresh` always asks the server.
  */
@@ -43,16 +62,12 @@ async function getData(key, fresh) {
     try { return JSON.parse(fm.readString(file)); } catch (e) { /* ask the server */ }
   }
   try {
-    const r = new Request(API);
-    r.method = 'POST'; r.timeoutInterval = 25;
-    r.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
-    r.body = JSON.stringify({ fn: 'data', k: key, args: {} });
-    const d = await r.loadJSON();
+    const d = await callApi({ fn: 'data', k: key, args: {} });
     if (d.error) throw new Error(d.error);
     fm.writeString(file, JSON.stringify(d));
     return d;
   } catch (e) {
-    if (fm.fileExists(file)) { const d = JSON.parse(fm.readString(file)); d.stale = true; return d; }
+    if (fm.fileExists(file)) { const d = JSON.parse(fm.readString(file)); d.stale = true; d.err = String(e && e.message || e); return d; }
     throw e;
   }
 }
@@ -264,24 +279,24 @@ async function build(family) {
   return w;
 }
 
-/** Gets fresh data and saves it for the widget; true when it worked. */
+/** Gets fresh data and saves it for the widget: '' when it worked, else what went wrong. */
 async function reload() {
-  const key = await getKey(); if (!key) return false;
-  try { const d = await getData(key, true); return !d.stale; } catch (e) { return false; }
+  const key = await getKey(); if (!key) return 'No key yet.';
+  try { const d = await getData(key, true); return d.stale ? d.err || 'No answer.' : ''; } catch (e) { return String(e && e.message || e); }
 }
 
 if (config.runsInWidget) {
   Script.setWidget(await build(config.widgetFamily || 'large'));
 } else if (args.queryParameters && args.queryParameters.refresh) {
   // from the widget's ↻: fresh data now; the widget redraws from it when you go back to the home screen
-  const ok = await reload();
+  const err = await reload(), ok = !err;
   const a = new Alert();
   a.title = ok ? 'Widget updated' : 'Couldn\'t reach QuickCal';
-  a.message = ok ? 'Swipe home: the widget shows it now.' : 'Check your connection and tap ↻ again.';
+  a.message = ok ? 'Swipe home: the widget shows it now.' : err + '\n\nTap ↻ again in a moment.';
   a.addAction('Done'); a.addAction('Open QuickCal');
   if (await a.presentAlert() === 1) Safari.open(APP);
 } else {
-  const ok = await reload(); // running it in the app reloads the widget too
+  const ok = !(await reload()); // running it in the app reloads the widget too
   const a = new Alert();
   a.title = 'QuickCal widget' + (ok ? ' · updated' : '');
   a.message = 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings. Tap ↻ on the widget to reload it.';

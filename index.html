@@ -116,7 +116,8 @@
   .two .it { padding: 5px 8px; border-left-width: 3px; }
   .two .it .nm { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .two .it .tm { display: inline; color: #c4c7c5; } .two .it .until { display: none; }
-  .two .kid { font-size: 12px; padding: 5px 7px; gap: 6px; } .two .kids { gap: 4px; margin-top: 6px; }
+  .two .kid { padding: 4px 6px 4px 7px; } .two .kid .kn { font-size: 12px; } .two .kid .ks { font-size: 11px; } .two .kids { gap: 4px; margin-top: 5px; }
+  .two .kid.task { gap: 6px; } .two .kid .ck { width: 16px; height: 16px; flex-basis: 16px; } .two .kid .dur { margin-left: 4px; }
   .two .tag .lg { display: none; } .two .tag .sh { display: inline; }
   .two .it.task { gap: 7px; } .two .ck { width: 18px; height: 18px; flex-basis: 18px; }
   .two .sum { padding: 8px 9px; } .two .sum .hd b { font-size: 14px; } .two .sum .hd .muted { font-size: 12px; }
@@ -135,9 +136,21 @@
   .done .ck { background: var(--green); border-color: var(--green); }
   .done .ck::after { content: ''; width: 6px; height: 11px; border: solid #0d3b1e; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
   .done .nm { text-decoration: line-through; color: var(--muted); font-weight: 500; }
-  .kids { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-  .kid { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 8px; padding: 7px 10px; font-size: 14px; cursor: pointer; }
-  .kid i { width: 8px; height: 8px; border-radius: 4px; flex: 0 0 8px; }
+  .kids { margin-top: 7px; display: flex; flex-direction: column; gap: 5px; }
+  /* inside a bigger event: the same card, smaller; each level a shade apart so three deep still reads */
+  .kid { display: block; background: var(--bg); border-radius: 8px; padding: 5px 9px; border-left: 3px solid var(--c, var(--blue)); cursor: pointer; min-width: 0; }
+  .kid .kid { background: var(--card); } .kid .kid .kid { background: var(--bg); }
+  .kid .kids { margin-top: 5px; }
+  .kid .kn { font-size: 14px; font-weight: 600; line-height: 1.3; word-break: break-word; }
+  .kid .ks { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kid .dur { float: right; display: flex; gap: 2px; margin: 4px 0 2px 6px; }
+  .kid .dur i { width: 4px; height: 8px; border-radius: 2px; background: var(--c, var(--blue)); opacity: .6; }
+  .kid .dur i.h { width: 2px; }
+  .kid.task { display: flex; gap: 8px; align-items: flex-start; border-left: 0; padding-left: 8px; }
+  .kid.task .tx { flex: 1; min-width: 0; }
+  .kid .ck { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 1px; }
+  .kid.done .kn { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+  .kid.past > .kn, .kid.past > .ks, .kid.past > .dur { opacity: .55; }
   .free { width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; border: 1px dashed #444746;
           border-radius: 10px; padding: 7px 10px; color: var(--muted); font-size: 13px; font-weight: 500; }
   .free .fl b { color: var(--text); font-weight: 600; }
@@ -756,19 +769,25 @@ function colHtml(ymd, today) {
   // timeline
   const shown = items.filter(i => !(HIDEDONE && i.done) && !(isToday && i.late));
   const allDay = shown.filter(i => i.k === 'event' && i.allDay);
-  const timed = shown.filter(i => spanIn(i, ymd)).map(i => ({ it: i, sp: spanIn(i, ymd) })).sort((a, b) => a.sp.s - b.sp.s);
+  const timed = shown.filter(i => spanIn(i, ymd)).map(i => ({ it: i, sp: spanIn(i, ymd) })).sort((a, b) => a.sp.s - b.sp.s || b.sp.e - a.sp.e);
   const anyTime = shown.filter(i => i.k === 'task' && i.minutes == null);
 
   let t = '';
   allDay.forEach(it => { t += '<div class="ent"><div class="t">All day</div>' + card(it, row(it), ymd) + '</div>'; });
-  // long events (a shift) hold the shorter ones inside them
+  // Long events (a shift, 3 hours or more) hold what happens inside them; inside, an event holds what fits
+  // inside it in turn, as deep as it goes (a class inside a shift, a call inside the class).
   const used = new Set();
   const entries = [];
+  const holds = (a, b) => a.it.k === 'event' && b.sp.s >= a.sp.s && b.sp.e <= a.sp.e && b.sp.e - b.sp.s < a.sp.e - a.sp.s;
+  const place = (nodes, x) => { // under the deepest event that holds it
+    for (let i = nodes.length - 1; i >= 0; i--) if (holds(nodes[i], x)) { if (!place(nodes[i].kids, x)) nodes[i].kids.push({ it: x.it, sp: x.sp, kids: [] }); return true; }
+    return false;
+  };
   timed.forEach((x, i) => {
     if (used.has(i)) return;
     const kids = [];
     if (x.it.k === 'event' && x.sp.e - x.sp.s >= 180) {
-      timed.forEach((y, j) => { if (j > i && !used.has(j) && y.sp.s >= x.sp.s && y.sp.e <= x.sp.e && y.sp.e - y.sp.s < x.sp.e - x.sp.s) { kids.push(y.it); used.add(j); } });
+      timed.forEach((y, j) => { if (j !== i && !used.has(j) && holds(x, y)) { if (!place(kids, y)) kids.push({ it: y.it, sp: y.sp, kids: [] }); used.add(j); } });
     }
     entries.push({ s: x.sp.s, e: x.sp.e, it: x.it, kids });
   });
@@ -788,8 +807,17 @@ function colHtml(ymd, today) {
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
     const tl = it.k === 'task' ? fmtMin(en.s) : fmtMin(en.s) + '<span>' + (en.e >= 1440 ? '…' : fmtMin(en.e)) + '</span>';
     let kids = '';
-    if (en.kids.length) kids = '<div class="kids">' + en.kids.map(k => { const sp = spanIn(k, ymd);
-      return '<div class="kid' + (k.pending ? ' pending' : '') + '" data-r="' + row(k) + '"><i style="background:' + esc(k.k === 'task' ? '#9aa0a6' : k.color) + '"></i>' + esc(fmtMin(sp.s) + ' ' + k.name) + '</div>'; }).join('') + '</div>';
+    // what's inside looks like the big card: a color strip for events, a check circle for tasks
+    const kid = n => {
+      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
+      const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '';
+      if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
+        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? ' · ' + esc(k.cal) : '') + '</div></div></div>';
+      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + '" data-r="' + r + '" style="--c:' + esc(k.color || '#a8c7fa') + '"><span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
+        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + ' · ' +
+        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</div>' + (n.kids.length ? '<div class="kids">' + n.kids.map(kid).join('') + '</div>' : '') + '</div>';
+    };
+    if (en.kids.length) kids = '<div class="kids">' + en.kids.map(kid).join('') + '</div>';
     t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids) + '</div>';
   });
   if (anyTime.length) {
