@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.14'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.15'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -220,23 +220,6 @@ function overdueLine(parent, d) {
   if (n) text(f, n + ' overdue', 11, new Color('#fdd663'), 'semi');
   f.addSpacer();
   text(f, VERSION + ' · ' + (d.stale ? 'offline · ' + (d.at || '') : 'updated ' + String(d.at || '').toLowerCase().replace(/\s+/g, '')), 10, C.muted);
-  f.addSpacer(6);
-  reloadButton(f);
-}
-/**
- * The reload button: a round button with the arrow centered in it. Its fill is see-through on purpose: in iOS's
- * tinted mode a solid fill turns into an opaque blob that hides what's on it.
- */
-function reloadButton(parent) {
-  const b = parent.addStack();
-  b.size = new Size(24, 24); b.cornerRadius = 12; b.centerAlignContent();
-  b.backgroundColor = new Color('#a8c7fa', 0.16); b.borderWidth = 1; b.borderColor = new Color('#a8c7fa', 0.35);
-  b.url = refreshUrl();
-  b.addSpacer();
-  const sym = SFSymbol.named('arrow.clockwise'); sym.applySemiboldWeight();
-  const img = b.addImage(sym.image); img.imageSize = new Size(12, 12); img.tintColor = C.blue;
-  b.addSpacer();
-  return b;
 }
 
 function small(w, d, key) {
