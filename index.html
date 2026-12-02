@@ -60,10 +60,7 @@
   label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 2px 6px; }
   [hidden] { display: none !important; }
 
-  /* header, view switch, week strip */
-  .seg { display: flex; gap: 4px; margin-top: 10px; background: var(--card); border-radius: 12px; padding: 4px; }
-  .seg button { flex: 1; font-size: 14px; font-weight: 500; border-radius: 9px; padding: 8px; color: #c4c7c5; }
-  .seg button.on { background: var(--blue); color: var(--onblue); font-weight: 600; }
+  /* header, week strip */
   .wk { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
   .wk .nav { display: flex; align-items: center; gap: 2px; font-size: 16px; font-weight: 600; }
   .wk .nav button { width: 32px; height: 32px; color: #c4c7c5; font-size: 22px; line-height: 1; }
@@ -173,34 +170,6 @@
   .empty { color: var(--muted); padding: 18px 4px; text-align: center; font-size: 15px; }
   .hidedone { display: block; margin: 14px auto 0; color: var(--muted); font-size: 14px; font-weight: 500; padding: 8px; }
 
-  /* week (agenda) view: swipe rows */
-  .card.list { overflow: hidden; }
-  .sw { position: relative; margin: 0 -14px; border-bottom: 1px solid var(--line); touch-action: pan-y; overflow: hidden; }
-  .sw:last-child { border-bottom: 0; }
-  .item { display: grid; grid-template-columns: 62px 14px 1fr; column-gap: 10px; align-items: start; padding: 12px 14px; position: relative; z-index: 1;
-          background: var(--card); transition: transform .22s ease; cursor: pointer; }
-  .sw.drag .item { transition: none; }
-  .item .tm { font-size: 14px; color: #c4c7c5; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
-  .item .tm span { display: block; color: var(--dim); font-size: 12px; }
-  .mk { width: 12px; height: 12px; margin-top: 5px; border-radius: 4px; }
-  .mk.task { border: 2px solid var(--muted); border-radius: 50%; width: 10px; height: 10px; box-sizing: content-box; margin-top: 3px; }
-  .mk.task.u { border-color: var(--red); }
-  .item .nm2 { line-height: 1.35; word-break: break-word; }
-  .item .nm2 small { display: block; font-size: 13px; color: var(--dim); }
-  .sw.isdone .nm2 { text-decoration: line-through; color: var(--muted); }
-  .sw .done { position: absolute; inset: 0; display: none; align-items: center; padding-left: 22px; font-weight: 600; background: #1e4d2b; color: #c4eed0; }
-  .sw.r .done { display: flex; } .sw.arm .done { background: #2e7d43; color: #fff; }
-  .sw .btns { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
-  .sw .btns button { width: 74px; padding: 0 4px; font-size: 15px; background: #4a4d51; color: #fff; }
-  .sw .btns button:nth-child(2) { background: #3e4144; } .sw .btns button:nth-child(3) { background: #33363a; }
-  .sw .btns button.del { width: 92px; background: #b3261e; }
-  .sw.past .item > * { opacity: .45; }
-  .sw.gone { transition: height .22s ease; border-color: transparent; }
-  .addday { width: 100%; text-align: left; color: var(--muted); border: 1px dashed #444746; border-radius: 16px; padding: 13px 16px; font-size: 15px; font-weight: 500; }
-  .nowline { position: relative; height: 18px; }
-  .nowline span { position: absolute; left: 0; width: 62px; top: 1px; text-align: right; font-size: 12px; font-weight: 600; color: var(--red); }
-  .nowline i { position: absolute; left: 79px; right: -14px; top: 8px; height: 2px; background: var(--now); }
-  .nowline i::before { content: ''; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--now); }
 
   /* add-or-ask bar */
   #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px);
@@ -290,6 +259,7 @@
   .it, .kid { overflow: hidden; }
   .nowin { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--now); opacity: .55; pointer-events: none; border-radius: 0 2px 2px 0; transition: width .6s ease; }
   /* the line itself: the time at the far left as before, the dot where the card starts, then faint across the card */
+  .nowgap { flex: 0 0 auto; pointer-events: none; }
   .nowx { position: absolute; left: 0; right: 0; height: 0; z-index: 3; pointer-events: none; }
   .nowx span { position: absolute; left: 0; width: 46px; top: -8px; text-align: right; font-size: 12px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; line-height: 16px; }
   .nowx b { position: absolute; top: -5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 5px; background: var(--now); }
@@ -302,7 +272,6 @@
   .it .dur i.h { width: 3px; }
   .it .dur b, .free .hrs b { font-size: 10px; line-height: 9px; color: var(--muted); }
   .two .it .dur { gap: 1.5px; margin: 4px 0 2px 5px; } .two .it .dur i { width: 4px; height: 8px; } .two .it .dur i.h { width: 2px; }
-  .sw.busy .item { opacity: .55; }
 
   /* preview pills: a little color, one per kind */
   #pv .cl i { display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin-right: 6px; }
@@ -313,11 +282,11 @@
   #pv .nd { color: var(--muted); }
   #pv .warn { color: #f28b82; border-color: rgba(242,139,130,.4); }
 
-  /* mode switch: the blue pill slides */
-  .seg { position: relative; }
-  .seg .ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); border-radius: 9px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
-  .seg button { position: relative; z-index: 1; transition: color .2s; }
-  .seg button.on { background: transparent; }
+  /* Day / 2 days: a small switch in the title bar; the blue dot slides */
+  .mseg { position: relative; display: inline-flex; height: 36px; padding: 3px; border-radius: 18px; background: var(--chip); }
+  .mseg button { position: relative; z-index: 1; width: 30px; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
+  .mseg button.on { color: var(--onblue); }
+  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 30px; border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
 
   /* motion: short and quick */
   .opts button, .acts button, .pill, .btn, .free, .whenbtn, #send { transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
@@ -332,7 +301,6 @@
   .fadein { animation: fadein .2s ease; } @keyframes fadein { from { opacity: 0; } }
   .cardin { animation: cardin .22s cubic-bezier(.2,.8,.2,1); } @keyframes cardin { from { opacity: 0; translate: 18px 0; } }
   .vanish { opacity: 0 !important; scale: .96; transition: opacity .18s ease, scale .18s ease; }
-  .sw.vanish { height: 0 !important; overflow: hidden; transition: height .2s ease, opacity .18s ease; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
   /* item page (from notification links) */
@@ -354,16 +322,14 @@
   </div>
 </section>
 
-<!-- Home: week strip + day timeline, or the week as a list -->
+<!-- Home: week strip + day timeline (one or two days) -->
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal <span class="ver"></span></h1>
-    <div class="row" style="flex:0 0 auto"><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
-  <div class="seg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab">Day</button><button id="mTwo" role="tab">2 days</button><button id="mWeek" role="tab">Week</button></div>
+    <div class="row" style="flex:0 0 auto"><div class="mseg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab" aria-label="One day">1</button><button id="mTwo" role="tab" aria-label="Two days">2</button></div><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
   <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div></div>
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
   <div id="days"></div>
-  <div id="weekView" hidden></div>
   <p class="muted" id="status"></p>
 </section>
 
@@ -430,7 +396,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.5';
+const APP_VERSION = 'v1.0.6';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -444,9 +410,9 @@ const saved = store.get('qa-data2', null);
 let META = saved ? saved.meta : null;   // overdue, calendars, lists, defaults, work calendar
 let DAYS = saved ? saved.days : {};     // ymd -> items
 let SEL = localYmd();                   // the day shown
-let MODE = store.get('qa-mode', 'day');
+let MODE = store.get('qa-mode', 'day'); if (MODE !== 'two') MODE = 'day'; // (there was a Week view)
 let HIDEDONE = store.get('qa-hidedone', false);
-let VIEW = 'home', CUR = null, ROWS = [], CTX = null, SH = null, SORT = null;
+let VIEW = 'home', CUR = null, CTX = null, SH = null, SORT = null;
 
 // ---------- the Apps Script ----------
 async function api(fn, args, tries) {
@@ -664,9 +630,8 @@ function buildCols() {
 
 function render() {
   if (VIEW !== 'home') return;
-  $('mDay').classList.toggle('on', MODE === 'day'); $('mTwo').classList.toggle('on', MODE === 'two'); $('mWeek').classList.toggle('on', MODE === 'week');
-  $('segInd').style.transform = 'translateX(calc(' + ['day', 'two', 'week'].indexOf(MODE) + ' * (100% + 4px)))';
-  $('days').hidden = MODE === 'week'; $('weekView').hidden = MODE !== 'week';
+  $('mDay').classList.toggle('on', MODE === 'day'); $('mTwo').classList.toggle('on', MODE === 'two');
+  $('segInd').style.transform = MODE === 'two' ? 'translateX(100%)' : '';
   $('days').classList.toggle('two', MODE === 'two');
   const moved = ensureRange() || !$('days').children.length;
   if (moved) buildCols();
@@ -676,7 +641,6 @@ function render() {
     const y = addDays(RANGE.start, i);
     const b = stripHtml(y, i);
     if (btns[i]._h !== b) { btns[i].innerHTML = b; btns[i]._h = b; }
-    if (MODE === 'week') continue;
     const h = colHtml(y, today);
     if (cols[i]._h !== h) { cols[i].innerHTML = h; cols[i]._h = h; }
     if (y === today) placeNow(cols[i]);
@@ -684,7 +648,7 @@ function render() {
   markSel();
   if (moved || LASTMODE !== MODE || NEEDJUMP) { jumpTo(SEL); NEEDJUMP = false; }
   LASTMODE = MODE;
-  if (MODE === 'week') renderWeek(); else { fitHeight(); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc && !tc.querySelector('.nowx')) placeNow(tc); }
+  fitHeight(); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc && !tc.querySelector('.nowx')) placeNow(tc);
   weekHead();
   needData();
 }
@@ -729,11 +693,11 @@ function stripTo(y, smooth) {
   if (i >= first && end <= first + 6 && smooth) return;
   s.scrollTo({ left: idxOf(mondayOf(y)) * w, behavior: smooth ? 'smooth' : 'auto' });
 }
-function jumpTo(y) { if (MODE !== 'week') $('days').scrollLeft = idxOf(y) * colW(); stripTo(y, false); }
+function jumpTo(y) { $('days').scrollLeft = idxOf(y) * colW(); stripTo(y, false); }
 function scrollToDay(y) {
   const d = $('days'), left = idxOf(y) * colW();
   stripTo(y, true);
-  if (MODE === 'week' || Math.abs(d.scrollLeft - left) < 2) return;
+  if (Math.abs(d.scrollLeft - left) < 2) return;
   SC.prog = true;
   d.scrollTo({ left, behavior: 'smooth' });
 }
@@ -744,8 +708,8 @@ function setSel(y) {
   if (CTX && CTX.ymd !== y) CTX = null;
   markSel(); renderPreview(); stripTo(y, true); needData();
 }
-/** Hiding the days (Settings, Week, an item page) resets their scroll to the start: that isn't you swiping. */
-function daysShown() { return VIEW === 'home' && MODE !== 'week' && $('days').clientWidth > 0; }
+/** Hiding the days (Settings, an item page) resets their scroll to the start: that isn't you swiping. */
+function daysShown() { return VIEW === 'home' && $('days').clientWidth > 0; }
 $('days').addEventListener('scroll', () => {
   if (!daysShown()) return;
   clearTimeout(SC.t);
@@ -762,7 +726,6 @@ $('days').addEventListener('scroll', () => {
 $('strip').addEventListener('scroll', () => { if (VIEW !== 'home' || !$('strip').clientWidth) return; cancelAnimationFrame(SC.st); SC.st = requestAnimationFrame(() => { weekHead(); needData(); }); }, { passive: true });
 /** The row of columns is as tall as the tallest one near the selected day (not the tallest of all ten weeks). */
 function fitHeight() {
-  if (MODE === 'week') return;
   const cols = $('days').children, i = idxOf(SEL); let h = 0;
   for (let j = i - 1; j <= i + (MODE === 'two' ? 2 : 1); j++) if (cols[j]) h = Math.max(h, cols[j].offsetHeight);
   $('days').style.height = h ? h + 'px' : '';
@@ -839,15 +802,21 @@ function colHtml(ymd, today) {
     const nowBar = sp => '<i class="nowin" aria-hidden="true" style="width:' + Math.round(Math.min(100, Math.max(3, (nm - sp.s) / (sp.e - sp.s) * 100))) + '%"></i>';
     // A list of nested items. When its card holds "now": the line goes inside the item that's going on now (if one
     // is), or else in this card at its time (placeNow works out where, from the times on the items: data-s/data-e).
-    // When that card goes on well after the last item inside it, there's a little room at its bottom for that time.
     const list = (nodes, here, psp) => {
       const inner = here ? nodes.filter(n => n.it.k === 'event' && going(n.sp)).pop() : null;
       const mine = here && !inner;
-      const last = Math.max(...nodes.map(n => n.it.k === 'task' ? n.sp.s : n.sp.e));
-      const room = mine ? Math.round(Math.min(28, (psp.e - last) / (psp.e - psp.s) * 80)) : 0;
-      let h = '';
-      nodes.forEach(n => { h += kid(n, n === inner, mine); });
-      return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '"' + (room >= 8 ? ' style="padding-bottom:' + room + 'px"' : '') + '>' + h + '</div>';
+      // In the card you're in, the time between its items (and before the first, and after the last) gets room,
+      // about 15px an hour, so the line moves down through it as the time passes instead of waiting by the next item.
+      const pxMin = mine ? Math.min(0.5, Math.max(0.2, 110 / (psp.e - psp.s))) : 0;
+      const gap = min => { const px = Math.round(Math.min(90, min * pxMin)); return px >= 6 ? '<div class="nowgap" style="height:' + px + 'px"></div>' : ''; };
+      let h = '', at = psp.s;
+      nodes.forEach(n => {
+        if (mine) h += gap(n.sp.s - at);
+        h += kid(n, n === inner, mine);
+        at = Math.max(at, n.it.k === 'task' ? n.sp.s : n.sp.e);
+      });
+      if (mine) h += gap(psp.e - at);
+      return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '">' + h + '</div>';
     };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
     const kid = (n, here, timed) => {
@@ -891,7 +860,7 @@ function nowY(list, nm, T) {
   const L = list.getBoundingClientRect(), P = list.parentElement.getBoundingClientRect();
   const pts = [[+list.dataset.s, L.top - 3.5]];
   list.querySelectorAll(':scope > .kid').forEach(c => { const r = c.getBoundingClientRect(); pts.push([+c.dataset.s, r.top - 2.5], [+c.dataset.e, r.bottom + 2.5]); });
-  pts.push([+list.dataset.e, Math.max(L.bottom - 3, P.bottom - 6)]);
+  pts.push([+list.dataset.e, Math.max(L.bottom - 2, P.bottom - 8)]);
   for (let i = 1; i < pts.length; i++) { pts[i][0] = Math.max(pts[i][0], pts[i - 1][0]); pts[i][1] = Math.max(pts[i][1], pts[i - 1][1]); }
   let y = pts[pts.length - 1][1];
   for (let i = 1; i < pts.length; i++) {
@@ -966,117 +935,8 @@ function nowCard(items) {
   return '<div class="nowcard">' + h + '</div>';
 }
 
-// ---------- week (agenda) ----------
-function renderWeek() {
-  const mon = mondayOf(SEL), today = localYmd();
-  let h = '';
-  ROWS = [];
-  const od = (META && META.overdueItems) || [];
-  const start = mon <= today && today <= addDays(mon, 6) ? today : mon;
-  if (start === today && od.length) {
-    h += '<h2 class="late">Overdue</h2><div class="card list">' + od.map(it => swRow(it)).join('') + '</div>';
-  }
-  for (let y = start; y <= addDays(mon, 6); y = addDays(y, 1)) {
-    const items = itemsOf(y);
-    h += '<h2' + (y === today ? ' class="today"' : '') + '>' + esc(y === today ? 'Today · ' + dayName(y, true) : relDay(y) === dayName(y, true) ? dayName(y, true) : relDay(y) + ' · ' + dayName(y, true)) + '</h2>';
-    if (!items) { h += '<div class="empty">Loading…</div>'; continue; }
-    const list = items.filter(i => !(HIDEDONE && i.done) && !(y === today && i.late));
-    if (!list.length) { h += '<button class="addday" data-addday="' + y + '">Free all day · tap to add</button>'; continue; }
-    h += '<div class="card list" data-ymd="' + y + '">' + list.map(it => swRow(it, y)).join('') + '</div>';
-  }
-  $('weekView').innerHTML = h;
-  placeNowWeek();
-}
-function swRow(it, ymd) {
-  ROWS.push(it); const r = ROWS.length - 1, task = it.k === 'task';
-  const mk = task ? '<div class="mk task' + (it.urgent ? ' u' : '') + '"></div>' : '<div class="mk" style="background:' + esc(it.color || '#a8c7fa') + '"></div>';
-  const behind = task
-    ? (it.done ? '' : '<div class="done">✓ Done</div><div class="btns"><button data-act="snooze" data-arg="1h">1 hr</button><button data-act="snooze" data-arg="tonight">Tonight</button><button data-act="snooze" data-arg="tomorrow">Tmrw</button></div>')
-    : '<div class="btns"><button class="del" data-act="delete">Delete</button></div>';
-  let t1 = it.t1 || '', t2 = it.t2 || '';
-  if (!task && !it.allDay && ymd && it.date !== ymd) { const sp = spanIn(it, ymd); t1 = sp ? fmtMin(sp.s) : ''; t2 = sp ? fmtMin(sp.e) : ''; }
-  const sub = it.late ? 'Was due ' + it.late : task ? it.cal : shortCal(it.cal) + (it.location ? ' · ' + it.location : '');
-  return '<div class="sw' + (it.done ? ' isdone' : '') + (it.busy || it.pending ? ' busy' : '') + '" data-k="' + it.k + '" data-r="' + r + '">' + behind +
-    '<div class="item"><div class="tm">' + esc(t1) + (t2 ? '<span>' + esc(t2) + '</span>' : '') + '</div>' + mk +
-    '<div class="nm2">' + (it.rep ? '↻ ' : '') + esc(it.name) + (it.urgent ? ' <span class="tag" style="font-size:11px;font-weight:700;color:#601410;background:#f28b82;border-radius:7px;padding:2px 7px">!</span>' : '') +
-    '<small' + (it.late ? ' style="color:#f28b82"' : '') + '>' + esc(sub || '') + '</small></div></div></div>';
-}
-function placeNowWeek() {
-  const card = document.querySelector('#weekView .card.list[data-ymd="' + localYmd() + '"]');
-  if (!card) return;
-  const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
-  let before = null;
-  card.querySelectorAll('.sw').forEach(row => {
-    const it = ROWS[+row.dataset.r];
-    row.classList.toggle('past', it.k === 'event' && !it.allDay && it.end <= d.getTime());
-    if (!before && it.sort >= 0 && it.sort > now) before = row;
-  });
-  const line = document.createElement('div');
-  line.className = 'nowline';
-  line.innerHTML = '<span>' + fmtMin(now) + '</span><i></i>';
-  card.insertBefore(line, before);
-}
-
-// ---------- swipe rows in the week list ----------
-const SW = { row: null, open: null, mode: null, x0: 0, y0: 0, base: 0, x: 0, at: 0 };
-function slide(row, x) { row.querySelector('.item').style.transform = x ? 'translateX(' + x + 'px)' : ''; }
-function btnsWidth(row) { const b = row.querySelector('.btns'); return b ? b.offsetWidth : 0; }
-function closeOpen() { if (SW.open) { slide(SW.open, 0); SW.open = null; } }
-const DONE_AT = 110;
-function swStart(e) {
-  const row = e.target.closest('.sw');
-  if (!row || e.target.closest('.btns')) { SW.row = null; return; }
-  if (SW.open && SW.open !== row) closeOpen();
-  SW.row = row; SW.mode = null; SW.x = 0;
-  SW.x0 = e.touches[0].clientX; SW.y0 = e.touches[0].clientY;
-  SW.base = row === SW.open ? -btnsWidth(row) : 0;
-}
-function swMove(e) {
-  const row = SW.row; if (!row) return;
-  const dx = e.touches[0].clientX - SW.x0, dy = e.touches[0].clientY - SW.y0;
-  if (!SW.mode) {
-    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { SW.mode = 'x'; row.classList.add('drag'); pullY = null; $('pull').style.height = '0'; }
-    else if (Math.abs(dy) > 8) { SW.row = null; return; } else return;
-  }
-  e.preventDefault();
-  const canDone = row.dataset.k === 'task' && !row.classList.contains('isdone'), w = btnsWidth(row);
-  let x = SW.base + dx;
-  if (x > 0 && !canDone) x /= 5;
-  if (x < -w) x = -w + (x + w) / 5;
-  SW.x = x;
-  row.classList.toggle('r', x > 0); row.classList.toggle('arm', canDone && x > DONE_AT);
-  slide(row, x);
-}
-function swEnd() {
-  const row = SW.row; SW.row = null;
-  if (!row || SW.mode !== 'x') return;
-  row.classList.remove('drag', 'arm');
-  SW.at = Date.now();
-  const w = btnsWidth(row);
-  if (row.dataset.k === 'task' && !row.classList.contains('isdone') && SW.x > DONE_AT) { slide(row, row.offsetWidth); quick(ROWS[+row.dataset.r], 'done', '', row); }
-  else if (w && SW.x < -w / 2) { slide(row, -w); SW.open = row; }
-  else { slide(row, 0); if (SW.open === row) SW.open = null; }
-}
 function dropItem(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => !(i.k === it.k && i.id === it.id && (i.k === 'task' || i.st === it.st))); });
   if (META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id); saveLocal(); }
-function removeRow(row, it) {
-  row.style.height = row.offsetHeight + 'px'; row.offsetHeight;
-  row.classList.add('gone'); row.style.height = '0';
-  setTimeout(() => { dropItem(it); render(); }, 230);
-}
-function quick(it, action, arg, row) {
-  closeOpen();
-  if (action === 'done') { setDone(it, true); return; }
-  const p = api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action, arg: arg || '' }));
-  if (action === 'delete') {
-    if (row) removeRow(row, it); else { dropItem(it); render(); }
-    background(p, 'Deleted: ' + it.name, () => p.then(serverUndo, () => {}));
-    return;
-  }
-  it.busy = true; render();
-  background(p);
-}
-
 // ---------- done / not done (check circles, swipe) ----------
 async function setDone(it, done) {
   it.done = done;
@@ -1145,7 +1005,7 @@ function preview(text) {
 /** The day (and time) a new item gets when what's typed has no day: a tapped free slot, or the selected day. */
 function context() {
   if (CTX) return CTX;
-  return SEL !== localYmd() && MODE !== 'week' ? { ymd: SEL, min: null, soft: true } : null;
+  return SEL !== localYmd() ? { ymd: SEL, min: null, soft: true } : null;
 }
 /** What sending would add, and where: {p, ymd, s (start minute or null), text (what goes to the script)}. */
 function plan(raw) {
@@ -1212,7 +1072,7 @@ async function send() {
     // show it right away, on its day
     PENDING.push(pend); $('ask').value = ''; CTX = null;
     const py = pend.due || pend.date;
-    if (MODE !== 'week' && py !== SEL && !(MODE === 'two' && py === addDays(SEL, 1))) selectDay(py);
+    if (py !== SEL && !(MODE === 'two' && py === addDays(SEL, 1))) selectDay(py);
     renderPreview(); render();
   }
   try {
@@ -1225,7 +1085,7 @@ async function send() {
     }
     if (r.item || /^(Added|Moved|Renamed|Deleted|Marked|Snoozed|Undone|Okay)|( is now | is no longer )/.test(r.message)) {
       toast(r.message, /^Undone|^Okay/.test(r.message) ? null : serverUndo);
-      if (!pend && r.item && r.item.k === 'event' && r.item.st) { const y = localYmd(new Date(r.item.st)); if (MODE !== 'week' && y !== SEL) selectDay(y); }
+      if (!pend && r.item && r.item.k === 'event' && r.item.st) { const y = localYmd(new Date(r.item.st)); if (y !== SEL) selectDay(y); }
       load();
     } else showAnswer(r.message);
   } catch (e) {
@@ -1236,7 +1096,7 @@ async function send() {
 }
 function showAnswer(text) { const a = $('answer'); a.querySelector('span').textContent = text; a.hidden = false; slideIn(a, 'pop'); }
 function startAdd(ymd, min) {
-  if (MODE !== 'week' && ymd !== SEL) selectDay(ymd);
+  if (ymd !== SEL) selectDay(ymd);
   CTX = { ymd, min: min == null ? null : min };
   renderPreview();
   focusAsk();
@@ -1415,8 +1275,7 @@ function background(p, okText, onUndo) {
 }
 /** Fades an item out where it shows, then runs `then`. */
 function vanish(it, then) {
-  const els = MODE === 'week' ? [...document.querySelectorAll('#weekView .sw')].filter(r => ROWS[+r.dataset.r] === it)
-    : [...document.querySelectorAll('#days .it[data-r], #days .kid[data-r]')].filter(el => rowItem(el.dataset.r) === it);
+  const els = [...document.querySelectorAll('#days .it[data-r], #days .kid[data-r]')].filter(el => rowItem(el.dataset.r) === it);
   if (!els.length) { then(); return; }
   els.forEach(el => { el.style.height = el.offsetHeight + 'px'; void el.offsetHeight; el.classList.add('vanish'); });
   setTimeout(then, 200);
@@ -1694,24 +1553,21 @@ function linkError(e) { if (!CUR || !CUR.stub) $('iName').textContent = 'Couldn�
 function selectDay(y, instant) {
   SEL = y; CTX = null; renderPreview();
   if (ensureRange()) { render(); return; }
-  if (MODE === 'week') { render(); stripTo(y, true); return; }
   markSel(); needData();
   if (instant) jumpTo(y); else scrollToDay(y);
 }
-function setMode(m) { const was = MODE; MODE = m; store.set('qa-mode', MODE); render(); renderPreview(); if (was !== m) slideIn($(m === 'week' ? 'weekView' : 'days'), 'fadein'); }
+function setMode(m) { const was = MODE; MODE = m; store.set('qa-mode', MODE); render(); renderPreview(); if (was !== m) slideIn($('days'), 'fadein'); }
 function rowItem(v) { const p = String(v).split('|'); return (ROWMAP[p[0]] || [])[+p[1]]; }
 
 // header and strip
 $('mDay').onclick = () => setMode('day');
 $('mTwo').onclick = () => setMode('two');
-$('mWeek').onclick = () => setMode('week');
 $('todayBtn').onclick = () => { selectDay(localYmd()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('prevW').onclick = () => selectDay(addDays(SEL, -7));
 $('nextW').onclick = () => selectDay(addDays(SEL, 7));
 $('gear').onclick = openSettings;
 $('strip').addEventListener('click', e => {
   const b = e.target.closest('[data-day]'); if (!b || Date.now() - LP.fired < 600) return;
-  if (MODE === 'week') { SEL = b.dataset.day; CTX = null; setMode('day'); return; }
   selectDay(b.dataset.day);
 });
 
@@ -1727,22 +1583,6 @@ $('days').addEventListener('click', e => {
   const r = e.target.closest('[data-r]');
   if (r) { const it = rowItem(r.dataset.r); if (it && !it.pending && !it.busy) openSheet(it); }
 });
-// week view
-$('weekView').addEventListener('click', e => {
-  const ad = e.target.closest('[data-addday]');
-  if (ad) { startAdd(ad.dataset.addday, null); return; }
-  const row = e.target.closest('.sw'); if (!row) return;
-  const b = e.target.closest('.btns button');
-  if (b) { quick(ROWS[+row.dataset.r], b.dataset.act, b.dataset.arg, row); return; }
-  if (Date.now() - SW.at < 400) return;
-  if (SW.open) { closeOpen(); return; }
-  if (!ROWS[+row.dataset.r].pending) openSheet(ROWS[+row.dataset.r]);
-});
-$('weekView').addEventListener('touchstart', swStart, { passive: true });
-$('weekView').addEventListener('touchmove', swMove, { passive: false });
-$('weekView').addEventListener('touchend', swEnd);
-$('weekView').addEventListener('touchcancel', swEnd);
-document.addEventListener('click', e => { if (SW.open && !e.target.closest('#weekView')) closeOpen(); });
 
 // long-press: on a day in the strip, or on a day's timeline, to add there (a free slot adds at its time)
 const LP = { t: 0, x: 0, y: 0, fired: 0 };
@@ -1825,8 +1665,8 @@ function placeBar() {
   ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', placeBar); visualViewport.addEventListener('scroll', placeBar); }
-window.addEventListener('resize', () => { placeBar(); if (VIEW === 'home' && MODE !== 'week') { jumpTo(SEL); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc) placeNow(tc); } });
-setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !SW.row && !SW.open && !document.hidden && document.activeElement !== $('ask')) render(); }, 60000);
+window.addEventListener('resize', () => { placeBar(); if (VIEW === 'home') { jumpTo(SEL); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc) placeNow(tc); } });
+setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !document.hidden && document.activeElement !== $('ask')) render(); }, 60000);
 
 // pull down to refresh
 let pullY = null;
