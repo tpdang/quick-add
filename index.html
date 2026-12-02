@@ -67,15 +67,17 @@
   #fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: 60px; height: 60px; margin: 0; padding: 0;
           border-radius: 50%; background: var(--blue); color: var(--onblue); box-shadow: 0 4px 14px rgba(0,0,0,.45);
           display: flex; align-items: center; justify-content: center; z-index: 10; }
-  #fab svg { width: 26px; height: 26px; }
+  #fab svg { width: 32px; height: 32px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="pull">Release to refresh</div>
-<button id="fab" aria-label="Type or dictate" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5"/></svg>
+<button id="fab" aria-label="Open keyboard" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="5.5" width="20" height="13" rx="2.5"/>
+    <path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01" stroke-width="2.6"/>
+    <path d="M8 15.5h8"/></svg>
 </button>
 
 <!-- First run: no key on this device yet -->

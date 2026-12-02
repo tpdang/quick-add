@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone so it opens instantly (and offline).
 // Data always comes fresh from the Apps Script; only these files are cached.
-const VERSION = 'qa-2';
+const VERSION = 'qa-3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
