@@ -196,11 +196,11 @@
   #ask { flex: 1; min-width: 0; border-radius: 24px; padding: 13px 18px; background: var(--card); }
   #send { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 25px; background: var(--blue); color: var(--onblue); display: flex; align-items: center; justify-content: center; }
   #send:disabled { opacity: .5; }
-  #answer { position: fixed; left: 14px; right: 14px; z-index: 19; bottom: calc(env(safe-area-inset-bottom) + 84px); max-height: 50vh; overflow: auto;
+  #answer { position: fixed; left: 14px; right: 14px; z-index: 19; bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pvh, 0px)); max-height: 50vh; overflow: auto;
             background: #303134; border: 1px solid #444746; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45; white-space: pre-wrap;
             box-shadow: 0 6px 20px rgba(0,0,0,.5); -webkit-user-select: text; user-select: text; }
   #answer button { float: right; color: var(--muted); font-size: 20px; line-height: 1; padding: 0 0 6px 10px; }
-  #toast { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 30; display: flex; align-items: center;
+  #toast { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pvh, 0px)); z-index: 30; display: flex; align-items: center;
            gap: 10px; padding: 12px 14px; border-radius: 14px; background: #e3e3e3; color: #1f1f1f; font-size: 15px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
   #toast span { flex: 1; }
   #toast.bad { background: #f9dedc; color: #601410; }
@@ -239,6 +239,69 @@
   .sortcard .sb { color: var(--muted); font-size: 14px; margin-top: 4px; }
   .sortcard .hint { color: var(--dim); font-size: 13px; margin-top: 14px; }
 
+  /* sheet: slides up, follows your finger down, folds the when-choices away */
+  .scrim { opacity: 0; transition: opacity .24s ease; } .scrim.open { opacity: 1; }
+  .sheet { transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.85,.25,1); overscroll-behavior: contain; will-change: transform; }
+  .sheet.open { transform: translateY(0); }
+  .sheet.drag { transition: none; }
+  .scrim:not(.open), .sheet:not(.open) { pointer-events: none; }
+  .whenbtn { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 13px 14px; background: var(--bg); border-radius: 14px; font-size: 15px; font-weight: 600; text-align: left; }
+  .whenbtn .wl { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .whenbtn #shWhenTx { flex: 1; min-width: 0; }
+  .whenbtn .chev { color: var(--muted); font-size: 22px; line-height: 1; transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+  .whenbtn.open .chev { transform: rotate(90deg); }
+  .fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .26s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
+  .fold.open { grid-template-rows: 1fr; opacity: 1; }
+  .foldin { overflow: hidden; min-height: 0; }
+  .opts .pick, .pickbtn { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .opts .pick { font-size: 14px; font-weight: 500; border-radius: 18px; padding: 7px 12px; border: 2px solid transparent; }
+  .opts .pick.more { background: transparent; border: 1px solid #444746; color: var(--blue); }
+  .opts .pick.on { background: var(--blue); color: var(--onblue); font-weight: 700; }
+  .opts .pick input, .pickbtn input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; margin: 0; padding: 0; border: 0; -webkit-appearance: none; appearance: none; }
+  .pickbtn { flex: 1; min-width: 22%; padding: 11px 8px; border-radius: 14px; background: var(--chip); font-size: 14px; font-weight: 600; }
+  .box label.tall { display: block; } .box label.tall .muted { display: block; margin-bottom: 2px; font-size: 13px; }
+  .box textarea { width: 100%; line-height: 1.4; }
+  .maplink { display: block; padding: 0 14px 10px; margin-top: -4px; font-size: 14px; text-align: right; text-decoration: none; }
+
+  /* one small bar per hour on timed events */
+  .it .dur { float: right; display: flex; gap: 2px; margin: 5px 0 2px 8px; }
+  .it .dur i { width: 5px; height: 9px; border-radius: 2px; background: var(--c, var(--blue)); opacity: .6; }
+  .it .dur i.h { width: 3px; }
+  .it .dur b, .free .hrs b { font-size: 10px; line-height: 9px; color: var(--muted); }
+  .two .it .dur { gap: 1.5px; margin: 4px 0 2px 5px; } .two .it .dur i { width: 4px; height: 8px; } .two .it .dur i.h { width: 2px; }
+  .sw.busy .item { opacity: .55; }
+
+  /* preview pills: a little color, one per kind */
+  #pv .cl i { display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin-right: 6px; }
+  #pv .nmp { background: var(--bg); border-color: transparent; padding-left: 3px; padding-right: 3px; }
+  #pv .d { color: #81c995; border-color: rgba(129,201,149,.35); }
+  #pv .tt { color: #fcc934; border-color: rgba(252,201,52,.3); }
+  #pv .rp { color: #78d9ec; border-color: rgba(120,217,236,.35); }
+  #pv .nd { color: var(--muted); }
+  #pv .warn { color: #f28b82; border-color: rgba(242,139,130,.4); }
+
+  /* mode switch: the blue pill slides */
+  .seg { position: relative; }
+  .seg .ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); border-radius: 9px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+  .seg button { position: relative; z-index: 1; transition: color .2s; }
+  .seg button.on { background: transparent; }
+
+  /* motion: short and quick */
+  .opts button, .acts button, .pill, .btn, .free, .whenbtn, #send { transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
+  .opts button:active, .acts button:active, .pill:active, .btn:active, .free:active, .whenbtn:active, #send:active, .pickbtn:active, .opts .pick:active { transform: scale(.96); }
+  .vin { animation: vin .22s cubic-bezier(.2,.8,.2,1); }
+  .vback { animation: vback .22s cubic-bezier(.2,.8,.2,1); }
+  @keyframes vin { from { opacity: 0; translate: 26px 0; } }
+  @keyframes vback { from { opacity: 0; translate: -26px 0; } }
+  .pop { animation: pop .2s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop { from { opacity: 0; translate: 0 10px; scale: .98; } }
+  #toast { transition: opacity .2s ease, translate .2s ease; } #toast.out { opacity: 0; translate: 0 8px; }
+  .fadein { animation: fadein .2s ease; } @keyframes fadein { from { opacity: 0; } }
+  .cardin { animation: cardin .22s cubic-bezier(.2,.8,.2,1); } @keyframes cardin { from { opacity: 0; translate: 18px 0; } }
+  .vanish { opacity: 0 !important; scale: .96; transition: opacity .18s ease, scale .18s ease; }
+  .sw.vanish { height: 0 !important; overflow: hidden; transition: height .2s ease, opacity .18s ease; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
   /* item page (from notification links) */
   #vItem h1 { margin-top: 14px; }
 </style>
@@ -267,7 +330,7 @@
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal</h1>
     <div class="row" style="flex:0 0 auto"><button class="pill" id="todayBtn">Today</button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
-  <div class="seg" role="tablist"><button id="mDay" class="on" role="tab">Day</button><button id="mTwo" role="tab">2 days</button><button id="mWeek" role="tab">Week</button></div>
+  <div class="seg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab">Day</button><button id="mTwo" role="tab">2 days</button><button id="mWeek" role="tab">Week</button></div>
   <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div></div>
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
@@ -405,21 +468,29 @@ function twice(btn, fn) {
   setTimeout(() => { delete btn.dataset.armed; btn.textContent = t; }, 4000);
 }
 function show(view) {
+  const was = VIEW;
   VIEW = view;
-  for (const [v, id] of [['key', 'vKey'], ['home', 'vHome'], ['item', 'vItem'], ['set', 'vSet']]) $(id).hidden = v !== view;
+  for (const [v, id] of [['key', 'vKey'], ['home', 'vHome'], ['item', 'vItem'], ['set', 'vSet']]) {
+    const el = $(id); el.hidden = v !== view;
+    if (v === view && was !== view) slideIn(el, view === 'home' ? 'vback' : 'vin');
+  }
   $('bar').hidden = !KEY || view !== 'home';
   if (view !== 'home') $('answer').hidden = true;
   window.scrollTo(0, 0);
 }
+/** Replays a short entrance animation on an element. */
+function slideIn(el, cls) { el.classList.remove('vin', 'vback', 'pop', 'fadein'); void el.offsetWidth; el.classList.add(cls); }
 let toastTimer = 0;
 function toast(text, onUndo, bad) {
   const t = $('toast'), b = $('toastBtn');
   t.querySelector('span').textContent = text;
+  const was = !t.hidden && !t.classList.contains('out');
   t.className = bad ? 'bad' : '';
   b.hidden = !onUndo; b.onclick = onUndo ? () => { b.hidden = true; onUndo(); } : null;
   t.hidden = false;
+  if (!was) slideIn(t, 'pop');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, onUndo ? 7000 : 4000);
+  toastTimer = setTimeout(() => { t.classList.add('out'); toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 200); }, onUndo ? 7000 : 4000);
 }
 async function serverUndo() {
   toast('Undoing…');
@@ -431,16 +502,19 @@ async function serverUndo() {
 function saveLocal() { store.set('qa-data2', { meta: META, days: DAYS }); }
 const INFLIGHT = {}, FULL_AT = {}, FAILED = {};
 function setMeta(d) { META = { today: d.today, overdueItems: d.overdueItems, work: d.work, calendars: d.calendars, lists: d.lists, defaults: d.defaults, at: d.at }; }
-async function load(from) {
+const AGAIN = {};
+async function load(from, wipe) {
   if (!KEY) return;
   const want = from || mondayOf(SEL);
-  if (INFLIGHT[want]) return;
-  INFLIGHT[want] = true;
-  const started = Date.now();
+  // already loading: ask again afterwards only if something changed since that load began
+  if (INFLIGHT[want]) { if (wipe || OP_AT > INFLIGHT[want]) AGAIN[want] = AGAIN[want] || !!wipe || 'yes'; return; }
+  const started = INFLIGHT[want] = Date.now();
   $('status').textContent = 'Updating…';
   try {
     const d = await api('data', { from: want });
     if (!d.days) throw new Error('Old server version');
+    if (OP_AT > started) { AGAIN[want] = AGAIN[want] || 'yes'; throw Object.assign(new Error('stale'), { stale: true }); }
+    if (wipe) DAYS = {};
     d.days.forEach(x => { DAYS[x.ymd] = x.items; FULL_AT[x.ymd] = Date.now(); });
     setMeta(d); META.full = Date.now();
     // added items: the real ones are in now
@@ -451,10 +525,12 @@ async function load(from) {
     $('status').textContent = 'Updated ' + d.at;
     if (navigator.setAppBadge) navigator.setAppBadge((META.overdueItems || []).length).catch(() => {});
   } catch (e) {
+    if (e.stale) { /* a change went out while this was loading: the load below has it */ } else {
     $('status').textContent = e.message === 'Not allowed.' ? 'This device’s key is no longer valid. Disconnect it in Settings and reconnect.' : 'Couldn’t refresh. Pull down to try again.';
-    FAILED[want] = Date.now();
+    FAILED[want] = Date.now(); }
   }
   delete INFLIGHT[want];
+  if (AGAIN[want]) { const w = AGAIN[want] === true; delete AGAIN[want]; load(want, w); }
 }
 /**
  * The fast first look when the app opens: today and the week ahead from the script's saved copy (about a
@@ -554,6 +630,7 @@ function buildCols() {
 function render() {
   if (VIEW !== 'home') return;
   $('mDay').classList.toggle('on', MODE === 'day'); $('mTwo').classList.toggle('on', MODE === 'two'); $('mWeek').classList.toggle('on', MODE === 'week');
+  $('segInd').style.transform = 'translateX(calc(' + ['day', 'two', 'week'].indexOf(MODE) + ' * (100% + 4px)))';
   $('days').hidden = MODE === 'week'; $('weekView').hidden = MODE !== 'week';
   $('days').classList.toggle('two', MODE === 'two');
   const moved = ensureRange() || !$('days').children.length;
@@ -723,24 +800,30 @@ function colHtml(ymd, today) {
   return h + '<div class="tl">' + t + '</div>';
 }
 
+/** One small bar per hour, a half bar for a half hour (at least one; at most 12, then a +). */
+function ticks(min) {
+  const halves = Math.max(1, Math.round(min / 30)), full = Math.floor(halves / 2);
+  return '<i></i>'.repeat(Math.min(full, 12)) + (full > 12 ? '<b>+</b>' : halves % 2 ? '<i class="h"></i>' : '');
+}
 /** "Free · 3½h" with one small bar per hour (a half bar for a half hour), so a long gap looks long. */
 function freeBlock(ymd, s, e) {
-  const halves = Math.floor((e - s) / 30), ticks = '<i></i>'.repeat(Math.floor(halves / 2)) + (halves % 2 ? '<i class="h"></i>' : '');
-  return '<button class="free" data-free="' + ymd + '|' + s + '"><span class="fl">Free · <b>' + hrs(e - s) + '</b></span><span class="hrs" aria-hidden="true">' + ticks +
+  const bars = ticks(e - s);
+  return '<button class="free" data-free="' + ymd + '|' + s + '"><span class="fl">Free · <b>' + hrs(e - s) + '</b></span><span class="hrs" aria-hidden="true">' + bars +
     '</span><span class="pl">+<span class="ad"> Add</span></span></button>';
 }
 
 function card(it, r, ymd, past, kids) {
   if (it.k === 'task') {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + ' · </span>' : '';
-    return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.pending ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
+    return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
       (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') +
       '</div><div class="sb">' + tm + esc(it.pending ? 'Adding…' : it.cal || '') + '</div></div></div>';
   }
   const sp = spanIn(it, ymd);
   const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + ' · </span>' : '';
   const sub = it.pending ? 'Adding…' : it.allDay ? it.cal : it.cal + (it.location ? ' · ' + it.location : '');
-  return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending ? ' pending' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '"><div class="nm">' +
+  return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' +
+    (sp && !it.allDay ? '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' : '') + '<div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
     (it.urgent ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
 }
@@ -802,7 +885,7 @@ function swRow(it, ymd) {
   let t1 = it.t1 || '', t2 = it.t2 || '';
   if (!task && !it.allDay && ymd && it.date !== ymd) { const sp = spanIn(it, ymd); t1 = sp ? fmtMin(sp.s) : ''; t2 = sp ? fmtMin(sp.e) : ''; }
   const sub = it.late ? 'Was due ' + it.late : task ? it.cal : shortCal(it.cal) + (it.location ? ' · ' + it.location : '');
-  return '<div class="sw' + (it.done ? ' isdone' : '') + '" data-k="' + it.k + '" data-r="' + r + '">' + behind +
+  return '<div class="sw' + (it.done ? ' isdone' : '') + (it.busy || it.pending ? ' busy' : '') + '" data-k="' + it.k + '" data-r="' + r + '">' + behind +
     '<div class="item"><div class="tm">' + esc(t1) + (t2 ? '<span>' + esc(t2) + '</span>' : '') + '</div>' + mk +
     '<div class="nm2">' + (it.rep ? '↻ ' : '') + esc(it.name) + (it.urgent ? ' <span class="tag" style="font-size:11px;font-weight:700;color:#601410;background:#f28b82;border-radius:7px;padding:2px 7px">!</span>' : '') +
     '<small' + (it.late ? ' style="color:#f28b82"' : '') + '>' + esc(sub || '') + '</small></div></div></div>';
@@ -870,16 +953,17 @@ function removeRow(row, it) {
   row.classList.add('gone'); row.style.height = '0';
   setTimeout(() => { dropItem(it); render(); }, 230);
 }
-async function quick(it, action, arg, row) {
+function quick(it, action, arg, row) {
   closeOpen();
   if (action === 'done') { setDone(it, true); return; }
-  const gone = action === 'delete';
-  if (gone && row) removeRow(row, it);
-  try {
-    const r = await api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action, arg: arg || '' }));
-    toast(gone ? 'Deleted: ' + it.name : r.message, gone ? serverUndo : null);
-    load();
-  } catch (e) { toast(e.message, null, true); load(); }
+  const p = api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action, arg: arg || '' }));
+  if (action === 'delete') {
+    if (row) removeRow(row, it); else { dropItem(it); render(); }
+    background(p, 'Deleted: ' + it.name, () => p.then(serverUndo, () => {}));
+    return;
+  }
+  it.busy = true; render();
+  background(p);
 }
 
 // ---------- done / not done (check circles, swipe) ----------
@@ -887,9 +971,10 @@ async function setDone(it, done) {
   it.done = done;
   if (done && META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id);
   saveLocal(); render();
+  if (done) toast('Done: ' + it.name, () => setDone(it, false));
+  OP_AT = Date.now();
   try {
     await api('task', Object.assign(itemArgs(it), { action: done ? 'done' : 'undone' }));
-    if (done) toast('Done: ' + it.name, () => setDone(it, false));
     load();
   } catch (e) { it.done = !done; render(); toast(e.message, null, true); }
 }
@@ -970,21 +1055,23 @@ function renderPreview() {
     else if (p.kind === 'edit') h += '<span class="k">Change</span>';
     else {
       h += '<span class="k">' + (p.kind === 'task' ? 'Task' : 'Event') + '</span>';
-      if (p.kind === 'task' && p.list) h += '<span>' + esc(p.list.name) + '</span>';
-      if (p.kind === 'event' && p.cal) h += '<span>' + esc(shortCal(p.cal.name)) + '</span>';
-      if (p.name) h += '<span>' + esc(p.name) + '</span>';
-      if (p.repeat) h += '<span>↻ ' + esc(p.repeat.charAt(0).toUpperCase() + p.repeat.slice(1)) + '</span>';
-      else if (ymd) h += '<span>' + esc(relDay(ymd)) + '</span>';
+      if (p.kind === 'task' && p.list) h += '<span class="cl"><i style="background:var(--muted)"></i>' + esc(p.list.name) + '</span>';
+      if (p.kind === 'event' && p.cal) h += '<span class="cl"><i style="background:' + esc(p.cal.color || '#a8c7fa') + '"></i>' + esc(shortCal(p.cal.name)) + '</span>';
+      if (p.name) h += '<span class="nmp">' + esc(p.name) + '</span>';
+      if (p.repeat) h += '<span class="rp">↻ ' + esc(p.repeat.charAt(0).toUpperCase() + p.repeat.slice(1)) + '</span>';
+      else if (ymd) h += '<span class="d">' + esc(relDay(ymd)) + '</span>';
       if (s != null && !p.r.allDay) {
-        if (p.kind === 'task') h += '<span>@' + fmtMin(s) + '</span>';
-        else { const e = p.r.end != null ? p.r.end : s + (p.r.duration || 60); h += '<span>' + fmtMin(s) + '–' + fmtMin(e) + '</span>'; }
-      } else if (p.kind === 'event' && ymd) h += '<span>All day</span>';
+        if (p.kind === 'task') h += '<span class="tt">' + fmtMin(s) + '</span>';
+        else { const e = p.r.end != null ? p.r.end : s + (p.r.duration || 60); h += '<span class="tt">' + fmtMin(s) + '–' + fmtMin(e) + '</span>'; }
+      } else if (p.kind === 'event' && ymd) h += '<span class="tt">All day</span>';
       if (p.urgent) h += '<span class="u">Must-not-miss</span>';
       if (p.kind === 'event' && !ymd && !p.repeat) h += '<span class="warn">Needs a day or time</span>';
-      if (p.kind === 'task' && !ymd) h += '<span>No date</span>';
+      if (p.kind === 'task' && !ymd) h += '<span class="nd">No date</span>';
     }
   }
   $('pv').innerHTML = h;
+  // toasts and answers sit above the pills
+  document.documentElement.style.setProperty('--pvh', (h ? $('pv').offsetHeight + 8 : 0) + 'px');
 }
 
 // Items just sent, shown at once (dimmed, "Adding…") until the next full load brings the real ones.
@@ -1007,7 +1094,7 @@ function pendingItem(pl, raw) {
 }
 async function send() {
   const raw = $('ask').value.trim();
-  if (!raw) { $('ask').focus(); return; }
+  if (!raw) { focusAsk(); return; }
   const pl = plan(raw), pend = pendingItem(pl, raw);
   $('send').disabled = true; $('answer').hidden = true;
   if (pend) {
@@ -1036,56 +1123,96 @@ async function send() {
   }
   $('send').disabled = false;
 }
-function showAnswer(text) { const a = $('answer'); a.querySelector('span').textContent = text; a.hidden = false; }
+function showAnswer(text) { const a = $('answer'); a.querySelector('span').textContent = text; a.hidden = false; slideIn(a, 'pop'); }
 function startAdd(ymd, min) {
   if (MODE !== 'week' && ymd !== SEL) selectDay(ymd);
   CTX = { ymd, min: min == null ? null : min };
   renderPreview();
-  $('ask').focus();
+  focusAsk();
+}
+/**
+ * Focus the box without iOS scrolling the page down to it (the bar already sits above the keyboard).
+ * iOS still nudges the page while the keyboard comes up, so the scroll position is held for a moment.
+ */
+function focusAsk() {
+  const y = window.scrollY, until = Date.now() + 800;
+  $('ask').focus({ preventScroll: true });
+  const hold = () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); placeBar(); if (Date.now() < until) requestAnimationFrame(hold); };
+  requestAnimationFrame(hold);
 }
 
 // ---------- edit sheet ----------
+// Every button that does something closes the sheet at once and shows the change straight away (dimmed until
+// Google confirms). The script works in the background; if it fails, a red note says so and the day reloads.
+let PANEL_T = 0;
+function openPanel() {
+  clearTimeout(PANEL_T);
+  const s = $('sheet'), c = $('scrim');
+  s.hidden = false; c.hidden = false; s.style.transform = ''; s.scrollTop = 0;
+  void s.offsetHeight; // start from below the screen
+  s.classList.add('open'); c.classList.add('open');
+  $('bar').hidden = true; $('answer').hidden = true;
+}
+function closeSheet() {
+  const s = $('sheet'), c = $('scrim');
+  if (document.activeElement && s.contains(document.activeElement)) document.activeElement.blur();
+  s.classList.remove('open', 'drag'); c.classList.remove('open'); s.style.transform = '';
+  SH = null; SORT = null; $('bar').hidden = !KEY || VIEW !== 'home';
+  clearTimeout(PANEL_T);
+  PANEL_T = setTimeout(() => { s.hidden = true; c.hidden = true; }, 260);
+}
 function openSheet(it) {
   CUR = it;
   const task = it.k === 'task';
   const sp = task ? null : (it.allDay ? null : { s: it.startMin, e: it.endMin });
   SH = task
-    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', pickDate: false, pickTime: false }
+    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
-        urgent: !!it.urgent, loc: it.location || '', pickDate: false, pickTime: false };
+        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false };
   renderSheet();
-  $('scrim').hidden = false; $('sheet').hidden = false; $('bar').hidden = true; $('answer').hidden = true;
+  openPanel();
 }
-function closeSheet() { $('scrim').hidden = true; $('sheet').hidden = true; SH = null; SORT = null; $('bar').hidden = !KEY || VIEW !== 'home'; }
 function opt(label, on, data, extra) { return '<button class="' + (on ? 'on ' : '') + (extra || '') + '" ' + data + '>' + label + '</button>'; }
+/** A button that opens the phone's own date or time picker in one tap (the real input sits invisibly on top). */
+function picker(label, type, id, value, on) {
+  return '<label class="pick' + (on ? ' on' : ' more') + '">' + label + '<input type="' + type + '" id="' + id + '" value="' + esc(value) + '" aria-label="' + label + '"></label>';
+}
+/** "Tomorrow · 2pm–3pm (1 hour)" */
+function whenText() {
+  if (!SH.date) return 'No date';
+  const d = relDay(SH.date);
+  if (CUR.k === 'task') return d + (SH.time != null ? ' · ' + fmtMin(SH.time) : '');
+  if (SH.allDay) return d + ' · All day';
+  return d + ' · ' + fmtMin(SH.time) + '–' + fmtMin(SH.time + SH.len) + ' (' + fmtDur(SH.len) + ')';
+}
 function renderSheet() {
   const it = CUR, task = it.k === 'task', today = localYmd();
   let h = '<span class="handle"></span><div class="nmrow"><label for="shName" style="position:absolute;left:-9999px">Name</label><input id="shName" value="' + esc(SH.name) + '"><button class="btn" id="shSave">Save</button></div>';
   if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only.</div>';
-  // day
+
+  // when: one line; tap it for the day, time and length
+  let f = '';
   const days = [today, addDays(today, 1)];
   for (let i = 2; i < 7; i++) days.push(addDays(today, i));
-  if (SH.date && !days.includes(SH.date)) days.unshift(SH.date);
-  h += '<span class="lab">Day</span><div class="opts">' + days.map(y => opt(esc(y === today ? 'Today' : y === addDays(today, 1) ? 'Tomorrow' : y < today || y > addDays(today, 6) ? dayName(y, true) : dayName(y)), SH.date === y, 'data-date="' + y + '"')).join('') +
-    (task ? opt('No date', !SH.date, 'data-date=""') : '') + opt('Pick…', false, 'data-pickdate="1"', 'more') + '</div>' +
-    (SH.pickDate ? '<input type="date" id="shDate" value="' + esc(SH.date) + '">' : '');
-  // time
+  const odd = SH.date && !days.includes(SH.date);
+  f += '<span class="lab">Day</span><div class="opts">' + days.map(y => opt(esc(y === today ? 'Today' : y === addDays(today, 1) ? 'Tomorrow' : dayName(y)), SH.date === y, 'data-date="' + y + '"')).join('') +
+    (task ? opt('No date', !SH.date, 'data-date=""') : '') + picker(odd ? esc(dayName(SH.date, true)) : 'Pick…', 'date', 'shDate', SH.date || today, odd) + '</div>';
   if (task) {
-    const ts = [9 * 60, 12 * 60, 17 * 60, 20 * 60];
-    if (SH.time != null && !ts.includes(SH.time)) { ts.push(SH.time); ts.sort((a, b) => a - b); }
-    h += '<span class="lab">Time</span><div class="opts">' + opt('No time', SH.time == null, 'data-time=""') + ts.map(m => opt(fmtMin(m), SH.time === m, 'data-time="' + m + '"')).join('') +
-      opt('Other…', false, 'data-picktime="1"', 'more') + '</div>' + (SH.pickTime ? '<input type="time" id="shTime" value="' + hhmm(SH.time) + '">' : '');
+    const ts = [9 * 60, 12 * 60, 17 * 60, 20 * 60], other = SH.time != null && !ts.includes(SH.time);
+    f += '<span class="lab">Time</span><div class="opts">' + opt('No time', SH.time == null, 'data-time=""') + ts.map(m => opt(fmtMin(m), SH.time === m, 'data-time="' + m + '"')).join('') +
+      picker(other ? fmtMin(SH.time) : 'Other…', 'time', 'shTime', hhmm(SH.time != null ? SH.time : 9 * 60), other) + '</div>';
   } else {
-    if (!SH.allDay) {
-      const base = SH.time != null ? SH.time : 9 * 60, ts = [base - 60, base - 30, base, base + 30, base + 60].filter(m => m >= 0 && m < 1440);
-      h += '<span class="lab">Starts</span><div class="opts">' + ts.map(m => opt(fmtMin(m), SH.time === m, 'data-time="' + m + '"')).join('') +
-        opt('Other…', false, 'data-picktime="1"', 'more') + '</div>' + (SH.pickTime ? '<input type="time" id="shTime" value="' + hhmm(SH.time) + '">' : '');
-    }
+    const base = SH.time != null ? SH.time : 9 * 60, ts = [base - 60, base - 30, base, base + 30, base + 60].filter(m => m >= 0 && m < 1440);
+    if (!SH.allDay) f += '<span class="lab">Starts</span><div class="opts">' + ts.map(m => opt(fmtMin(m), SH.time === m, 'data-time="' + m + '"')).join('') +
+      picker('Other…', 'time', 'shTime', hhmm(base), false) + '</div>';
     const lens = [30, 60, 90, 120, 180];
     if (!SH.allDay && !lens.includes(SH.len)) lens.push(SH.len);
     lens.sort((a, b) => a - b);
-    h += '<span class="lab">Length</span><div class="opts">' + lens.map(m => opt(m < 60 ? m + ' min' : fmtDur(m), !SH.allDay && SH.len === m, 'data-len="' + m + '"')).join('') + opt('All day', SH.allDay, 'data-len="allday"') + '</div>';
+    f += '<span class="lab">Length</span><div class="opts">' + lens.map(m => opt(m < 60 ? m + ' min' : fmtDur(m), !SH.allDay && SH.len === m, 'data-len="' + m + '"')).join('') + opt('All day', SH.allDay, 'data-len="allday"') + '</div>';
   }
+  h += '<button class="whenbtn' + (SH.when ? ' open' : '') + '" id="shWhen"><span class="wl">When</span><span id="shWhenTx">' + esc(whenText()) + '</span><span class="chev" aria-hidden="true">›</span></button>' +
+    '<div class="fold' + (SH.when ? ' open' : '') + '" id="shFold"><div class="foldin">' + f + '</div></div>';
+
   // calendar / list
   if (task) {
     h += '<span class="lab">List</span><div class="opts">' + (META && META.lists || []).map(l => opt(esc(l.name), SH.list === l.id, 'data-list="' + esc(l.id) + '"', 'cal')).join('') + '</div>';
@@ -1095,9 +1222,15 @@ function renderSheet() {
     h += '<span class="lab">Calendar</span><div class="opts">' + cals.map(c => opt('<span class="dot" style="background:' + esc(c.color) + '"></span>' + esc(shortCal(c.name)), SH.cal === c.id,
       'data-cal="' + esc(c.id) + '"', 'cal')).join('') + '</div>';
   }
-  h += '<div class="box"><label>Must-not-miss<input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>' +
-    (task ? '<label style="display:block"><span class="muted">Notes</span><textarea id="shNotes" rows="2">' + esc(SH.notes) + '</textarea></label>'
-          : '<label>Where<input id="shLoc" placeholder="Add a place" value="' + esc(SH.loc) + '"></label>') + '</div>';
+  // place and description (events), notes (tasks)
+  h += '<div class="box"><label>Must-not-miss<input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
+  if (task) h += '<label class="tall"><span class="muted">Notes</span><textarea id="shNotes" rows="2" placeholder="Add notes">' + esc(SH.notes) + '</textarea></label>';
+  else {
+    h += '<label>Where<input id="shLoc" placeholder="Add a place" value="' + esc(SH.loc) + '"></label>' +
+      (SH.loc ? '<a class="maplink" href="https://maps.apple.com/?q=' + encodeURIComponent(SH.loc) + '" target="_blank" rel="noopener">Open in Maps ›</a>' : '') +
+      '<label class="tall"><span class="muted">Description</span><textarea id="shDesc" rows="2" placeholder="Add a description">' + esc(SH.desc) + '</textarea></label>';
+  }
+  h += '</div>';
   if (task) {
     h += it.done ? '<div class="acts"><button data-do="undone">Mark not done</button></div>'
       : '<div class="acts"><button class="go" data-do="done">✓ Done</button><button data-do="snooze" data-arg="1h">Snooze 1h</button><button data-do="snooze" data-arg="tonight">Tonight</button><button data-do="snooze" data-arg="tomorrow">Tomorrow</button></div>';
@@ -1105,7 +1238,9 @@ function renderSheet() {
   h += '<div class="dels"><button data-do="delete">' + (it.rep ? 'Delete this one' : task ? 'Delete task' : 'Delete event') + '</button>' +
     (it.rep ? '<button data-do="deleteSeries">Delete all</button>' : '<span class="muted" style="align-self:center">Swipe down to close</span>') + '</div><div class="msg" id="shMsg"></div>';
   $('sheet').innerHTML = h;
+  $('sheet').querySelectorAll('textarea').forEach(grow);
 }
+function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; }
 function readSheetInputs() {
   if (!SH) return;
   const v = id => $(id) ? $(id).value : null;
@@ -1113,18 +1248,21 @@ function readSheetInputs() {
   if ($('shUrg')) SH.urgent = $('shUrg').checked;
   if (v('shNotes') != null) SH.notes = v('shNotes');
   if (v('shLoc') != null) SH.loc = v('shLoc');
-  if (v('shDate')) SH.date = v('shDate');
-  if (v('shTime')) { const p = v('shTime').split(':'); SH.time = +p[0] * 60 + +p[1]; }
+  if (v('shDesc') != null) SH.desc = v('shDesc');
 }
-async function sheetClick(e) {
+function sheetClick(e) {
   if (SORT) return sortClick(e);
-  const b = e.target.closest('button'); if (!b || !SH) return;
+  if (!SH) return;
+  const pk = e.target.closest('.pick input');
+  if (pk) { if (!('ontouchstart' in window) && pk.showPicker) try { pk.showPicker(); } catch (err) { /* opens on its own */ } return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'shWhen') { // open or close the day/time/length choices without drawing the sheet again (so it slides)
+    SH.when = !SH.when; b.classList.toggle('open', SH.when); $('shFold').classList.toggle('open', SH.when); return;
+  }
   readSheetInputs();
-  const d = b.dataset, it = CUR;
-  if ('date' in d) { SH.date = d.date; SH.pickDate = false; }
-  else if (d.pickdate) SH.pickDate = true;
-  else if ('time' in d) { SH.time = d.time === '' ? null : +d.time; SH.pickTime = false; }
-  else if (d.picktime) { SH.pickTime = true; if (SH.time == null) SH.time = 9 * 60; }
+  const d = b.dataset;
+  if ('date' in d) SH.date = d.date;
+  else if ('time' in d) SH.time = d.time === '' ? null : +d.time;
   else if (d.len) { if (d.len === 'allday') SH.allDay = true; else { SH.len = +d.len; if (SH.allDay) { SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; } } }
   else if (d.cal) SH.cal = d.cal;
   else if (d.list) SH.list = d.list;
@@ -1133,35 +1271,92 @@ async function sheetClick(e) {
   else return;
   renderSheet();
 }
-async function saveSheet() {
+/** A day or time from the phone's picker. Drawn again when the picker closes, so it isn't cut off mid-spin. */
+function sheetChange(e) {
+  if (!SH) return;
+  const t = e.target;
+  if (t.id === 'shDate' && t.value) SH.date = t.value;
+  else if (t.id === 'shTime' && t.value) { const p = t.value.split(':'); SH.time = +p[0] * 60 + +p[1]; if (CUR.k === 'event') SH.allDay = false; }
+  else return;
   readSheetInputs();
-  const it = CUR, task = it.k === 'task';
-  if (!SH.name.trim()) { say('shMsg', 'It needs a name.', true); return; }
-  say('shMsg', 'Saving…');
-  try {
-    if (task) await api('editTask', Object.assign(itemArgs(it), { name: SH.name, date: SH.date, time: hhmm(SH.time), notes: SH.notes, urgent: SH.urgent, toList: SH.list !== it.l ? SH.list : '' }));
-    else await api('editEvent', Object.assign(itemArgs(it), { title: (SH.urgent ? '! ' : '') + SH.name, date: SH.date, allDay: SH.allDay,
-      start: hhmm(SH.time), end: hhmm(((SH.time || 0) + SH.len) % 1440), location: SH.loc, toCal: SH.cal !== it.c ? SH.cal : '' }));
-    const fromLink = it.fromLink;
-    closeSheet(); toast('Saved: ' + SH_name(it));
-    if (fromLink) goHome();
-    load();
-  } catch (e) { say('shMsg', e.message, true); }
+  $('shWhenTx').textContent = whenText();
+  if (document.activeElement === t) t.addEventListener('blur', () => { if (SH) { readSheetInputs(); renderSheet(); } }, { once: true });
+  else renderSheet();
 }
-function SH_name(it) { return ($('shName') && $('shName').value) || it.name; }
-async function sheetAction(what, arg, btn) {
+
+// ---------- changes shown before Google confirms them ----------
+let OP_AT = 0; // when the last change was sent: a load that started before it is out of date
+function findLocal(it) { for (const y of Object.keys(DAYS)) { const f = DAYS[y].find(i => i.k === it.k && i.id === it.id); if (f) return f; } return null; }
+function removeLocal(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => i !== it); }); }
+function insertLocal(it, y) { if (y && DAYS[y]) DAYS[y] = DAYS[y].concat(it).sort((a, b) => a.sort - b.sort); }
+/** Runs a change in the background; toast when done (the script's message unless one is given), then reload. */
+function background(p, okText, onUndo) {
+  OP_AT = Date.now();
+  p.then(r => { if (okText !== false) toast(okText || r.message, onUndo || null); load(); })
+   .catch(e => { toast(e.message, null, true); load(); });
+  return p;
+}
+/** Fades an item out where it shows, then runs `then`. */
+function vanish(it, then) {
+  const els = MODE === 'week' ? [...document.querySelectorAll('#weekView .sw')].filter(r => ROWS[+r.dataset.r] === it)
+    : [...document.querySelectorAll('#days .it[data-r], #days .kid[data-r]')].filter(el => rowItem(el.dataset.r) === it);
+  if (!els.length) { then(); return; }
+  els.forEach(el => { el.style.height = el.offsetHeight + 'px'; void el.offsetHeight; el.classList.add('vanish'); });
+  setTimeout(then, 200);
+}
+/** Puts what the sheet says onto the item on screen, and moves it to its new day. */
+function applyLocal(it, S, descChanged) {
+  removeLocal(it);
+  it.name = S.name.trim(); it.urgent = S.urgent; it.busy = true;
+  if (it.k === 'task') {
+    it.due = S.date || null; it.minutes = S.time; it.notes = S.notes; it.sort = S.time == null ? 1440 : S.time; it.t1 = S.time == null ? '' : fmtMin(S.time);
+    if (S.list !== it.l) { const l = ((META && META.lists) || []).find(x => x.id === S.list); it.l = S.list; if (l) it.cal = l.name; }
+    if (it.late && (!it.due || it.due >= localYmd())) { delete it.late; if (META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id); }
+    insertLocal(it, it.due);
+  } else {
+    it.location = S.loc; if (descChanged) it.notes = S.desc;
+    if (S.cal !== it.c) { const c = ((META && META.calendars) || []).find(x => x.id === S.cal); it.c = S.cal; if (c) { it.cal = c.name; it.color = c.color; } }
+    it.date = S.date; it.allDay = S.allDay;
+    if (S.allDay) Object.assign(it, { st: dateOf(S.date).getTime(), end: dateOf(addDays(S.date, 1)).getTime(), startMin: null, endMin: null, sort: -1, t1: 'All day', t2: '' });
+    else { const e = S.time + S.len; Object.assign(it, { st: dateOf(S.date, S.time).getTime(), end: dateOf(S.date, e).getTime(), startMin: S.time, endMin: e % 1440, sort: S.time, t1: fmtMin(S.time), t2: fmtMin(e) }); }
+    insertLocal(it, S.date);
+  }
+  render();
+}
+function saveSheet() {
+  readSheetInputs();
+  const it = CUR, task = it.k === 'task', S = SH, name = S.name.trim();
+  if (!name) { say('shMsg', 'It needs a name.', true); return; }
+  // a description is sent only when you changed it (the quick first load doesn't have them)
+  const descChanged = !task && S.desc !== (it.notes || '') && (it.notes !== undefined || S.desc.trim() !== '');
+  const args = task
+    ? Object.assign(itemArgs(it), { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, toList: S.list !== it.l ? S.list : '' })
+    : Object.assign(itemArgs(it), { title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
+        location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
+  const fromLink = it.fromLink;
+  closeSheet();
+  if (fromLink) goHome();
+  const local = fromLink ? findLocal(it) : it;
+  if (local) applyLocal(local, S, descChanged);
+  background(api(task ? 'editTask' : 'editEvent', args), 'Saved: ' + name);
+}
+function sheetAction(what, arg, btn) {
   const it = CUR;
-  if ((what === 'delete' || what === 'deleteSeries') && !btn.dataset.armed) { twice(btn, () => sheetAction(what, arg, btn)); return; }
-  say('shMsg', 'Working…');
-  try {
-    if (what === 'done' || what === 'undone') { closeSheet(); await setDone(it, what === 'done'); return; }
-    const r = await api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action: what, arg: arg || '' }));
-    closeSheet();
-    if (what === 'delete' || what === 'deleteSeries') { dropItem(it); render(); toast('Deleted: ' + it.name, what === 'delete' ? serverUndo : null); }
-    else toast(r.message);
-    if (it.fromLink) goHome();
-    load();
-  } catch (e) { say('shMsg', e.message, true); }
+  if (what === 'deleteSeries' && !btn.dataset.armed) { twice(btn, () => sheetAction(what, arg, btn)); return; }
+  const fromLink = it.fromLink;
+  closeSheet();
+  if (fromLink) goHome();
+  const local = fromLink ? findLocal(it) : it;
+  if (what === 'done' || what === 'undone') { setDone(local || it, what === 'done'); return; }
+  const p = api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action: what, arg: arg || '' }));
+  if (what === 'delete' || what === 'deleteSeries') {
+    if (local) vanish(local, () => { dropItem(local); render(); });
+    // Undo works even before the delete has reached Google: it waits for it
+    background(p, 'Deleted: ' + it.name, what === 'delete' ? () => p.then(serverUndo, () => {}) : null);
+    return;
+  }
+  if (local) { local.busy = true; render(); }
+  background(p);
 }
 
 // ---------- overdue sorter ----------
@@ -1169,38 +1364,45 @@ function openSorter() {
   SORT = { list: ((META && META.overdueItems) || []).slice(), i: 0, done: 0 };
   SH = null;
   renderSorter();
-  $('scrim').hidden = false; $('sheet').hidden = false; $('bar').hidden = true;
+  openPanel();
 }
 function renderSorter() {
   const it = SORT.list[SORT.i];
   if (!it) {
-    $('sheet').innerHTML = '<span class="handle"></span><div class="sortcard"><div class="nm">All sorted</div><div class="sb">' + SORT.done + ' handled.</div></div><button class="btn" data-sort="close">Close</button>';
+    $('sheet').innerHTML = '<span class="handle"></span><div class="sortcard cardin"><div class="nm">All sorted</div><div class="sb">' + SORT.done + ' handled.</div></div><button class="btn" data-sort="close">Close</button>';
     return;
   }
   const today = localYmd();
   $('sheet').innerHTML = '<span class="handle"></span><div class="muted">Overdue · ' + (SORT.i + 1) + ' of ' + SORT.list.length + '</div>' +
-    '<div class="sortcard" id="sortCard"><div class="nm">' + (it.urgent ? '‼️ ' : '') + esc(it.name) + '</div><div class="sb">Was due ' + esc(it.late || it.when) +
+    '<div class="sortcard cardin" id="sortCard"><div class="nm">' + (it.urgent ? '‼️ ' : '') + esc(it.name) + '</div><div class="sb">Was due ' + esc(it.late || it.when) +
     (it.minutes != null ? ' at ' + fmtMin(it.minutes) : '') + ' · ' + esc(it.cal || '') + '</div><div class="hint">Swipe right: done · left: tomorrow</div></div>' +
     '<div class="acts"><button data-sort="move" data-date="' + today + '">Today</button><button data-sort="move" data-date="' + addDays(today, 1) + '">Tomorrow</button>' +
-    '<button data-sort="pick">Pick a day</button></div><input type="date" id="sortDate" hidden>' +
+    '<label class="pickbtn">Pick a day<input type="date" id="sortDate" value="' + today + '" aria-label="Pick a day"></label></div>' +
     '<div class="acts"><button class="go" data-sort="done">✓ Done</button><button data-sort="delete">Delete</button><button data-sort="skip">Skip</button></div><div class="msg" id="sortMsg"></div>';
 }
-async function sortAct(what, date) {
+/** Moves on to the next card at once; the change goes to Google behind it. */
+function sortAct(what, date) {
   const it = SORT.list[SORT.i]; if (!it) return;
-  say('sortMsg', 'Working…');
-  try {
-    if (what === 'done') await api('task', Object.assign(itemArgs(it), { action: 'done' }));
-    else if (what === 'delete') await api('task', Object.assign(itemArgs(it), { action: 'delete' }));
-    else if (what === 'move') await api('editTask', Object.assign(itemArgs(it), { name: it.name, date, time: hhmm(it.minutes), notes: it.notes || '', urgent: !!it.urgent }));
-    if (what !== 'skip') { SORT.done++; dropItem(it); }
-    SORT.i++; renderSorter();
-  } catch (e) { say('sortMsg', e.message, true); }
+  if (what !== 'skip') {
+    SORT.done++;
+    dropItem(it);
+    let p;
+    if (what === 'done') p = api('task', Object.assign(itemArgs(it), { action: 'done' }));
+    else if (what === 'delete') p = api('task', Object.assign(itemArgs(it), { action: 'delete' }));
+    else {
+      p = api('editTask', Object.assign(itemArgs(it), { name: it.name, date, time: hhmm(it.minutes), notes: it.notes || '', urgent: !!it.urgent }));
+      it.due = date; delete it.late; it.busy = true; insertLocal(it, date);
+    }
+    OP_AT = Date.now();
+    p.then(() => load()).catch(e => { toast(it.name + ': ' + e.message, null, true); load(); });
+    render();
+  }
+  SORT.i++; renderSorter();
 }
 function sortClick(e) {
   const b = e.target.closest('button[data-sort]'); if (!b) return;
   const w = b.dataset.sort;
-  if (w === 'close') { closeSheet(); render(); load(); return; }
-  if (w === 'pick') { const d = $('sortDate'); d.hidden = false; d.focus(); d.onchange = () => { if (d.value) sortAct('move', d.value); }; return; }
+  if (w === 'close') { closeSheet(); render(); return; }
   sortAct(w, b.dataset.date);
 }
 
@@ -1227,15 +1429,23 @@ function openItem(it, fromLink) {
 async function act(action, arg, btn) {
   const it = CUR;
   if (action === 'edit') { if (!META) META = { calendars: [], lists: [] }; openSheet(it); return; }
-  if (action === 'delete') { twice(btn, () => act('delete!', null, btn)); return; }
-  const real = action === 'delete!' ? 'delete' : action;
+  if (KEY) {
+    // back to the day at once; the change goes to Google behind it
+    goHome();
+    const local = findLocal(it);
+    if (action === 'done' || action === 'undone') { if (local) setDone(local, action === 'done'); else background(api('task', Object.assign(itemArgs(it), { action }))); return; }
+    const p = api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action, arg: arg || '' }));
+    if (action === 'delete') { if (local) { dropItem(local); render(); } background(p, 'Deleted: ' + it.name, () => p.then(serverUndo, () => {})); return; }
+    if (local) { local.busy = true; render(); }
+    background(p);
+    return;
+  }
+  // a device without the key can't show the day: stay here and say how it went
+  if (action === 'delete' && !btn.dataset.armed) { twice(btn, () => act('delete', null, btn)); return; }
   document.querySelectorAll('#vItem button').forEach(b => b.disabled = true);
   say('iMsg', 'Working…');
-  try {
-    const r = await api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action: real, arg: arg || '' }));
-    say('iMsg', r.message);
-    setTimeout(() => { if (KEY) { goHome(); load(); } }, 900);
-  } catch (e) { say('iMsg', e.message, true); }
+  try { say('iMsg', (await api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action, arg: arg || '' }))).message); }
+  catch (e) { say('iMsg', e.message, true); }
   document.querySelectorAll('#vItem button').forEach(b => b.disabled = false);
 }
 
@@ -1259,15 +1469,16 @@ async function openSettings() {
     $('sDefList').value = s.defaults.list || '';
   } catch (e) { say('setMsg', e.message, true); }
 }
-async function saveSettings() {
+function saveSettings() {
+  const boxes = document.querySelectorAll('#sCals input');
+  if (!boxes.length) { say('setMsg', 'Still loading your calendars.', true); return; }
   const ids = [...document.querySelectorAll('#sCals input:checked')].map(i => i.value);
-  $('setSave').disabled = true; say('setMsg', 'Saving…');
-  try {
-    await api('saveSettings', { calendars: ids, cal: $('sDefCal').value, list: $('sDefList').value });
-    say('setMsg', 'Saved.'); DAYS = {}; saveLocal();
-    setTimeout(() => { goHome(); load(); }, 600);
-  } catch (e) { say('setMsg', e.message, true); }
-  $('setSave').disabled = false;
+  if (!ids.length) { say('setMsg', 'Pick at least one calendar.', true); return; }
+  goHome();
+  OP_AT = Date.now();
+  api('saveSettings', { calendars: ids, cal: $('sDefCal').value, list: $('sDefList').value })
+    .then(() => { toast('Settings saved'); load(null, true); })
+    .catch(e => toast(e.message, null, true));
 }
 
 // ---------- navigation and start-up ----------
@@ -1306,7 +1517,7 @@ function selectDay(y, instant) {
   markSel(); needData();
   if (instant) jumpTo(y); else scrollToDay(y);
 }
-function setMode(m) { MODE = m; store.set('qa-mode', MODE); render(); renderPreview(); }
+function setMode(m) { const was = MODE; MODE = m; store.set('qa-mode', MODE); render(); renderPreview(); if (was !== m) slideIn($(m === 'week' ? 'weekView' : 'days'), 'fadein'); }
 function rowItem(v) { const p = String(v).split('|'); return (ROWMAP[p[0]] || [])[+p[1]]; }
 
 // header and strip
@@ -1333,7 +1544,7 @@ $('days').addEventListener('click', e => {
   if (e.target.closest('.sortBtn')) { openSorter(); return; }
   if (e.target.closest('.hidedone')) { HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); render(); return; }
   const r = e.target.closest('[data-r]');
-  if (r) { const it = rowItem(r.dataset.r); if (it && !it.pending) openSheet(it); }
+  if (r) { const it = rowItem(r.dataset.r); if (it && !it.pending && !it.busy) openSheet(it); }
 });
 // week view
 $('weekView').addEventListener('click', e => {
@@ -1376,16 +1587,27 @@ $('days').addEventListener('contextmenu', e => e.preventDefault());
 $('ask').addEventListener('input', renderPreview);
 $('ask').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
 $('send').onclick = send;
+$('ask').addEventListener('touchend', e => { if (document.activeElement !== $('ask')) { e.preventDefault(); focusAsk(); } }, { passive: false });
+$('ask').addEventListener('mousedown', e => { if (document.activeElement !== $('ask') && !('ontouchstart' in window)) { e.preventDefault(); focusAsk(); } });
 $('pv').addEventListener('click', e => { if (e.target.id === 'ctxX') { CTX = null; renderPreview(); } });
 $('ansX').onclick = () => { $('answer').hidden = true; };
 
 // sheet
 $('sheet').addEventListener('click', sheetClick);
+$('sheet').addEventListener('change', e => { if (SORT && e.target.id === 'sortDate') { if (e.target.value) sortAct('move', e.target.value); return; } sheetChange(e); });
+$('sheet').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
 $('scrim').onclick = () => { closeSheet(); if (SORT === null) render(); };
-const SS = { y: 0, x: 0, top: 0 };
-$('sheet').addEventListener('touchstart', e => { SS.y = e.touches[0].clientY; SS.x = e.touches[0].clientX; SS.top = $('sheet').scrollTop; }, { passive: true });
+const SS = { y: 0, x: 0, top: 0, drag: false };
+$('sheet').addEventListener('touchstart', e => { SS.y = e.touches[0].clientY; SS.x = e.touches[0].clientX; SS.top = $('sheet').scrollTop; SS.drag = false; }, { passive: true });
+$('sheet').addEventListener('touchmove', e => {
+  const dy = e.touches[0].clientY - SS.y, dx = e.touches[0].clientX - SS.x;
+  if (!SS.drag && (SS.top > 0 || dy < 8 || Math.abs(dy) < 2 * Math.abs(dx) || e.target.closest('input, textarea, #sortCard'))) return;
+  SS.drag = true; e.preventDefault();
+  $('sheet').classList.add('drag'); $('sheet').style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
+}, { passive: false });
 $('sheet').addEventListener('touchend', e => {
   const dy = e.changedTouches[0].clientY - SS.y, dx = e.changedTouches[0].clientX - SS.x;
+  if (SS.drag) { SS.drag = false; $('sheet').classList.remove('drag'); if (dy > 90) { closeSheet(); render(); } else $('sheet').style.transform = ''; return; }
   const card = e.target.closest('#sortCard');
   if (card && SORT && Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) { // swipe a sorter card
     card.style.transform = 'translateX(' + (dx > 0 ? 120 : -120) + '%)'; card.style.opacity = '0';
