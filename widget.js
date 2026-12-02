@@ -14,7 +14,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.0.4'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.0.5'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -266,10 +266,11 @@ function agenda(w, d, key, o) {
   const going = timed.filter(i => i.k === 'event' && i.st <= now && i.end > now);
   const inner = going.slice().sort((a, b) => b.st - a.st || a.end - b.end)[0];
   // the now line on its own only when nothing is going on; otherwise the bars under what's going on show it
-  let lineDue = o.nowLine && !going.length && timed.length > 0, full = false;
+  let lineDue = o.nowLine && !going.length && timed.length > 0, full = false, rowsN = 0;
   const add = (i, ymd) => {
     const g = ymd === today && going.includes(i), cost = costOf(i, g, i === inner);
-    if (!fits(cost)) return false;
+    if (!fits(cost) || (o.maxRows && rowsN >= o.maxRows)) return false;
+    rowsN++;
     left -= cost;
     row(w, i, ymd, key, o.size, g ? { p: (now - i.st) / (i.end - i.st), here: i === inner, W: o.barW } : null, o);
     w.addSpacer(o.gap);
@@ -319,7 +320,7 @@ function large(w, d, key) {
   w.addSpacer(8);
   strip(w, d, key);
   w.addSpacer(10);
-  agenda(w, d, key, { size: 14, gap: 5, budget: 9.3, t1: 12, t2: 10, allDayMax: 2, barW: 240, nowLine: true, recent: true });
+  agenda(w, d, key, { size: 14, gap: 5, budget: 11.6, maxRows: 8, t1: 12, t2: 10, allDayMax: 2, barW: 240, nowLine: true, recent: true });
   w.addSpacer();
   overdueLine(w, d);
 }
