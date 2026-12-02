@@ -50,6 +50,11 @@
   .msg.ok { color: var(--green); } .msg.bad { color: var(--red); }
   .chk { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
   .chk:last-child { border: 0; }
+  #sCals .chk { background: var(--card); position: relative; }
+  #sCals .chk > span:nth-child(3) { flex: 1; }
+  .grip { flex: 0 0 auto; padding: 6px 2px 6px 12px; margin: -6px 0; color: var(--muted); font-size: 18px; line-height: 1; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  #sCals .chk.drag { z-index: 2; box-shadow: 0 6px 18px rgba(0,0,0,.45); border-radius: 10px; opacity: .96; }
+  #sCals .chk.drag .grip { color: var(--blue); }
   .chk input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); flex: 0 0 20px; }
   .dot { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 12px; }
   label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 2px 6px; }
@@ -284,7 +289,6 @@
   .it, .kid { position: relative; }
   .it, .kid { overflow: hidden; }
   .nowin { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--now); opacity: .55; pointer-events: none; border-radius: 0 2px 2px 0; transition: width .6s ease; }
-  .nowk { height: 10px; pointer-events: none; }
   /* the line itself: the time at the far left as before, the dot where the card starts, then faint across the card */
   .nowx { position: absolute; left: 0; right: 0; height: 0; z-index: 3; pointer-events: none; }
   .nowx span { position: absolute; left: 0; width: 46px; top: -8px; text-align: right; font-size: 12px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; line-height: 16px; }
@@ -383,6 +387,7 @@
   <h1 style="margin-top:14px">Settings</h1>
   <h2>Show and remind about</h2>
   <div class="card" id="sCals"><div class="empty">Loading…</div></div>
+  <p class="muted" style="font-size:13px;margin:8px 6px 0">Drag ≡ to reorder. Hours under the week and each day show in this order.</p>
   <h2>When you don't name one</h2>
   <div class="card pad">
     <label class="f" for="sDefCal" style="margin-top:0">Add events to</label><select id="sDefCal"></select>
@@ -425,7 +430,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.2';
+const APP_VERSION = 'v1.0.3';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -528,7 +533,7 @@ async function serverUndo() {
 // ---------- data ----------
 function saveLocal() { store.set('qa-data2', { meta: META, days: DAYS }); }
 const INFLIGHT = {}, FULL_AT = {}, FAILED = {};
-function setMeta(d) { META = { today: d.today, overdueItems: d.overdueItems, work: d.work, calendars: d.calendars, lists: d.lists, defaults: d.defaults, at: d.at }; }
+function setMeta(d) { META = { today: d.today, overdueItems: d.overdueItems, work: d.work, calendars: d.calendars, lists: d.lists, defaults: d.defaults, at: d.at, order: d.order || (META && META.order) || [] }; }
 const AGAIN = {};
 async function load(from, wipe) {
   if (!KEY) return;
@@ -625,14 +630,16 @@ function calLabel(it) {
   return shortCal(c ? c.name : it.cal).trim() || 'Calendar';
 }
 function calColor(it) { const c = ((META && META.calendars) || []).find(x => x.id === it.c); return c ? c.color : it.color || '#a8c7fa'; }
-/** Minutes per calendar over several days: Work first, then the most hours. */
+/** Minutes per calendar over several days, in your order from Settings. */
 function calHours(stats) {
   const all = {}, work = META && META.work;
   stats.forEach(st => st && Object.keys(st.cals).forEach(id => {
     const c = st.cals[id], a = all[id] || (all[id] = { id, name: c.name, color: c.color, m: 0 });
     a.m += c.m;
   }));
-  return Object.keys(all).map(id => all[id]).filter(c => c.m >= 15).sort((a, b) => (b.id === work) - (a.id === work) || b.m - a.m);
+  const order = (META && META.order) || [], at = id => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; };
+  // the order you set in Settings; before that, Work first, then the most hours
+  return Object.keys(all).map(id => all[id]).filter(c => c.m >= 15).sort((a, b) => order.length ? at(a.id) - at(b.id) || b.m - a.m : (b.id === work) - (a.id === work) || b.m - a.m);
 }
 function hourChips(list) { return list.map(c => '<span class="hc"><i style="background:' + esc(c.color) + '"></i>' + esc(c.name) + ' ' + hrs(c.m) + '</span>').join(''); }
 
@@ -829,30 +836,33 @@ function colHtml(ymd, today) {
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
     const tl = it.k === 'task' ? fmtMin(en.s) : fmtMin(en.s) + '<span>' + (en.e >= 1440 ? '…' : fmtMin(en.e)) + '</span>';
     let kids = '';
-    const nowRow = '<div class="nowk"></div>';
     const nowBar = sp => '<i class="nowin" aria-hidden="true" style="width:' + Math.round(Math.min(100, Math.max(3, (nm - sp.s) / (sp.e - sp.s) * 100))) + '%"></i>';
     // A list of nested items. When its card holds "now": the line goes inside the item that's going on now (if one
-    // is), or else between the items, at its time.
-    const list = (nodes, here) => {
+    // is), or else in this card at its time (placeNow works out where, from the times on the items: data-s/data-e).
+    // When that card goes on well after the last item inside it, there's a little room at its bottom for that time.
+    const list = (nodes, here, psp) => {
       const inner = here ? nodes.filter(n => n.it.k === 'event' && going(n.sp)).pop() : null;
-      let h = '', placed = !here || !!inner;
-      nodes.forEach(n => { if (!placed && n.sp.s > nm) { h += nowRow; placed = true; } h += kid(n, n === inner); });
-      if (!placed) h += nowRow;
-      return '<div class="kids">' + h + '</div>';
+      const mine = here && !inner;
+      const last = Math.max(...nodes.map(n => n.it.k === 'task' ? n.sp.s : n.sp.e));
+      const room = mine ? Math.round(Math.min(28, (psp.e - last) / (psp.e - psp.s) * 80)) : 0;
+      let h = '';
+      nodes.forEach(n => { h += kid(n, n === inner, mine); });
+      return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '"' + (room >= 8 ? ' style="padding-bottom:' + room + 'px"' : '') + '>' + h + '</div>';
     };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
-    const kid = (n, here) => {
+    const kid = (n, here, timed) => {
       const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
+      const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '';
-      if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
+      if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"' + at + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
         '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? ' · ' + esc(k.cal) : '') + '</div></div></div>';
-      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(k.color || '#a8c7fa') + '">' + (here && !n.kids.length ? nowBar(sp) : '') +
+      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (here && !n.kids.length ? nowBar(sp) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
         '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + ' · ' +
-        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</div>' + (n.kids.length ? list(n.kids, here) : '') + '</div>';
+        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
     };
     const here = en === holder;
-    if (en.kids.length) kids = list(en.kids, here);
+    if (en.kids.length) kids = list(en.kids, here, en);
     t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, here && !en.kids.length ? nowBar(en) : '') + '</div>';
   });
   if (anyTime.length) {
@@ -871,18 +881,33 @@ function ticks(min) {
   return '<i></i>'.repeat(Math.min(full, 12)) + (full > 12 ? '<b>+</b>' : halves % 2 ? '<i class="h"></i>' : '');
 }
 /**
- * When you're inside an event, the now line runs from the far left (the time, as always) into the card, at the
- * height of the gap left for it between the items inside; for a card with nothing inside, along its bottom edge,
- * where the bar shows how far through it you are.
+ * When you're inside an event, the now line runs from the far left (the time, as always) into the card.
+ * A card with items inside: the line goes as far down the card as you are through its time. Each item inside is a
+ * stop on the way (its top is its start, its bottom its end), so the line always sits between the right items:
+ * in the gap below the one that just ended, closer to the next one the nearer it gets.
+ * A card with nothing inside: along its bottom edge, where the bar shows how far through it you are.
  */
+function nowY(list, nm, T) {
+  const L = list.getBoundingClientRect(), P = list.parentElement.getBoundingClientRect();
+  const pts = [[+list.dataset.s, L.top - 3.5]];
+  list.querySelectorAll(':scope > .kid').forEach(c => { const r = c.getBoundingClientRect(); pts.push([+c.dataset.s, r.top - 2.5], [+c.dataset.e, r.bottom + 2.5]); });
+  pts.push([+list.dataset.e, Math.max(L.bottom - 3, P.bottom - 6)]);
+  for (let i = 1; i < pts.length; i++) { pts[i][0] = Math.max(pts[i][0], pts[i - 1][0]); pts[i][1] = Math.max(pts[i][1], pts[i - 1][1]); }
+  let y = pts[pts.length - 1][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [t0, y0] = pts[i - 1], [t1, y1] = pts[i];
+    if (nm <= t1) { y = t1 > t0 ? y0 + (y1 - y0) * (nm - t0) / (t1 - t0) : y1; break; }
+  }
+  return y - T.top;
+}
 function placeNow(col) {
   const tl = col.querySelector('.tl'); if (!tl) return;
   tl.querySelectorAll('.nowx').forEach(e => e.remove());
   if (!tl.clientWidth) return; // hidden: drawn when it shows
-  const k = tl.querySelector('.nowk'), b = tl.querySelector('.nowin'), a = k || b; if (!a) return;
+  const k = tl.querySelector('.nowlist'), b = tl.querySelector('.nowin'), a = k || b; if (!a) return;
   const card = a.closest('.ent') && a.closest('.ent').querySelector(':scope > .it'); if (!card) return;
   const T = tl.getBoundingClientRect(), A = a.getBoundingClientRect(), C = card.getBoundingClientRect();
-  const y = k ? A.top + A.height / 2 - T.top : A.bottom - 1.5 - T.top, x = C.left - T.left;
+  const y = k ? nowY(k, nowMin(), T) : A.bottom - 1.5 - T.top, x = C.left - T.left;
   const el = document.createElement('div');
   el.className = 'nowx'; el.style.top = Math.round(y) + 'px';
   // a card with nothing inside: its own bar shows the progress; a faint stretch joins the dot to it
@@ -1562,23 +1587,53 @@ async function openSettings() {
 }
 function fillSettings(s) {
     $('sCals').innerHTML = s.calendars.map(c => '<label class="chk"><input type="checkbox" value="' + esc(c.id) + '"' + (c.on ? ' checked' : '') + '>' +
-      '<span class="dot" style="background:' + esc(c.color) + '"></span><span>' + esc(c.name) + '</span></label>').join('');
+      '<span class="dot" style="background:' + esc(c.color) + '"></span><span>' + esc(c.name) + '</span><span class="grip" aria-label="Drag to reorder">≡</span></label>').join('');
     $('sDefCal').innerHTML = '<option value="">Main calendar</option>' + s.writable.slice(1).map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
     $('sDefCal').value = s.defaults.cal || '';
     $('sDefList').innerHTML = '<option value="">' + esc((s.lists[0] || {}).name || 'Default list') + ' (default)</option>' + s.lists.slice(1).map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>').join('');
     $('sDefList').value = s.defaults.list || '';
 }
+/**
+ * Drag a calendar by its ≡ to move it. The row follows your finger; the others slide out of its way.
+ * The order is which hours show first under the week and under each day.
+ */
+function calDrag(e) {
+  const g = e.target.closest('.grip'); if (!g) return;
+  const row = g.closest('.chk'), box = $('sCals');
+  e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+  SET_DIRTY = true; row.classList.add('drag');
+  let y0 = e.clientY;
+  const slideFrom = (el, dy) => { el.style.transition = 'none'; el.style.transform = 'translateY(' + dy + 'px)'; el.offsetHeight; el.style.transition = 'transform .16s ease'; el.style.transform = ''; };
+  const move = ev => {
+    let dy = ev.clientY - y0;
+    const next = row.nextElementSibling, prev = row.previousElementSibling;
+    if (next && dy > next.offsetHeight / 2) { const hgt = next.offsetHeight; box.insertBefore(next, row); y0 += hgt; dy -= hgt; slideFrom(next, row.offsetHeight); }
+    else if (prev && dy < -prev.offsetHeight / 2) { const hgt = prev.offsetHeight; box.insertBefore(row, prev); y0 -= hgt; dy += hgt; slideFrom(prev, -row.offsetHeight); }
+    row.style.transition = 'none'; row.style.transform = 'translateY(' + dy + 'px)';
+  };
+  const up = () => {
+    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    row.style.transition = 'transform .16s ease'; row.style.transform = '';
+    setTimeout(() => row.classList.remove('drag'), 160);
+  };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+}
+$('sCals').addEventListener('pointerdown', calDrag);
+// the ≡ is inside the row's label: holding or tapping it doesn't tick the box
+$('sCals').addEventListener('click', e => { if (e.target.closest('.grip')) e.preventDefault(); });
 function saveSettings() {
   const boxes = document.querySelectorAll('#sCals input');
   if (!boxes.length) { say('setMsg', 'Still loading your calendars.', true); return; }
   const ids = [...document.querySelectorAll('#sCals input:checked')].map(i => i.value);
+  const order = [...boxes].map(i => i.value);
   if (!ids.length) { say('setMsg', 'Pick at least one calendar.', true); return; }
   // what's saved on the phone matches what you chose, so Settings opens with it next time
   const sv = store.get('qa-settings', null);
-  if (sv) { sv.calendars.forEach(c => { c.on = ids.includes(c.id); }); sv.defaults = { cal: $('sDefCal').value, list: $('sDefList').value }; store.set('qa-settings', sv); }
+  if (sv) { sv.calendars.forEach(c => { c.on = ids.includes(c.id); }); sv.calendars.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); sv.order = order; sv.defaults = { cal: $('sDefCal').value, list: $('sDefList').value }; store.set('qa-settings', sv); }
+  if (META) META.order = order; // the hours show in the new order right away
   goHome();
   OP_AT = Date.now();
-  api('saveSettings', { calendars: ids, cal: $('sDefCal').value, list: $('sDefList').value })
+  api('saveSettings', { calendars: ids, order, cal: $('sDefCal').value, list: $('sDefList').value })
     .then(() => { toast('Settings saved'); load(null, true); })
     .catch(e => toast(e.message, null, true));
 }
@@ -1591,10 +1646,12 @@ function goHome() {
 }
 async function route() {
   const h = location.hash; let m;
-  if ((m = h.match(/^#k=([\w-]+)/))) {
+  if ((m = h.match(/^#k=([\w-]+)(?:&d=(\d{4}-\d\d-\d\d))?/))) {
     KEY = m[1]; store.set('qa-key', KEY);
     history.replaceState(null, '', location.pathname);
-    goHome(); loadQuick(); load(); return;
+    goHome();
+    if (m[2]) selectDay(m[2], true);
+    loadQuick(); load(); return;
   }
   const link = parseLink(h);
   if (link) { openLink(link); return; }
