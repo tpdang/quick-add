@@ -165,6 +165,9 @@
   .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--bg)); }
   .kid .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--card)); }
   .kid .kid .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--bg)); }
+  /* an event that runs past the end of the card it's in: its bottom edge is dashed, as if it carries on */
+  .kid.spill { border-bottom: 2px dashed color-mix(in srgb, var(--c, var(--blue)) 75%, transparent); border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+  .kid .spl { color: var(--text); opacity: .75; } .three .kid .spl { display: none; }
   .kid { display: block; background: var(--bg); border-radius: 8px; padding: 5px 9px; border-left: 3px solid var(--c, var(--blue)); cursor: pointer; min-width: 0; }
   .kid .kid { background: var(--card); } .kid .kid .kid { background: var(--bg); }
   .kid .kids { margin-top: 5px; }
@@ -388,7 +391,6 @@
     <label class="f" for="sDefList">Add tasks to</label><select id="sDefList"></select>
     <p class="muted" style="margin:10px 2px 0">Siri uses these too. Saying “…on my Work calendar” or “…on my Groceries list” still picks that one.</p>
   </div>
-  <button class="btn" id="setSave">Save</button>
   <div class="msg" id="setMsg"></div>
   <h2>Home screen widget</h2>
   <div class="card pad">
@@ -424,7 +426,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.1';
+const APP_VERSION = 'v1.1.2';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -797,7 +799,10 @@ function colHtml(ymd, today) {
   // inside it in turn, as deep as it goes (a class inside a shift, a call inside the class).
   const used = new Set();
   const entries = [];
-  const holds = (a, b) => a.it.k === 'event' && b.sp.s >= a.sp.s && b.sp.e <= a.sp.e && b.sp.e - b.sp.s < a.sp.e - a.sp.s;
+  // a holds b when b fits inside it, or starts inside it and spends at least half its time there (it then shows
+  // inside, marked as running past the end: a 4:30–6:30 meeting during a 10:30–6 shift)
+  const holds = (a, b) => a.it.k === 'event' && b.sp.s >= a.sp.s && b.sp.s < a.sp.e && b.sp.e - b.sp.s < a.sp.e - a.sp.s &&
+    (b.sp.e <= a.sp.e || (Math.min(a.sp.e, b.sp.e) - b.sp.s) * 2 >= b.sp.e - b.sp.s);
   const place = (nodes, x) => { // under the deepest event that holds it
     for (let i = nodes.length - 1; i >= 0; i--) if (holds(nodes[i], x)) { if (!place(nodes[i].kids, x)) nodes[i].kids.push({ it: x.it, sp: x.sp, kids: [] }); return true; }
     return false;
@@ -845,22 +850,23 @@ function colHtml(ymd, today) {
       let h = '', at = psp.s;
       nodes.forEach(n => {
         h += gap(n.sp.s - at);
-        h += kid(n, n === inner, mine);
+        h += kid(n, n === inner, mine, psp);
         at = Math.max(at, n.it.k === 'task' ? n.sp.s : n.sp.e);
       });
       h += gap(psp.e - at);
       return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '">' + h + '</div>';
     };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
-    const kid = (n, here, timed) => {
+    const kid = (n, here, timed, psp) => {
+      const spill = psp && n.sp.e > psp.e; // runs past the end of the card it's in
       const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"' + at + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
         '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
-      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
+      return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
-        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + '<span class="rest"> · ' +
+        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
         esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
     };
     const here = en === holder;
@@ -1522,18 +1528,27 @@ function calDrag(e) {
     g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
     row.style.transition = 'transform .16s ease'; row.style.transform = '';
     setTimeout(() => row.classList.remove('drag'), 160);
+    saveSettings();
   };
   g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
 }
 $('sCals').addEventListener('pointerdown', calDrag);
 // the ≡ is inside the row's label: holding or tapping it doesn't tick the box
 $('sCals').addEventListener('click', e => { if (e.target.closest('.grip')) e.preventDefault(); });
-function saveSettings() {
+/**
+ * Settings save themselves: each tick, drag or menu change shows in QuickCal at once, and goes to the script a
+ * moment later (several quick changes go together).
+ */
+let SET_T = 0;
+function saveSettings(e) {
   const boxes = document.querySelectorAll('#sCals input');
-  if (!boxes.length) { say('setMsg', 'Still loading your calendars.', true); return; }
+  if (!boxes.length) return;
   const ids = [...document.querySelectorAll('#sCals input:checked')].map(i => i.value);
   const order = [...boxes].map(i => i.value);
-  if (!ids.length) { say('setMsg', 'Pick at least one calendar.', true); return; }
+  if (!ids.length) { // the last one can't go: tick it again
+    const t = e && e.target && e.target.matches && e.target.matches('#sCals input') ? e.target : boxes[0];
+    t.checked = true; say('setMsg', 'Keep at least one calendar.', true); return;
+  }
   // what's saved on the phone matches what you chose, so Settings opens with it next time
   const sv = store.get('qa-settings', null);
   if (sv) { sv.calendars.forEach(c => { c.on = ids.includes(c.id); }); sv.calendars.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); sv.order = order; sv.defaults = { cal: $('sDefCal').value, list: $('sDefList').value }; store.set('qa-settings', sv); }
@@ -1557,11 +1572,14 @@ function saveSettings() {
     delete OFFCAL[id];
   });
   saveLocal();
-  goHome();
   OP_AT = Date.now();
-  api('saveSettings', { calendars: ids, order, cal: $('sDefCal').value, list: $('sDefList').value })
-    .then(() => { toast('Settings saved'); load(null, true); })
-    .catch(e => toast(e.message, null, true));
+  say('setMsg', 'Saving…');
+  clearTimeout(SET_T);
+  SET_T = setTimeout(() => {
+    api('saveSettings', { calendars: ids, order, cal: $('sDefCal').value, list: $('sDefList').value })
+      .then(() => { if (VIEW === 'set') say('setMsg', 'Saved ✓'); load(null, true); })
+      .catch(err => { if (VIEW === 'set') say('setMsg', err.message, true); else toast(err.message, null, true); });
+  }, 700);
 }
 
 // ---------- navigation and start-up ----------
@@ -1710,8 +1728,7 @@ $('sheet').addEventListener('touchend', e => {
 $('vItem').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (b) act(b.dataset.act, b.dataset.arg, b); });
 $('itemBack').onclick = goHome;
 $('setBack').onclick = goHome;
-$('setSave').onclick = saveSettings;
-$('vSet').addEventListener('change', () => { SET_DIRTY = true; });
+$('vSet').addEventListener('change', e => { SET_DIRTY = true; if (e.target.closest('#sCals, #sDefCal, #sDefList')) saveSettings(e); });
 $('copyWidget').onclick = () => { if (WIDGET_CODE) copyText(WIDGET_CODE, 'Widget code'); else say('wMsg', 'Still loading, tap again in a second.', true); };
 $('copyKey').onclick = () => copyText(KEY, 'Key');
 $('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; goHome(); });
