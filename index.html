@@ -73,11 +73,40 @@
           border-radius: 50%; background: var(--blue); color: var(--onblue); box-shadow: 0 4px 14px rgba(0,0,0,.45);
           display: flex; align-items: center; justify-content: center; z-index: 10; }
   #fab svg { width: 32px; height: 32px; }
+  /* Swipe a row: right = Done (tasks), left = Snooze buttons (tasks) or Delete (events) */
+  .card.list { overflow: hidden; }
+  .sw { position: relative; margin: 0 -14px; border-bottom: 1px solid var(--line); touch-action: pan-y; overflow: hidden; }
+  .sw:last-child { border-bottom: 0; }
+  .sw .item { position: relative; z-index: 1; padding: 12px 14px; border: 0; background: var(--card); transition: transform .22s ease; }
+  .sw.drag .item { transition: none; }
+  .sw .done { position: absolute; inset: 0; display: none; align-items: center; padding-left: 22px; font-weight: 600;
+          background: #1e4d2b; color: #c4eed0; transition: background .15s; }
+  .sw.r .done { display: flex; }
+  .sw.arm .done { background: #2e7d43; color: #fff; }
+  .sw .btns { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
+  .sw .btns button { width: 74px; margin: 0; padding: 0 4px; border-radius: 0; font-size: 15px; background: #4a4d51; color: #fff; }
+  .sw .btns button:nth-child(2) { background: #3e4144; }
+  .sw .btns button:nth-child(3) { background: #33363a; }
+  .sw .btns button.del { width: 92px; background: #b3261e; }
+  .sw.past .item > * { opacity: .45; }
+  .sw.gone { transition: height .22s ease, border-color .22s; border-color: transparent; }
+  /* Red "now" line in Today */
+  .nowline { position: relative; height: 18px; }
+  .nowline span { position: absolute; left: 0; width: 62px; top: 1px; text-align: right; font-size: 12px; font-weight: 600; color: #f28b82;
+          font-variant-numeric: tabular-nums; }
+  .nowline i { position: absolute; left: 79px; right: -14px; top: 8px; height: 2px; background: #ea4335; }
+  .nowline i::before { content: ''; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: #ea4335; }
+  #toast { position: fixed; left: 16px; right: 92px; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 11; display: flex; align-items: center;
+          gap: 10px; padding: 12px 14px; border-radius: 14px; background: #e3e3e3; color: #1f1f1f; font-size: 15px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  #toast span { flex: 1; }
+  #toast.bad { background: #f9dedc; color: #601410; }
+  #toast button { width: auto; margin: 0; padding: 6px 12px; background: transparent; color: #0b57d0; font-size: 15px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="pull">Release to refresh</div>
+<div id="toast" role="status" hidden><span></span><button id="toastBtn" hidden>Undo</button></div>
 <button id="fab" aria-label="Open keyboard" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <rect x="2" y="5.5" width="20" height="13" rx="2.5"/>
@@ -234,16 +263,24 @@ function render() {
   if (!DATA) return;
   let h = '';
   DATA.sections.forEach((s, si) => {
-    h += '<h2' + (s.label === 'Overdue' ? ' class="late"' : '') + '>' + esc(s.label) + '</h2><div class="card">';
+    h += '<h2' + (s.label === 'Overdue' ? ' class="late"' : '') + '>' + esc(s.label) + '</h2><div class="card list" data-sec="' + esc(s.label) + '">';
     if (!s.items.length) h += '<div class="item empty">Nothing scheduled</div>';
     s.items.forEach((it, ii) => {
-      const mk = it.k === 'event' ? '<div class="mk" style="background:' + esc(it.color || '#a8c7fa') + '"></div>' : '<div class="mk task"></div>';
-      h += '<div class="item" data-s="' + si + '" data-i="' + ii + '"><div class="tm">' + esc(it.t1 || '') + (it.t2 ? '<span>' + esc(it.t2) + '</span>' : '') + '</div>' + mk +
-        '<div class="nm">' + (it.urgent ? '‼️ ' : '') + esc(it.name) + (it.late ? '<span class="sub late">' + esc(it.late) + '</span>' : '') + '</div></div>';
+      const task = it.k === 'task';
+      const mk = task ? '<div class="mk task"></div>' : '<div class="mk" style="background:' + esc(it.color || '#a8c7fa') + '"></div>';
+      const behind = task
+        ? '<div class="done">✓ Done</div><div class="btns"><button data-act="snooze" data-arg="1h">1 hr</button>' +
+          '<button data-act="snooze" data-arg="tonight">Tonight</button><button data-act="snooze" data-arg="tomorrow">Tmrw</button></div>'
+        : '<div class="btns"><button class="del" data-act="delete">Delete</button></div>';
+      h += '<div class="sw" data-k="' + it.k + '" data-s="' + si + '" data-i="' + ii + '">' + behind +
+        '<div class="item"><div class="tm">' + esc(it.t1 || '') + (it.t2 ? '<span>' + esc(it.t2) + '</span>' : '') + '</div>' + mk +
+        '<div class="nm">' + (it.urgent ? '‼️ ' : '') + esc(it.name) + (it.late ? '<span class="sub late">' + esc(it.late) + '</span>' : '') + '</div></div></div>';
     });
     h += '</div>';
   });
+  SW.open = null;
   $('lists').innerHTML = h;
+  placeNow();
   fillMenus();
   if (navigator.setAppBadge) navigator.setAppBadge(DATA.overdue || 0).catch(() => {});
 }
@@ -261,6 +298,119 @@ function fillMenus() {
     ls.innerHTML = (DATA.lists || []).map(l => '<option value="' + esc(l.id) + '">☐ ' + esc(l.name) + '</option>').join('');
     ls.value = store.get('qa-list', '') || d.list || (DATA.lists[0] || {}).id || '';
   }
+}
+
+// ---------- red "now" line, and dimming events that already ended ----------
+function localYmd() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function placeNow() {
+  document.querySelectorAll('.nowline').forEach(n => n.remove());
+  const card = document.querySelector('#lists .card[data-sec="Today"]');
+  if (!DATA || !card || DATA.today !== localYmd()) return;
+  const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+  let before = null, rows = 0;
+  card.querySelectorAll('.sw').forEach(row => {
+    const it = rowItem(row); rows++;
+    row.classList.toggle('past', it.k === 'event' && !it.allDay && it.end <= d.getTime());
+    if (!before && it.sort >= 0 && it.sort > now) before = row;
+  });
+  if (!rows) return;
+  const line = document.createElement('div');
+  line.className = 'nowline';
+  const h = d.getHours();
+  line.innerHTML = '<span>' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? 'am' : 'pm') + '</span><i></i>';
+  card.insertBefore(line, before);
+}
+
+// ---------- swipe a row ----------
+// Tasks: swipe right past the green to finish; swipe left for Snooze buttons. Events: swipe left for Delete.
+const SW = { row: null, open: null, mode: null, x0: 0, y0: 0, base: 0, x: 0, at: 0 };
+function rowItem(row) { return DATA.sections[+row.dataset.s].items[+row.dataset.i]; }
+function slide(row, x) { row.querySelector('.item').style.transform = x ? 'translateX(' + x + 'px)' : ''; }
+function btnsWidth(row) { return row.querySelector('.btns').offsetWidth; }
+function closeOpen() { if (SW.open) { slide(SW.open, 0); SW.open = null; } }
+const DONE_AT = 110;
+
+function swStart(e) {
+  const row = e.target.closest('.sw');
+  if (!row || e.target.closest('.btns')) { SW.row = null; return; }
+  if (SW.open && SW.open !== row) closeOpen();
+  SW.row = row; SW.mode = null; SW.x = 0;
+  SW.x0 = e.touches[0].clientX; SW.y0 = e.touches[0].clientY;
+  SW.base = row === SW.open ? -btnsWidth(row) : 0;
+}
+function swMove(e) {
+  const row = SW.row; if (!row) return;
+  const dx = e.touches[0].clientX - SW.x0, dy = e.touches[0].clientY - SW.y0;
+  if (!SW.mode) {
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { SW.mode = 'x'; row.classList.add('drag'); pullY = null; $('pull').style.height = '0'; }
+    else if (Math.abs(dy) > 8) { SW.row = null; return; }
+    else return;
+  }
+  e.preventDefault();
+  const task = row.dataset.k === 'task', w = btnsWidth(row);
+  let x = SW.base + dx;
+  if (x > 0 && !task) x /= 5;          // events have nothing on the right: just a little give
+  if (x < -w) x = -w + (x + w) / 5;    // past the buttons: stretch, don't follow
+  SW.x = x;
+  row.classList.toggle('r', x > 0);
+  row.classList.toggle('arm', task && x > DONE_AT);
+  slide(row, x);
+}
+function swEnd() {
+  const row = SW.row; SW.row = null;
+  if (!row || SW.mode !== 'x') return;
+  row.classList.remove('drag', 'arm');
+  SW.at = Date.now();
+  const w = btnsWidth(row);
+  if (row.dataset.k === 'task' && SW.x > DONE_AT) {
+    slide(row, row.offsetWidth);
+    quick(rowItem(row), 'done', '', row);
+  } else if (SW.x < -w / 2) {
+    slide(row, -w); SW.open = row;
+  } else {
+    slide(row, 0); if (SW.open === row) SW.open = null;
+  }
+}
+
+// Collapse a row out of the list, then drop it from the data.
+function removeRow(row, it) {
+  row.style.height = row.offsetHeight + 'px';
+  row.offsetHeight; // start the animation from the current height
+  row.classList.add('gone'); row.style.height = '0';
+  setTimeout(() => {
+    DATA.sections.forEach(s => { s.items = s.items.filter(i => !(i.k === it.k && i.id === it.id)); });
+    store.set('qa-data', DATA); render();
+  }, 230);
+}
+
+async function quick(it, action, arg, row) {
+  closeOpen();
+  const gone = action === 'done' || action === 'delete';
+  if (gone) removeRow(row, it);
+  try {
+    const r = await api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action, arg: arg || '' }));
+    if (action === 'done') toast('Done: ' + it.name, async () => {
+      toast('Putting it back…');
+      try { await api('task', Object.assign(itemArgs(it), { action: 'undone' })); toast('Back on your list.'); }
+      catch (e) { toast(e.message, null, true); }
+      load();
+    });
+    else toast(action === 'delete' ? 'Deleted: ' + it.name : r.message);
+  } catch (e) {
+    toast(e.message, null, true);
+    if (gone) load(); // put the list back the way it really is
+  }
+}
+
+let toastTimer = 0;
+function toast(text, onUndo, bad) {
+  const t = $('toast'), b = $('toastBtn');
+  t.querySelector('span').textContent = text;
+  t.className = bad ? 'bad' : '';
+  b.hidden = !onUndo; b.onclick = onUndo ? () => { b.hidden = true; onUndo(); } : null;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, onUndo ? 6000 : 3500);
 }
 
 async function load() {
@@ -452,9 +602,19 @@ $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKe
 $('calSel').onchange = () => store.set('qa-cal', $('calSel').value);
 $('listSel').onchange = () => store.set('qa-list', $('listSel').value);
 $('lists').addEventListener('click', e => {
-  const row = e.target.closest('.item[data-s]'); if (!row) return;
-  openItem(DATA.sections[+row.dataset.s].items[+row.dataset.i], false);
+  const row = e.target.closest('.sw'); if (!row) return;
+  const b = e.target.closest('.btns button');
+  if (b) { quick(rowItem(row), b.dataset.act, b.dataset.arg, row); return; }
+  if (Date.now() - SW.at < 400) return;        // the tap that ended a swipe
+  if (SW.open) { closeOpen(); return; }          // first tap just closes open buttons
+  openItem(rowItem(row), false);
 });
+$('lists').addEventListener('touchstart', swStart, { passive: true });
+$('lists').addEventListener('touchmove', swMove, { passive: false });
+$('lists').addEventListener('touchend', swEnd);
+$('lists').addEventListener('touchcancel', swEnd);
+document.addEventListener('click', e => { if (SW.open && !e.target.closest('#lists')) closeOpen(); });
+setInterval(() => { if (VIEW === 'home' && !SW.row && !SW.open && !document.hidden) placeNow(); }, 30000);
 $('vItem').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (b) act(b.dataset.act, b.dataset.arg, b); });
 $('itemBack').onclick = goHome;
 $('editBack').onclick = () => openItem(CUR, CUR.fromLink);

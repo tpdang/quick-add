@@ -2,7 +2,7 @@
 // The page itself is always checked for a newer version first (GitHub Pages answers in a blink);
 // the saved copy is used only when the network is slow (over 2 seconds) or offline.
 // Data always comes fresh from the Apps Script; only these files are cached.
-const VERSION = 'qa-4';
+const VERSION = 'qa-5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
