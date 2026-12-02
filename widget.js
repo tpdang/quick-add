@@ -14,7 +14,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.0.3'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.0.4'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -130,17 +130,28 @@ function text(stack, s, size, color, weight) {
   t.textColor = color || C.text; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
   return t;
 }
+/** An event's time on this day: [start, end], "…" when it goes on past midnight (as in QuickCal). */
+function span(it, ymd) {
+  const d0 = dateOf(ymd).getTime(), d1 = dateOf(addDays(ymd, 1)).getTime();
+  return [fmtTime(Math.max(it.st, d0)), it.end >= d1 ? '…' : fmtTime(it.end)];
+}
 /**
- * One item. `prog` (an event going on now): a faint red bar under the name shows how far through it you are, and the
- * innermost one (`here`) shows the time now in red under its start time, like the now line in QuickCal.
+ * One item. Events show their start with the end under it, smaller (like QuickCal's time column); tasks, their time.
+ * `prog` (an event going on now): a faint red bar under the name shows how far through it you are; the innermost
+ * one (`here`) starts its bar with the time now in red, like the now line in QuickCal.
+ * `f`: the time column's two font sizes.
  */
-function row(parent, it, ymd, key, size, prog) {
+function row(parent, it, ymd, key, size, prog, f) {
   const r = parent.addStack(); r.centerAlignContent(); r.url = itemUrl(it, key);
-  const s = startOf(it, ymd);
+  const s = startOf(it, ymd), two = it.k === 'event' && !it.allDay;
+  const t1 = f ? f.t1 : size - 2, t2 = f ? f.t2 : size - 4;
   const tm = r.addStack(); tm.size = new Size(size > 13 ? 50 : 44, 0);
-  if (prog && prog.here) tm.layoutVertically();
-  text(tm, s == null ? (it.allDay ? 'All day' : '') : fmtTime(s), size - 2, C.muted);
-  if (prog && prog.here) text(tm, fmtTime(Date.now()), size - 4, C.red, 'bold');
+  if (two) {
+    const [a, b] = span(it, ymd);
+    tm.layoutVertically();
+    text(tm, a, t1, C.muted);
+    text(tm, b, t2, C.muted).textOpacity = 0.7;
+  } else text(tm, s == null ? (it.allDay ? 'All day' : '') : fmtTime(s), t1, C.muted);
   r.addSpacer(6);
   const bar = r.addStack(); bar.size = new Size(it.k === 'task' ? 8 : 4, it.k === 'task' ? 8 : size + 4);
   bar.cornerRadius = it.k === 'task' ? 4 : 2;
@@ -152,8 +163,11 @@ function row(parent, it, ymd, key, size, prog) {
   if (it.k === 'event' && it.end < Date.now()) nm.textOpacity = 0.5;
   if (prog) {
     col.addSpacer(3);
-    const track = col.addStack(); track.size = new Size(prog.W, 3); track.cornerRadius = 1.5; track.backgroundColor = new Color('#ea4335', 0.14);
-    const done = track.addStack(); done.size = new Size(Math.max(3, Math.round(Math.min(1, Math.max(0, prog.p)) * prog.W)), 3); done.cornerRadius = 1.5; done.backgroundColor = new Color('#ea4335', 0.6);
+    const pr = col.addStack(); pr.centerAlignContent();
+    let W = prog.W;
+    if (prog.here) { text(pr, fmtTime(Date.now()), t2, C.red, 'bold'); pr.addSpacer(4); W -= 46; }
+    const track = pr.addStack(); track.size = new Size(W, 3); track.cornerRadius = 1.5; track.backgroundColor = new Color('#ea4335', 0.14);
+    const done = track.addStack(); done.size = new Size(Math.max(3, Math.round(Math.min(1, Math.max(0, prog.p)) * W)), 3); done.cornerRadius = 1.5; done.backgroundColor = new Color('#ea4335', 0.6);
     track.addSpacer();
   }
   r.addSpacer();
@@ -234,6 +248,13 @@ function agenda(w, d, key, o) {
   const now = Date.now(), today = ymdOf(new Date());
   let left = o.budget;
   const fits = cost => left >= cost - 0.01;
+  // what a row takes, in plain one-line rows: an event's two-line time, a progress bar, the red time on it
+  const lh = pt => pt * 1.2, unit = lh(o.size) + o.gap;
+  const costOf = (i, g, here) => {
+    const tH = i.k === 'event' && !i.allDay ? lh(o.t1) + lh(o.t2) : lh(o.t1);
+    const nH = lh(o.size) + (g ? 3 + (here ? lh(o.t2) : 3) : 0);
+    return (Math.max(tH, nH) + o.gap) / unit;
+  };
   const items = ymd => dayItems(d, ymd).filter(i => !i.done && !i.late);
   const timedOf = (list, ymd) => list.filter(i => startOf(i, ymd) != null).sort((a, b) => startOf(a, ymd) - startOf(b, ymd));
   const anyLine = list => { if (!list.length || !fits(0.8)) return; left -= 0.8; text(w, 'Any time: ' + list.map(i => i.name).join(', '), o.size - 2, C.muted); w.addSpacer(o.gap); };
@@ -247,10 +268,10 @@ function agenda(w, d, key, o) {
   // the now line on its own only when nothing is going on; otherwise the bars under what's going on show it
   let lineDue = o.nowLine && !going.length && timed.length > 0, full = false;
   const add = (i, ymd) => {
-    const g = ymd === today && going.includes(i), cost = g ? 1.3 : 1;
+    const g = ymd === today && going.includes(i), cost = costOf(i, g, i === inner);
     if (!fits(cost)) return false;
     left -= cost;
-    row(w, i, ymd, key, o.size, g ? { p: (now - i.st) / (i.end - i.st), here: i === inner, W: o.barW } : null);
+    row(w, i, ymd, key, o.size, g ? { p: (now - i.st) / (i.end - i.st), here: i === inner, W: o.barW } : null, o);
     w.addSpacer(o.gap);
     return true;
   };
@@ -288,7 +309,7 @@ function agenda(w, d, key, o) {
 function medium(w, d, key) {
   header(w, d, 15);
   w.addSpacer(8);
-  agenda(w, d, key, { size: 13, gap: 4, budget: 4, allDayMax: 1, barW: 200, nowLine: false, recent: false });
+  agenda(w, d, key, { size: 13, gap: 3, budget: 4.6, t1: 10.5, t2: 9, allDayMax: 1, barW: 200, nowLine: false, recent: false });
   w.addSpacer();
   overdueLine(w, d);
 }
@@ -298,7 +319,7 @@ function large(w, d, key) {
   w.addSpacer(8);
   strip(w, d, key);
   w.addSpacer(10);
-  agenda(w, d, key, { size: 14, gap: 5, budget: 9.3, allDayMax: 2, barW: 240, nowLine: true, recent: true });
+  agenda(w, d, key, { size: 14, gap: 5, budget: 9.3, t1: 12, t2: 10, allDayMax: 2, barW: 240, nowLine: true, recent: true });
   w.addSpacer();
   overdueLine(w, d);
 }
