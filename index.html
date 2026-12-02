@@ -166,7 +166,10 @@
   .kid .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--card)); }
   .kid .kid .kid:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--bg)); }
   /* an event that runs past the end of the card it's in: its bottom edge is dashed, as if it carries on */
-  .kid.spill { border-bottom: 2px dashed color-mix(in srgb, var(--c, var(--blue)) 75%, transparent); border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+  /* an event that runs past the end of the card it's in sticks out below it, a little (staggered); the cards it
+     sits in let it show, and the next item moves down to make room */
+  .kid.spill { margin-bottom: calc(-1 * (var(--stick, 0px) + 6px)); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .it:has(.spill), .kid:has(.spill) { overflow: visible; }
   .kid .spl { color: var(--text); opacity: .75; } .three .kid .spl { display: none; }
   .kid { display: block; background: var(--bg); border-radius: 8px; padding: 5px 9px; border-left: 3px solid var(--c, var(--blue)); cursor: pointer; min-width: 0; }
   .kid .kid { background: var(--card); } .kid .kid .kid { background: var(--bg); }
@@ -426,7 +429,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.2';
+const APP_VERSION = 'v1.1.3';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -834,7 +837,7 @@ function colHtml(ymd, today) {
     if (en.free) { t += '<div class="ent"><div class="t">' + fmtMin(en.free[0]) + '</div>' + freeBlock(ymd, en.free[0], en.free[1]) + '</div>'; return; }
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
     const tl = it.k === 'task' ? fmtMin(en.s) : fmtMin(en.s) + '<span>' + (en.e >= 1440 ? '…' : fmtMin(en.e)) + '</span>';
-    let kids = '';
+    let kids = '', out = 0; // out: how far an event inside sticks out below this card (it runs past its end)
     const nowBar = (sp, main) => '<i class="nowin' + (main ? ' main' : '') + '" aria-hidden="true" style="width:' + Math.round(Math.min(100, Math.max(3, (nm - sp.s) / (sp.e - sp.s) * 100))) + '%"></i>';
     // A list of nested items. When its card holds "now": the line goes inside the item that's going on now (if one
     // is), or else in this card at its time (placeNow works out where, from the times on the items: data-s/data-e).
@@ -848,30 +851,32 @@ function colHtml(ymd, today) {
       const pxMin = mine ? Math.min(0.5, Math.max(0.2, 110 / dur)) : Math.min(0.2, Math.max(0.08, 45 / dur)), cap = mine ? 90 : 30;
       const gap = min => { const px = Math.round(Math.min(cap, min * pxMin)); return px >= 5 ? '<div class="nowgap" style="height:' + px + 'px"></div>' : ''; };
       let h = '', at = psp.s;
-      nodes.forEach(n => {
+      nodes.forEach((n, i) => {
         h += gap(n.sp.s - at);
-        h += kid(n, n === inner, mine, psp);
+        h += kid(n, n === inner, mine, psp, i === nodes.length - 1);
         at = Math.max(at, n.it.k === 'task' ? n.sp.s : n.sp.e);
       });
       h += gap(psp.e - at);
       return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '">' + h + '</div>';
     };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
-    const kid = (n, here, timed, psp) => {
-      const spill = psp && n.sp.e > psp.e; // runs past the end of the card it's in
+    const kid = (n, here, timed, psp, last) => {
+      // runs past the end of the card it's in: the last one inside sticks out below it, by about 1px for 2 minutes
+      const spill = psp && n.sp.e > psp.e, stick = spill && last ? Math.round(Math.min(44, Math.max(12, (n.sp.e - psp.e) / 2))) : 0;
+      if (stick) out = Math.max(out, stick);
       const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"' + at + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
         '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
-      return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
+      return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + (stick ? ';--stick:' + stick + 'px' : '') + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
         '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
         esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
     };
     const here = en === holder;
     if (en.kids.length) kids = list(en.kids, here, en);
-    t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '') + '</div>';
+    t += '<div class="ent"' + (out ? ' style="margin-bottom:' + (out + 8) + 'px"' : '') + '><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '') + '</div>';
   });
   if (anyTime.length) {
     t += '<div class="anyh">Any time</div>';
