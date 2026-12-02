@@ -417,8 +417,10 @@
   ::view-transition-group(*) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
   ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .26s; }
   /* a row that goes fades out quickly, before others slide over it; one that comes waits until there's room */
-  ::view-transition-old(*):only-child { animation-duration: .14s; }
-  ::view-transition-new(*):only-child { animation-duration: .2s; animation-delay: .17s; animation-fill-mode: both; }
+  ::view-transition-old(*):only-child { animation: vtOut .3s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 0; }
+  ::view-transition-new(*):only-child { animation: vtIn .3s cubic-bezier(.2, .8, .2, 1) .08s both; transform-origin: 50% 0; }
+  @keyframes vtOut { to { opacity: 0; transform: scale(.96, .6); } }
+  @keyframes vtIn { from { opacity: 0; transform: scale(.96, .6); } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
   /* item page (from notification links) */
@@ -588,7 +590,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.19';
+const APP_VERSION = 'v1.1.20';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -877,23 +879,50 @@ function flipKey(el) {
 let IN_MORPH = false;
 const VTN = new Map();
 function canMorph() { return !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+let VT_STYLE = null;
 function morph(fn) {
   if (!canMorph()) { fn(); return; }
-  nameRows();
-  const t = document.startViewTransition(() => { IN_MORPH = true; try { fn(); } finally { IN_MORPH = false; } nameRows(); });
-  t.finished.finally(() => document.querySelectorAll('#days [style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; }));
+  const old = nameRows(), y0 = scrollY, list = [...old];
+  // what each row moves with if it goes: the card it's in, else the row above it
+  const anchors = new Map(list.map(([n, o], i) => {
+    const a = [];
+    for (let p = o.el.parentElement; p && p.id !== 'days'; p = p.parentElement) if (p.style.viewTransitionName) a.push(p.style.viewTransitionName);
+    for (let j = i - 1; j >= 0; j--) a.push(list[j][0]);
+    return [n, a];
+  }));
+  const t = document.startViewTransition(() => {
+    IN_MORPH = true; try { fn(); } finally { IN_MORPH = false; }
+    const now = nameRows(), dy = y0 - scrollY;
+    // A row that goes moves with the card it was in (or the row above it) as everything slides, shrinking and
+    // fading as it goes, so nothing slides over it where it was.
+    let css = '';
+    list.filter(([n]) => !now.has(n)).forEach(([n, o]) => {
+      const a = anchors.get(n).find(x => now.has(x) && old.has(x));
+      const mx = a ? now.get(a).r.left - old.get(a).r.left : 0, my = a ? now.get(a).r.top - old.get(a).r.top : dy;
+      if (!mx && !my) return;
+      const from = 'translate(' + o.r.left + 'px,' + o.r.top + 'px)', to = 'translate(' + (o.r.left + mx) + 'px,' + (o.r.top + my) + 'px)';
+      css += '::view-transition-group(' + n + '){animation-name:m' + n + '}@keyframes m' + n + '{from{transform:' + from + '}to{transform:' + to + '}}';
+    });
+    VT_STYLE = VT_STYLE || document.head.appendChild(document.createElement('style'));
+    VT_STYLE.textContent = css;
+  });
+  t.finished.finally(() => {
+    document.querySelectorAll('#days [style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
+    if (VT_STYLE) VT_STYLE.textContent = '';
+  });
 }
 /** A name per row on screen (the same row keeps its name), so the browser can match each one before and after. */
 function nameRows() {
-  const used = new Set(), W = innerWidth, H = innerHeight;
+  const used = new Set(), W = innerWidth, H = innerHeight, named = new Map();
   flipEls().forEach(([k, el]) => {
     el.style.viewTransitionName = '';
     const r = el.getBoundingClientRect();
     if (!r.width || r.bottom < -80 || r.top > H + 80 || r.right < 0 || r.left > W || used.has(k)) return;
     used.add(k);
     if (!VTN.has(k)) VTN.set(k, 'qv' + VTN.size);
-    el.style.viewTransitionName = VTN.get(k);
+    el.style.viewTransitionName = VTN.get(k); named.set(VTN.get(k), { r, el });
   });
+  return named; // name -> where it is on the screen
 }
 function itKey(it) { return it.k + ':' + (it.id || it.name) + ':' + (it.k === 'event' ? it.st : ''); }
 function flipEls() {
