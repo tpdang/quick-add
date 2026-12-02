@@ -268,6 +268,17 @@
   </div>
   <button class="btn" id="setSave">Save</button>
   <div class="msg" id="setMsg"></div>
+  <h2>Home screen widget</h2>
+  <div class="card pad">
+    <ol style="margin:0;padding-left:20px;line-height:1.5">
+      <li>Install <b>Scriptable</b> (free) from the App Store.</li>
+      <li>Tap <b>Copy widget code</b>. In Scriptable tap <b>+</b>, paste, and name it QuickCal.</li>
+      <li>Run it once: tap <b>Copy key</b> here and paste it when asked.</li>
+      <li>Long-press the home screen → <b>+</b> → Scriptable, pick a size, then tap the widget and choose QuickCal. Lock screen widgets work too.</li>
+    </ol>
+    <div class="row"><button class="btn alt" id="copyWidget">Copy widget code</button><button class="btn alt" id="copyKey">Copy key</button></div>
+    <div class="msg" id="wMsg"></div>
+  </div>
   <h2>This device</h2>
   <div class="card pad"><button class="btn alt" id="forget" style="margin-top:0">Disconnect this device</button></div>
 </section>
@@ -1009,8 +1020,14 @@ async function act(action, arg, btn) {
 }
 
 // ---------- settings ----------
+let WIDGET_CODE = '';
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); say('wMsg', what + ' copied.'); }
+  catch (e) { say('wMsg', 'Couldn’t copy. Try again.', true); }
+}
 async function openSettings() {
-  show('set'); say('setMsg', '');
+  show('set'); say('setMsg', ''); say('wMsg', '');
+  fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { WIDGET_CODE = t; }).catch(() => {});
   $('sCals').innerHTML = '<div class="empty">Loading…</div>';
   try {
     const s = await api('settings');
@@ -1160,6 +1177,8 @@ $('vItem').addEventListener('click', e => { const b = e.target.closest('button[d
 $('itemBack').onclick = goHome;
 $('setBack').onclick = goHome;
 $('setSave').onclick = saveSettings;
+$('copyWidget').onclick = () => { if (WIDGET_CODE) copyText(WIDGET_CODE, 'Widget code'); else say('wMsg', 'Still loading, tap again in a second.', true); };
+$('copyKey').onclick = () => copyText(KEY, 'Key');
 $('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; goHome(); });
 $('keyBtn').onclick = () => { const k = $('keyIn').value.trim(); if (!k) return; KEY = k; store.set('qa-key', k); goHome(); load(); };
 window.addEventListener('hashchange', route);

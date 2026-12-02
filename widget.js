@@ -1,0 +1,266 @@
+// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: blue; icon-glyph: calendar-alt;
+
+// QuickCal widget for Scriptable (iPhone home screen and lock screen).
+//   Small: what's next.  Medium: today at a glance.  Large: the week strip and today's timeline.
+//   Lock screen (rectangular / inline): what's next.
+// Widgets can only show things; a tap opens QuickCal (a row opens that item).
+// Run it once in the Scriptable app: it asks for your QuickCal key (QuickCal → Settings → Copy key) and keeps it in the Keychain.
+
+const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
+const APP = 'https://tpdang.github.io/quick-add/';
+const KC = 'quickcal-key';
+const C = { bg: new Color('#1f1f1f'), card: new Color('#2b2b2b'), text: new Color('#e3e3e3'), muted: new Color('#9aa0a6'),
+  blue: new Color('#a8c7fa'), red: new Color('#f28b82'), green: new Color('#81c995'), track: new Color('#3a3a3a'), now: new Color('#ea4335') };
+
+// ---------- data ----------
+async function getKey() {
+  if (Keychain.contains(KC)) return Keychain.get(KC);
+  if (config.runsInWidget) return null;
+  const a = new Alert();
+  a.title = 'QuickCal key';
+  a.message = 'Paste your key: in QuickCal open Settings → Copy key. (A whole “Open QuickCal” link works too.)';
+  a.addTextField('Key');
+  a.addAction('Save'); a.addCancelAction('Cancel');
+  if (await a.presentAlert() === -1) return null;
+  let k = a.textFieldValue(0).trim();
+  const m = k.match(/#k=([\w-]+)/); if (m) k = m[1];
+  if (!k) return null;
+  Keychain.set(KC, k);
+  return k;
+}
+
+async function getData(key) {
+  const fm = FileManager.local(), file = fm.joinPath(fm.cacheDirectory(), 'quickcal-widget.json');
+  try {
+    const r = new Request(API);
+    r.method = 'POST'; r.timeoutInterval = 25;
+    r.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+    r.body = JSON.stringify({ fn: 'data', k: key, args: {} });
+    const d = await r.loadJSON();
+    if (d.error) throw new Error(d.error);
+    fm.writeString(file, JSON.stringify(d));
+    return d;
+  } catch (e) {
+    if (fm.fileExists(file)) { const d = JSON.parse(fm.readString(file)); d.stale = true; return d; }
+    throw e;
+  }
+}
+
+// ---------- dates ----------
+const pad2 = n => String(n).padStart(2, '0');
+const ymdOf = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const dateOf = (ymd, min) => { const p = ymd.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 0, min || 0); };
+const addDays = (ymd, n) => { const d = dateOf(ymd); d.setDate(d.getDate() + n); return ymdOf(d); };
+function fmtMin(m) { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + (mm ? ':' + pad2(mm) : '') + (h < 12 ? 'am' : 'pm'); }
+const fmtTime = ms => { const d = new Date(ms); return fmtMin(d.getHours() * 60 + d.getMinutes()); };
+function fmtIn(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : ''); }
+function hrs(min) { if (!min) return '–'; const h = Math.round(min / 30) / 2; return (h % 1 ? Math.floor(h) + '½' : h) + 'h'; }
+
+function dayItems(d, ymd) { const x = (d.days || []).find(y => y.ymd === ymd); return x ? x.items : []; }
+/** When an item starts (ms), or null for all-day and untimed. */
+function startOf(it, ymd) { return it.k === 'task' ? (it.minutes == null ? null : dateOf(ymd, it.minutes).getTime()) : (it.allDay ? null : it.st); }
+function itemUrl(it, key) {
+  if (!it.s) return APP + '#k=' + key;
+  return it.k === 'task' ? APP + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s
+    : APP + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s;
+}
+function stats(d, ymd) { // busy minutes by color, total, Work
+  const by = {}; let total = 0, work = 0;
+  const d0 = dateOf(ymd).getTime(), d1 = dateOf(addDays(ymd, 1)).getTime();
+  dayItems(d, ymd).forEach(it => {
+    if (it.k !== 'event' || it.allDay) return;
+    const m = Math.max(0, (Math.min(it.end, d1) - Math.max(it.st, d0)) / 60000);
+    by[it.color || '#a8c7fa'] = (by[it.color || '#a8c7fa'] || 0) + m; total += m;
+    if (it.c === d.work) work += m;
+  });
+  return { segs: Object.keys(by).map(c => ({ c, m: by[c] })).sort((a, b) => b.m - a.m), total, work };
+}
+/** What's on now and what's next today; if nothing is left, tomorrow's first. */
+function nowNext(d) {
+  const now = Date.now(), today = ymdOf(new Date());
+  const timed = dayItems(d, today).filter(i => !i.done && startOf(i, today) != null);
+  const under = timed.filter(i => i.k === 'event' && i.st <= now && i.end > now).sort((a, b) => a.end - b.end)[0];
+  const coming = timed.filter(i => startOf(i, today) > now).sort((a, b) => startOf(a, today) - startOf(b, today));
+  const tm = addDays(today, 1);
+  const tomorrow = dayItems(d, tm).filter(i => !i.done && startOf(i, tm) != null).sort((a, b) => startOf(a, tm) - startOf(b, tm));
+  return { under, coming, tomorrow, today, tm };
+}
+
+// ---------- drawing ----------
+function text(stack, s, size, color, weight) {
+  const t = stack.addText(String(s));
+  t.font = weight === 'bold' ? Font.boldSystemFont(size) : weight === 'semi' ? Font.semiboldSystemFont(size) : Font.systemFont(size);
+  t.textColor = color || C.text; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
+  return t;
+}
+function row(parent, it, ymd, key, size) {
+  const r = parent.addStack(); r.centerAlignContent(); r.url = itemUrl(it, key);
+  const s = startOf(it, ymd);
+  const tm = r.addStack(); tm.size = new Size(size > 13 ? 50 : 44, 0);
+  text(tm, s == null ? (it.allDay ? 'All day' : '') : fmtTime(s), size - 2, C.muted);
+  r.addSpacer(6);
+  const bar = r.addStack(); bar.size = new Size(it.k === 'task' ? 8 : 4, it.k === 'task' ? 8 : size + 4);
+  bar.cornerRadius = it.k === 'task' ? 4 : 2;
+  if (it.k === 'task') { bar.borderWidth = 1.5; bar.borderColor = it.urgent ? C.red : C.muted; } else bar.backgroundColor = new Color(it.color || '#a8c7fa');
+  r.addSpacer(7);
+  const nm = text(r, (it.urgent ? '‼️ ' : '') + it.name, size, it.done ? C.muted : C.text, 'semi');
+  if (it.k === 'event' && it.end < Date.now()) nm.textOpacity = 0.5;
+  r.addSpacer();
+  return r;
+}
+function header(w, d, sizeBig) {
+  const h = w.addStack(); h.centerAlignContent();
+  const now = new Date();
+  text(h, now.toLocaleDateString('en-US', { weekday: 'long' }), sizeBig, C.blue, 'bold');
+  h.addSpacer(6);
+  text(h, now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), sizeBig, C.text, 'bold');
+  h.addSpacer();
+  const st = stats(d, ymdOf(now));
+  if (st.work) { const c = h.addStack(); c.backgroundColor = new Color('#1e3a28'); c.cornerRadius = 8; c.setPadding(2, 7, 2, 7); text(c, 'Work ' + hrs(st.work), 11, new Color('#b7f0c6'), 'semi'); }
+}
+function strip(w, d, key) {
+  const s = w.addStack(), today = ymdOf(new Date()), mon = d.from && d.from <= today && today <= addDays(d.from, 6) ? d.from : addDays(today, 1 - ((new Date().getDay()) || 7));
+  for (let i = 0; i < 7; i++) {
+    const y = addDays(mon, i), st = stats(d, y), col = s.addStack();
+    col.layoutVertically(); col.centerAlignContent(); col.size = new Size(40, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
+    col.url = APP + '#k=' + key;
+    if (y === today) col.backgroundColor = C.card;
+    const top = col.addStack(); top.addSpacer(); text(top, 'MTWTFSS'[i] + ' ' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); top.addSpacer();
+    col.addSpacer(3);
+    const barRow = col.addStack(); barRow.addSpacer();
+    const bar = barRow.addStack(); bar.layoutVertically(); bar.size = new Size(16, 28); bar.cornerRadius = 3; bar.backgroundColor = C.track;
+    bar.addSpacer();
+    st.segs.slice().reverse().forEach(g => { const seg = bar.addStack(); seg.size = new Size(16, Math.max(2, Math.min(28, g.m / 720 * 28))); seg.backgroundColor = new Color(g.c); });
+    barRow.addSpacer();
+    col.addSpacer(2);
+    const lab = col.addStack(); lab.addSpacer(); text(lab, hrs(st.total), 10, C.muted); lab.addSpacer();
+    if (i < 6) s.addSpacer();
+  }
+}
+function overdueLine(parent, d) {
+  const n = (d.overdueItems || []).length;
+  const f = parent.addStack(); f.centerAlignContent();
+  if (n) text(f, n + ' overdue', 11, new Color('#fdd663'), 'semi');
+  f.addSpacer();
+  text(f, d.stale ? 'offline · ' + (d.at || '') : 'updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase(), 10, C.muted);
+}
+
+function small(w, d, key) {
+  const nn = nowNext(d);
+  header(w, d, 13);
+  w.addSpacer(8);
+  if (nn.under) { text(w, 'Now · ends ' + fmtTime(nn.under.end), 11, C.muted); text(w, nn.under.name, 15, C.text, 'bold').lineLimit = 2; w.addSpacer(6); }
+  const next = nn.coming[0];
+  if (next) { text(w, 'Next · ' + fmtTime(startOf(next, nn.today)) + ' · in ' + fmtIn(startOf(next, nn.today) - Date.now()), 11, C.blue, 'semi'); text(w, next.name, 15, C.text, 'bold').lineLimit = 2; w.url = itemUrl(next, key); }
+  else if (!nn.under) { text(w, 'Done for today', 14, C.text, 'bold'); const t = nn.tomorrow[0]; if (t) text(w, 'Tomorrow ' + fmtTime(startOf(t, nn.tm)) + ' ' + t.name, 12, C.muted).lineLimit = 2; }
+  w.addSpacer();
+  overdueLine(w, d);
+}
+
+function medium(w, d, key) {
+  header(w, d, 15);
+  w.addSpacer(8);
+  const nn = nowNext(d), list = [];
+  if (nn.under) list.push([nn.under, nn.today]);
+  nn.coming.forEach(i => list.push([i, nn.today]));
+  const any = dayItems(d, nn.today).filter(i => i.k === 'task' && i.minutes == null && !i.done);
+  if (!list.length) {
+    text(w, nn.tomorrow.length ? 'Done for today. Tomorrow:' : 'Nothing else today', 12, C.muted, 'semi'); w.addSpacer(4);
+    nn.tomorrow.slice(0, 3).forEach(i => { row(w, i, nn.tm, key, 13); w.addSpacer(4); });
+  } else {
+    list.slice(0, any.length && list.length < 4 ? 3 : 4).forEach(([i, y]) => { row(w, i, y, key, 13); w.addSpacer(4); });
+    if (any.length && list.length < 4) text(w, any.length + ' to do any time: ' + any.map(i => i.name).join(', '), 11, C.muted);
+  }
+  w.addSpacer();
+  overdueLine(w, d);
+}
+
+function large(w, d, key) {
+  header(w, d, 16);
+  w.addSpacer(8);
+  strip(w, d, key);
+  w.addSpacer(10);
+  const nn = nowNext(d), today = nn.today, now = Date.now();
+  const items = dayItems(d, today).filter(i => !i.done && !i.late);
+  const allDay = items.filter(i => i.k === 'event' && i.allDay);
+  const timed = items.filter(i => startOf(i, today) != null && !(i.k === 'event' && i.end < now - 30 * 60000)).sort((a, b) => startOf(a, today) - startOf(b, today));
+  const any = items.filter(i => i.k === 'task' && i.minutes == null);
+  let n = 0, nowDrawn = false;
+  allDay.slice(0, 2).forEach(i => { row(w, i, today, key, 14); w.addSpacer(5); n++; });
+  timed.forEach(i => {
+    if (n >= 8) return;
+    if (!nowDrawn && startOf(i, today) > now) { nowLine(w); nowDrawn = true; }
+    row(w, i, today, key, 14); w.addSpacer(5); n++;
+  });
+  if (!nowDrawn && n < 8) nowLine(w);
+  if (n < 8 && any.length) { text(w, 'Any time: ' + any.map(i => i.name).join(', '), 12, C.muted).lineLimit = 2; n++; }
+  if (n < 7 && nn.tomorrow.length) { w.addSpacer(4); text(w, 'Tomorrow · ' + nn.tomorrow.slice(0, 3).map(i => fmtTime(startOf(i, nn.tm)) + ' ' + i.name).join(' · '), 12, C.muted).lineLimit = 2; }
+  w.addSpacer();
+  overdueLine(w, d);
+}
+function nowLine(w) {
+  const r = w.addStack(); r.centerAlignContent();
+  const t = r.addStack(); t.size = new Size(50, 0); text(t, fmtTime(Date.now()), 11, C.red, 'bold');
+  r.addSpacer(4);
+  const dot = r.addStack(); dot.size = new Size(8, 8); dot.cornerRadius = 4; dot.backgroundColor = C.now;
+  const line = r.addStack(); line.size = new Size(230, 2); line.backgroundColor = C.now;
+  r.addSpacer();
+  w.addSpacer(5);
+}
+
+function lockRect(w, d) {
+  const nn = nowNext(d), next = nn.coming[0];
+  if (nn.under) text(w, nn.under.name + ' · until ' + fmtTime(nn.under.end), 13, null, 'semi');
+  if (next) text(w, fmtTime(startOf(next, nn.today)) + ' ' + next.name, 13, null, nn.under ? null : 'semi');
+  if (!nn.under && !next) { text(w, 'Done for today', 13, null, 'semi'); const t = nn.tomorrow[0]; if (t) text(w, 'Tmrw ' + fmtTime(startOf(t, nn.tm)) + ' ' + t.name, 12); }
+  const od = (d.overdueItems || []).length;
+  if (od) text(w, od + ' overdue', 11);
+}
+function lockInline(w, d) {
+  const nn = nowNext(d), next = nn.coming[0];
+  text(w, next ? fmtTime(startOf(next, nn.today)) + ' ' + next.name : nn.under ? nn.under.name + ' until ' + fmtTime(nn.under.end) : 'Done for today', 12);
+}
+
+// ---------- run ----------
+async function build(family) {
+  const w = new ListWidget();
+  const key = await getKey();
+  if (!key) { text(w, 'Open this script in Scriptable once to add your QuickCal key.', 12, C.text); w.backgroundColor = C.bg; return w; }
+  w.url = APP + '#k=' + key;
+  let d;
+  try { d = await getData(key); }
+  catch (e) { w.backgroundColor = C.bg; text(w, 'QuickCal', 14, C.blue, 'bold'); text(w, 'Couldn\'t load: ' + (e.message || e), 11, C.muted).lineLimit = 3; return w; }
+  if (!family.startsWith('accessory')) { w.backgroundColor = C.bg; w.setPadding(12, 14, 10, 14); }
+  if (family === 'small') small(w, d, key);
+  else if (family === 'medium') medium(w, d, key);
+  else if (family === 'accessoryRectangular') lockRect(w, d);
+  else if (family === 'accessoryInline' || family === 'accessoryCircular') lockInline(w, d);
+  else large(w, d, key);
+  // refresh by the next start (or in 15 minutes); iOS decides the exact time
+  const nn = nowNext(d), next = nn.coming[0];
+  let at = Date.now() + 15 * 60000;
+  if (next && startOf(next, nn.today) + 60000 < at) at = startOf(next, nn.today) + 60000;
+  if (nn.under && nn.under.end + 60000 < at) at = nn.under.end + 60000;
+  w.refreshAfterDate = new Date(at);
+  return w;
+}
+
+if (config.runsInWidget) {
+  Script.setWidget(await build(config.widgetFamily || 'large'));
+} else {
+  const a = new Alert();
+  a.title = 'QuickCal widget';
+  a.message = 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings.';
+  ['Small', 'Medium', 'Large'].forEach(s => a.addAction(s));
+  a.addDestructiveAction('Change key');
+  a.addCancelAction('Close');
+  const pick = await a.presentSheet();
+  if (pick === 3) { Keychain.remove(KC); await getKey(); }
+  else if (pick >= 0 && pick <= 2) {
+    const fam = ['small', 'medium', 'large'][pick], w = await build(fam);
+    if (fam === 'small') await w.presentSmall(); else if (fam === 'medium') await w.presentMedium(); else await w.presentLarge();
+  }
+}
+Script.complete();
