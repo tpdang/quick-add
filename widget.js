@@ -5,7 +5,9 @@
 // QuickCal widget for Scriptable (iPhone home screen and lock screen).
 //   Small: what's next.  Medium: today at a glance.  Large: the week strip and today's timeline.
 //   Lock screen (rectangular / inline): what's next.
-// Widgets can only show things; a tap opens QuickCal (a row opens that item).
+// Widgets can only show things; a tap opens QuickCal (a row opens that item). The ↻ in the corner reloads it:
+// it opens Scriptable for a second, gets fresh data, and the widget redraws from it.
+// Widget Parameter "refresh": tapping anywhere on the widget reloads it instead of opening QuickCal (handy for Small).
 // Run it once in the Scriptable app: it asks for your QuickCal key (QuickCal → Settings → Copy key) and keeps it in the Keychain.
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
@@ -31,8 +33,15 @@ async function getKey() {
   return k;
 }
 
-async function getData(key) {
+/**
+ * Fresh data from QuickCal. The widget reuses a copy saved in the last 2 minutes (a ↻ reload just made one), so it
+ * redraws at once with what you just added; `fresh` always asks the server.
+ */
+async function getData(key, fresh) {
   const fm = FileManager.local(), file = fm.joinPath(fm.cacheDirectory(), 'quickcal-widget.json');
+  if (!fresh && fm.fileExists(file) && Date.now() - fm.modificationDate(file).getTime() < 2 * 60000) {
+    try { return JSON.parse(fm.readString(file)); } catch (e) { /* ask the server */ }
+  }
   try {
     const r = new Request(API);
     r.method = 'POST'; r.timeoutInterval = 25;
@@ -61,11 +70,15 @@ function hrs(min) { if (!min) return '–'; const h = Math.round(min / 30) / 2; 
 function dayItems(d, ymd) { const x = (d.days || []).find(y => y.ymd === ymd); return x ? x.items : []; }
 /** When an item starts (ms), or null for all-day and untimed. */
 function startOf(it, ymd) { return it.k === 'task' ? (it.minutes == null ? null : dateOf(ymd, it.minutes).getTime()) : (it.allDay ? null : it.st); }
+/** A row's link. It carries the item's name, time and place too, so QuickCal shows it the moment it opens. */
 function itemUrl(it, key) {
   if (!it.s) return APP + '#k=' + key;
-  return it.k === 'task' ? APP + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s
-    : APP + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s;
+  const p = '/' + encodeURIComponent(JSON.stringify({ n: it.name, w: it.when || '', c: String(it.cal || '').replace(/@.*$/, ''), loc: it.location || '', u: it.urgent ? 1 : 0 }));
+  return it.k === 'task' ? APP + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s + p
+    : APP + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s + p;
 }
+/** Opens Scriptable to reload this script's data (a widget can't refresh itself on a tap). */
+function refreshUrl() { return 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?refresh=1'; }
 function stats(d, ymd) { // busy minutes by color, total, Work
   const by = {}; let total = 0, work = 0;
   const d0 = dateOf(ymd).getTime(), d1 = dateOf(addDays(ymd, 1)).getTime();
@@ -144,7 +157,10 @@ function overdueLine(parent, d) {
   const f = parent.addStack(); f.centerAlignContent();
   if (n) text(f, n + ' overdue', 11, new Color('#fdd663'), 'semi');
   f.addSpacer();
-  text(f, d.stale ? 'offline · ' + (d.at || '') : 'updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase(), 10, C.muted);
+  // tap the time (or the ↻) to reload
+  const r = f.addStack(); r.centerAlignContent(); r.url = refreshUrl();
+  text(r, (d.stale ? 'offline · ' + (d.at || '') : 'updated ' + String(d.at || '').toLowerCase().replace(/\s+/g, '')) + '  ', 10, C.muted);
+  text(r, '↻', 12, C.blue, 'bold');
 }
 
 function small(w, d, key) {
@@ -238,6 +254,7 @@ async function build(family) {
   else if (family === 'accessoryRectangular') lockRect(w, d);
   else if (family === 'accessoryInline' || family === 'accessoryCircular') lockInline(w, d);
   else large(w, d, key);
+  if (String(args.widgetParameter || '').trim().toLowerCase() === 'refresh') w.url = refreshUrl();
   // refresh by the next start (or in 15 minutes); iOS decides the exact time
   const nn = nowNext(d), next = nn.coming[0];
   let at = Date.now() + 15 * 60000;
@@ -247,12 +264,27 @@ async function build(family) {
   return w;
 }
 
+/** Gets fresh data and saves it for the widget; true when it worked. */
+async function reload() {
+  const key = await getKey(); if (!key) return false;
+  try { const d = await getData(key, true); return !d.stale; } catch (e) { return false; }
+}
+
 if (config.runsInWidget) {
   Script.setWidget(await build(config.widgetFamily || 'large'));
-} else {
+} else if (args.queryParameters && args.queryParameters.refresh) {
+  // from the widget's ↻: fresh data now; the widget redraws from it when you go back to the home screen
+  const ok = await reload();
   const a = new Alert();
-  a.title = 'QuickCal widget';
-  a.message = 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings.';
+  a.title = ok ? 'Widget updated' : 'Couldn\'t reach QuickCal';
+  a.message = ok ? 'Swipe home: the widget shows it now.' : 'Check your connection and tap ↻ again.';
+  a.addAction('Done'); a.addAction('Open QuickCal');
+  if (await a.presentAlert() === 1) Safari.open(APP);
+} else {
+  const ok = await reload(); // running it in the app reloads the widget too
+  const a = new Alert();
+  a.title = 'QuickCal widget' + (ok ? ' · updated' : '');
+  a.message = 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings. Tap ↻ on the widget to reload it.';
   ['Small', 'Medium', 'Large'].forEach(s => a.addAction(s));
   a.addDestructiveAction('Change key');
   a.addCancelAction('Close');

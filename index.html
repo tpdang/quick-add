@@ -41,6 +41,8 @@
   .row { display: flex; gap: 8px; align-items: center; }
   .row > * { flex: 1; min-width: 0; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .top .row > * { flex: 0 0 auto; }
+  .top .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 14px; white-space: nowrap; line-height: 1; }
   .muted { color: var(--muted); font-size: 14px; }
   a { color: var(--blue); }
   .msg { margin-top: 12px; font-weight: 600; min-height: 1px; }
@@ -321,11 +323,6 @@
   </div>
 </section>
 
-<div id="installTip" class="card pad" hidden>
-  <b>Add QuickCal to your home screen</b>
-  <p class="muted" style="margin:6px 0 0">Tap Share <span aria-hidden="true">(□↑)</span> → <b>Add to Home Screen</b> → Add. Then open it from your home screen.</p>
-</div>
-
 <!-- Home: week strip + day timeline, or the week as a list -->
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal</h1>
@@ -407,7 +404,6 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let KEY = store.get('qa-key', '');
 const saved = store.get('qa-data2', null);
 let META = saved ? saved.meta : null;   // overdue, calendars, lists, defaults, work calendar
@@ -473,6 +469,7 @@ function show(view) {
   for (const [v, id] of [['key', 'vKey'], ['home', 'vHome'], ['item', 'vItem'], ['set', 'vSet']]) {
     const el = $(id); el.hidden = v !== view;
     if (v === view && was !== view) slideIn(el, view === 'home' ? 'vback' : 'vin');
+    if (v === 'home' && view === 'home' && was !== view) NEEDJUMP = true; // the strip and days were hidden: line them up again
   }
   $('bar').hidden = !KEY || view !== 'home';
   if (view !== 'home') $('answer').hidden = true;
@@ -520,7 +517,8 @@ async function load(from, wipe) {
     // added items: the real ones are in now
     PENDING = PENDING.filter(p => !(p.confirmed && p.confirmed < started));
     // keep about six weeks around this one
-    Object.keys(DAYS).forEach(y => { if (Math.abs(dateOf(y) - dateOf(want)) > 42 * 864e5) delete DAYS[y]; });
+    const t0 = localYmd(), t1 = addDays(t0, 1);
+    Object.keys(DAYS).forEach(y => { if (y !== t0 && y !== t1 && Math.abs(dateOf(y) - dateOf(want)) > 42 * 864e5) delete DAYS[y]; });
     saveLocal(); render();
     $('status').textContent = 'Updated ' + d.at;
     if (navigator.setAppBadge) navigator.setAppBadge((META.overdueItems || []).length).catch(() => {});
@@ -613,7 +611,7 @@ function hourChips(list) { return list.map(c => '<span class="hc"><i style="back
 // strip above is a row of the same days. The selected day is the leftmost column that's mostly on screen;
 // what you type with no day goes there.
 const RANGE = { start: null, n: 70 };
-let ROWMAP = {}, LASTMODE = null;
+let ROWMAP = {}, LASTMODE = null, NEEDJUMP = false;
 function idxOf(y) { return Math.round((dateOf(y) - dateOf(RANGE.start)) / 864e5); }
 /** Keeps about ten weeks of columns around the selected day; true when it had to move them. */
 function ensureRange() {
@@ -646,7 +644,7 @@ function render() {
     if (cols[i]._h !== h) { cols[i].innerHTML = h; cols[i]._h = h; }
   }
   markSel();
-  if (moved || LASTMODE !== MODE) { jumpTo(SEL); }
+  if (moved || LASTMODE !== MODE || NEEDJUMP) { jumpTo(SEL); NEEDJUMP = false; }
   LASTMODE = MODE;
   if (MODE === 'week') renderWeek(); else fitHeight();
   weekHead();
@@ -708,10 +706,14 @@ function setSel(y) {
   if (CTX && CTX.ymd !== y) CTX = null;
   markSel(); renderPreview(); stripTo(y, true); needData();
 }
+/** Hiding the days (Settings, Week, an item page) resets their scroll to the start: that isn't you swiping. */
+function daysShown() { return VIEW === 'home' && MODE !== 'week' && $('days').clientWidth > 0; }
 $('days').addEventListener('scroll', () => {
+  if (!daysShown()) return;
   clearTimeout(SC.t);
   SC.t = setTimeout(() => {
     SC.prog = false;
+    if (!daysShown()) return;
     const y = dayAtScroll(); if (y !== SEL) setSel(y);
     fitHeight();
     if (ensureRange()) render();
@@ -719,7 +721,7 @@ $('days').addEventListener('scroll', () => {
   if (SC.prog) return;
   const y = dayAtScroll(); if (y !== SEL) setSel(y);
 }, { passive: true });
-$('strip').addEventListener('scroll', () => { cancelAnimationFrame(SC.st); SC.st = requestAnimationFrame(() => { weekHead(); needData(); }); }, { passive: true });
+$('strip').addEventListener('scroll', () => { if (VIEW !== 'home' || !$('strip').clientWidth) return; cancelAnimationFrame(SC.st); SC.st = requestAnimationFrame(() => { weekHead(); needData(); }); }, { passive: true });
 /** The row of columns is as tall as the tallest one near the selected day (not the tallest of all ten weeks). */
 function fitHeight() {
   if (MODE === 'week') return;
@@ -1410,7 +1412,7 @@ function sortClick(e) {
 function openItem(it, fromLink) {
   CUR = it; CUR.fromLink = !!fromLink;
   $('iName').textContent = (it.urgent ? '‼️ ' : '') + it.name;
-  $('iWhen').textContent = it.when + (it.late ? '  (overdue)' : '') + (it.done ? '  ✓ done' : '');
+  $('iWhen').textContent = (it.when || '') + (it.late ? '  (overdue)' : '') + (it.done ? '  ✓ done' : '');
   $('iWhere').textContent = [shortCal(it.cal), it.location ? '📍 ' + it.location : ''].filter(Boolean).join(' · ');
   $('iNotes').textContent = it.notes || '';
   say('iMsg', '');
@@ -1420,7 +1422,7 @@ function openItem(it, fromLink) {
       '<div class="row"><button class="btn alt" data-act="snooze" data-arg="1h">1 hour</button><button class="btn alt" data-act="snooze" data-arg="3h">3 hours</button></div>' +
       '<div class="row"><button class="btn alt" data-act="snooze" data-arg="tonight">Tonight 7pm</button><button class="btn alt" data-act="snooze" data-arg="tomorrow">Tomorrow</button></div>';
   }
-  a += '<button class="btn alt" data-act="edit">✎ Edit</button>';
+  a += '<button class="btn alt" data-act="edit"' + (it.stub ? ' disabled' : '') + '>✎ Edit</button>';
   $('iActions').innerHTML = a;
   $('iMore').innerHTML = '<button class="btn red" data-act="delete">' + (it.k === 'task' ? 'Delete task' : 'Delete event') + '</button>';
   $('itemBack').textContent = KEY ? '‹ Back' : '‹ QuickCal';
@@ -1455,25 +1457,35 @@ async function copyText(text, what) {
   try { await navigator.clipboard.writeText(text); say('wMsg', what + ' copied.'); }
   catch (e) { say('wMsg', 'Couldn’t copy. Try again.', true); }
 }
+let SET_DIRTY = false;
 async function openSettings() {
   show('set'); say('setMsg', ''); say('wMsg', '');
   fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { WIDGET_CODE = t; }).catch(() => {});
-  $('sCals').innerHTML = '<div class="empty">Loading…</div>';
+  SET_DIRTY = false;
+  const saved = store.get('qa-settings', null);
+  if (saved) fillSettings(saved); else $('sCals').innerHTML = '<div class="empty">Loading…</div>';
   try {
     const s = await api('settings');
+    store.set('qa-settings', s);
+    if (VIEW === 'set' && !SET_DIRTY) fillSettings(s);
+  } catch (e) { if (!saved) say('setMsg', e.message, true); }
+}
+function fillSettings(s) {
     $('sCals').innerHTML = s.calendars.map(c => '<label class="chk"><input type="checkbox" value="' + esc(c.id) + '"' + (c.on ? ' checked' : '') + '>' +
       '<span class="dot" style="background:' + esc(c.color) + '"></span><span>' + esc(c.name) + '</span></label>').join('');
     $('sDefCal').innerHTML = '<option value="">Main calendar</option>' + s.writable.slice(1).map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
     $('sDefCal').value = s.defaults.cal || '';
     $('sDefList').innerHTML = '<option value="">' + esc((s.lists[0] || {}).name || 'Default list') + ' (default)</option>' + s.lists.slice(1).map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>').join('');
     $('sDefList').value = s.defaults.list || '';
-  } catch (e) { say('setMsg', e.message, true); }
 }
 function saveSettings() {
   const boxes = document.querySelectorAll('#sCals input');
   if (!boxes.length) { say('setMsg', 'Still loading your calendars.', true); return; }
   const ids = [...document.querySelectorAll('#sCals input:checked')].map(i => i.value);
   if (!ids.length) { say('setMsg', 'Pick at least one calendar.', true); return; }
+  // what's saved on the phone matches what you chose, so Settings opens with it next time
+  const sv = store.get('qa-settings', null);
+  if (sv) { sv.calendars.forEach(c => { c.on = ids.includes(c.id); }); sv.defaults = { cal: $('sDefCal').value, list: $('sDefList').value }; store.set('qa-settings', sv); }
   goHome();
   OP_AT = Date.now();
   api('saveSettings', { calendars: ids, cal: $('sDefCal').value, list: $('sDefList').value })
@@ -1491,24 +1503,46 @@ async function route() {
   const h = location.hash; let m;
   if ((m = h.match(/^#k=([\w-]+)/))) {
     KEY = m[1]; store.set('qa-key', KEY);
-    if (standalone) history.replaceState(null, '', location.pathname); else $('installTip').hidden = false;
-    goHome(); load(); return;
+    history.replaceState(null, '', location.pathname);
+    goHome(); loadQuick(); load(); return;
   }
-  if ((m = h.match(/^#t=([^/]+)\/([^/]+)\/([\w-]+)$/))) {
-    showLoading();
-    try { openItem((await api('getTask', { l: decodeURIComponent(m[1]), t: decodeURIComponent(m[2]), s: m[3] })).item, true); } catch (e) { linkError(e); }
-    return;
-  }
-  if ((m = h.match(/^#e=([^/]+)\/([^/]+)\/(\d+)\/([\w-]+)$/))) {
-    showLoading();
-    try { openItem((await api('getEvent', { cal: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]), st: +m[3], s: m[4] })).item, true); } catch (e) { linkError(e); }
-    return;
-  }
+  const link = parseLink(h);
+  if (link) { openLink(link); return; }
   goHome(); loadQuick(); load();
+}
+/** #t=list/task/sig[/preview] or #e=cal/event/start/sig[/preview]; the preview is what the widget already knows. */
+function parseLink(h) {
+  let m = h.match(/^#t=([^/]+)\/([^/]+)\/([\w-]+)(?:\/(.*))?$/), x;
+  if (m) x = { k: 'task', l: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]), s: m[3], p: m[4] };
+  else if ((m = h.match(/^#e=([^/]+)\/([^/]+)\/(\d+)\/([\w-]+)(?:\/(.*))?$/))) x = { k: 'event', c: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]), st: +m[3], s: m[4], p: m[5] };
+  if (!x) return null;
+  try { x.p = x.p ? JSON.parse(decodeURIComponent(x.p)) : null; } catch (e) { x.p = null; }
+  return x;
+}
+/**
+ * Opens a task or event from a link without waiting: from what's saved on this phone (straight into its edit
+ * sheet on its day), else from what the link itself carries; the full item follows from the script.
+ */
+async function openLink(x) {
+  const local = KEY ? Object.keys(DAYS).map(y => DAYS[y].find(i => i.k === x.k && i.id === x.id && (x.k === 'task' || i.st === x.st))).find(Boolean) : null;
+  if (local) {
+    goHome();
+    selectDay(local.k === 'task' ? local.due || SEL : local.date || localYmd(new Date(local.st)), true);
+    openSheet(local);
+    loadQuick(); load();
+    return;
+  }
+  if (x.p) openItem({ k: x.k, l: x.l, c: x.c, id: x.id, st: x.st, s: x.s, name: x.p.n || '', when: x.p.w || '', cal: x.p.c || '', location: x.p.loc || '', urgent: !!x.p.u, stub: true }, true);
+  else { CUR = null; showLoading(); }
+  if (KEY) { loadQuick(); load(); } // so Back shows the day straight away
+  try {
+    const it = (x.k === 'task' ? await api('getTask', { l: x.l, t: x.id, s: x.s }) : await api('getEvent', { cal: x.c, id: x.id, st: x.st, s: x.s })).item;
+    if (VIEW === 'item' && (!CUR || CUR.id === x.id)) openItem(it, true);
+  } catch (e) { if (VIEW === 'item') linkError(e); }
 }
 function showLoading() { $('iName').textContent = 'Loading…'; $('iWhen').textContent = ''; $('iWhere').textContent = ''; $('iNotes').textContent = '';
   $('iActions').innerHTML = ''; $('iMore').innerHTML = ''; say('iMsg', ''); show('item'); }
-function linkError(e) { $('iName').textContent = 'Couldn’t open this'; say('iMsg', e.message, true); }
+function linkError(e) { if (!CUR || !CUR.stub) $('iName').textContent = 'Couldn’t open this'; say('iMsg', e.message, true); }
 /** Shows a day: scrolls the columns (and the strip) to it. */
 function selectDay(y, instant) {
   SEL = y; CTX = null; renderPreview();
@@ -1622,6 +1656,7 @@ $('vItem').addEventListener('click', e => { const b = e.target.closest('button[d
 $('itemBack').onclick = goHome;
 $('setBack').onclick = goHome;
 $('setSave').onclick = saveSettings;
+$('vSet').addEventListener('change', () => { SET_DIRTY = true; });
 $('copyWidget').onclick = () => { if (WIDGET_CODE) copyText(WIDGET_CODE, 'Widget code'); else say('wMsg', 'Still loading, tap again in a second.', true); };
 $('copyKey').onclick = () => copyText(KEY, 'Key');
 $('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; goHome(); });
@@ -1652,7 +1687,15 @@ document.addEventListener('touchstart', e => { pullY = window.scrollY <= 0 && VI
 document.addEventListener('touchmove', e => { if (pullY == null) return; const d = e.touches[0].clientY - pullY; $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0'; }, { passive: true });
 document.addEventListener('touchend', e => { if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null; $('pull').style.height = '0'; if (d > 110) load(); });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const opened = Date.now(), had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // The app opens from its saved copy at once. When a newer version arrives in the first few seconds, switch to it
+  // then (before you've started anything); later, it waits for the next time you open the app.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had && Date.now() - opened < 8000 && !SH && !SORT && document.activeElement !== $('ask') && !$('ask').value) location.reload();
+  });
+}
 renderPreview();
 route();
 </script>
