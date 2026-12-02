@@ -197,6 +197,14 @@
   /* the check: one drawn stroke (two borders left a seam where they met), a size in proportion to its circle */
   .done .ck::after { content: ''; width: 80%; height: 80%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%230d3b1e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
   .done .nm { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+  /* just ticked: the circle fills and pops, the check draws in, the name greys and crosses out. --ago keeps it
+     going smoothly when the day is drawn again in the middle of it */
+  .justdone .ck { animation: ckPop .38s cubic-bezier(.3, 1.6, .5, 1) var(--ago, 0s) both; }
+  .justdone .ck::after { animation: ckDraw .26s ease-out calc(var(--ago, 0s) + .08s) both; }
+  .justdone .nm, .justdone .kn { animation: ckName .3s ease var(--ago, 0s) both; }
+  @keyframes ckPop { 0% { scale: .8; background: transparent; border-color: var(--muted); } 45% { scale: 1.14; } 100% { scale: 1; } }
+  @keyframes ckDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes ckName { from { color: var(--text); text-decoration-color: transparent; } to { color: var(--muted); text-decoration-color: var(--muted); } }
   /* the next time of a repeating task, before Google Tasks shows it: faint, a dashed circle, ↻ */
   .ghost { opacity: .6; } .ghost .ck { border-style: dashed; }
   /* snoozed: its reminders are paused until then (it stays on its day) */
@@ -570,7 +578,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.12';
+const APP_VERSION = 'v1.1.13';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -718,7 +726,7 @@ async function loadQuick() {
   const started = Date.now();
   try {
     const d = await api('data', { quick: true }, 1);
-    if (d.quick && d.days) {
+    if (d.quick && d.days && OP_AT <= started) { // (a change made meanwhile: the full load has it)
       d.days.forEach(x => {
         if ((FULL_AT[x.ymd] || 0) > started) return;
         const done = (DAYS[x.ymd] || []).filter(i => i.k === 'task' && i.done && !x.items.some(j => j.id === i.id));
@@ -827,6 +835,7 @@ function render() {
   LASTMODE = MODE;
   fitHeight(); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc && !tc.querySelector('.nowx')) placeNow(tc);
   weekHead();
+  markJust();
   needData();
 }
 
@@ -935,7 +944,7 @@ function colHtml(ymd, today) {
   }
 
   // timeline
-  const shown = items.filter(i => !(HIDEDONE && i.done) && !(isToday && i.late));
+  const shown = items.filter(i => !(HIDEDONE && i.done && !justDone(i)) && !(isToday && i.late));
   const allDay = shown.filter(i => i.k === 'event' && i.allDay);
   const timed = shown.filter(i => spanIn(i, ymd)).map(i => ({ it: i, sp: spanIn(i, ymd) })).sort((a, b) => a.sp.s - b.sp.s || b.sp.e - a.sp.e);
   const anyTime = shown.filter(i => i.k === 'task' && i.minutes == null);
@@ -1154,8 +1163,26 @@ function nowCard(items) {
 function dropItem(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => !(i.k === it.k && i.id === it.id && (i.k === 'task' || i.st === it.st))); });
   if (META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id); saveLocal(); }
 // ---------- done / not done (check circles, swipe) ----------
+/**
+ * A task just ticked: when (so its tick animation plays once, carrying on where it was if the day is drawn
+ * again meanwhile). The tick shows at once; Google catches up in the background.
+ */
+const JUSTDONE = {}, JUST_MS = 650;
+function justDone(it) { const t = it && it.k === 'task' && it.done && JUSTDONE[it.id]; return t && Date.now() - t < JUST_MS ? t : 0; }
+function markJust() {
+  if (!Object.keys(JUSTDONE).length) return;
+  document.querySelectorAll('#days .it[data-r], #days .kid[data-r]').forEach(el => {
+    const t = justDone(rowItem(el.dataset.r));
+    if (t && !el.classList.contains('justdone')) { el.style.setProperty('--ago', (t - Date.now()) + 'ms'); el.classList.add('justdone'); }
+  });
+}
 async function setDone(it, done) {
   it.done = done;
+  if (done) {
+    JUSTDONE[it.id] = Date.now();
+    // "Hide done" on: it stays for its tick, then fades away
+    setTimeout(() => { delete JUSTDONE[it.id]; if (HIDEDONE && it.done) vanish(it, render); }, JUST_MS);
+  } else delete JUSTDONE[it.id];
   if (done && META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id);
   saveLocal(); render();
   if (done) toast('Done: ' + it.name, () => setDone(it, false));
