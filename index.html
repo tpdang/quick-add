@@ -117,6 +117,14 @@
   .ent.ovl > .it, .kid.ovl { margin-left: 12px; position: relative; box-shadow: 0 -3px 10px rgba(0,0,0,.45); }
   .kid.ovl { margin-left: 10px; }
   .ovx { display: block; }
+  /* Settings → Repeating tasks */
+  .rp { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #3c4043; }
+  .rp:last-of-type { border-bottom: 0; }
+  .rp .rx { flex: 1; min-width: 0; } .rp .rx small { display: block; color: var(--muted); font-size: 13px; }
+  .rp button { font-size: 13px; padding: 6px 10px; border-radius: 12px; background: var(--chip); }
+  .rpadd { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
+  .rpadd select { min-width: 0; }
+  .rpadd button { grid-column: 1 / -1; }
   /* Settings → Guides */
   .guide { margin-bottom: 10px; }
   .guide summary { padding: 15px 16px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
@@ -280,6 +288,7 @@
   .slhd .mini, .slhd .pick.mini { font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 14px; background: var(--chip); border: 0; color: var(--text); }
   .slhd .pick.mini { position: relative; overflow: hidden; color: var(--blue); background: transparent; border: 1px solid #444746; }
   .slhd .mini.on { background: var(--blue); color: var(--onblue); }
+  .slhd .ampm { display: flex; gap: 4px; }
   .slhd .pick input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; margin: 0; padding: 0; border: 0; -webkit-appearance: none; appearance: none; }
   /* The edges fade with two gradient covers, not a mask: a mask made the first opening of "When" stall for a frame
      (about 100ms on a phone) while every chip was painted through it. */
@@ -454,6 +463,9 @@
     <div class="row"><button class="btn alt" id="copyWidget">Copy widget code</button><button class="btn alt" id="copyKey">Copy key</button></div>
     <div class="msg" id="wMsg"></div>
   </div>
+  <h2>Repeating tasks</h2>
+  <div class="card pad" id="sRep"><div class="empty">Loading…</div></div>
+  <p class="muted" style="font-size:13px;margin:8px 6px 0">Google Tasks shows a repeating task's next time only on its day, and never tells other apps a task repeats. QuickCal guesses from tasks you've done twice or more and shows the next one early. Done only once, or guessed wrong? Set it here.</p>
   <h2>Guides</h2>
   <details class="card guide">
     <summary>What you can say</summary>
@@ -476,7 +488,7 @@
   <details class="card guide">
     <summary>Notifications and their icons</summary>
     <div class="gin">
-      <p class="muted">Every kind Bark can show you, as it looks on the phone. Tell me what you'd change.</p>
+      <p class="muted">Every kind Bark can show you, as it looks on the phone. Tell me what you'd change. Siri's answers never make a sound: you just asked, so they go straight into Notification Center.</p>
       <h3>Reminders</h3>
       <div class="nt"><img src="n-event.png?v=2" alt="" width="38" height="38"><div><b>🟦 me | Dentist</b><div class="nb">In 15 min · 10am–11am<br>📍 Main St Dental</div><div class="nw">15 min before · <span class="lv ts">Alerts, through Focus</span></div></div></div>
 
@@ -510,13 +522,13 @@
       <div class="nt"><img src="n-task.png?v=2" alt="" width="38" height="38"><div><b>Still open today</b><div class="nb">2 tasks · each one below</div><div class="nw">1 PM and 6 PM, for tasks with no time · <span class="lv ts">Alerts, through Focus</span></div></div></div>
 
       <h3>Siri</h3>
-      <div class="nt"><img src="n-answer.png?v=2" alt="" width="38" height="38"><div><b>QuickCal</b><div class="nb">Next: Gym, at 4:30pm, in 25 minutes.</div><div class="nw">A one-line answer · <span class="lv al">Alerts</span></div></div></div>
+      <div class="nt"><img src="n-answer.png?v=2" alt="" width="38" height="38"><div><b>QuickCal</b><div class="nb">Next: Gym, at 4:30pm, in 25 minutes.</div><div class="nw">A one-line answer · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
 
-      <div class="nt"><img src="n-answer.png?v=2" alt="" width="38" height="38"><div><b>Tomorrow, Thu Dec 3: 3 events and 1 task</b><div class="nb">Each one is below.</div><div class="nw">An answer about several things: on top, one each under it · <span class="lv al">Alerts</span></div></div></div>
+      <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Tomorrow, Thu Dec 3: 3 events and 1 task</b><div class="nb">Each one is below.</div><div class="nw">“What's tomorrow”, “what's left”, “urgent tasks”: on top, one each under it (green tasks, colored events) · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
 
       <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Tomorrow, Thu Dec 3</b><div class="nb">• 7am–3pm  Shift<br>• 6pm–8pm  Chem lab<br>☐ Call pharmacy · 1pm</div><div class="nw">“This week”: one per day under it · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
 
-      <div class="nt"><img src="n-hours.png?v=2" alt="" width="38" height="38"><div><b>Hours from Nov 26-Dec 2</b><div class="nb">Nov 30: 8:00am-12:00pm<br>Dec 2: 7:00am-2:00pm<br><br>Long-press to copy.</div><div class="nw">“Hours” · <span class="lv al">Alerts</span></div></div></div>
+      <div class="nt"><img src="n-hours.png?v=2" alt="" width="38" height="38"><div><b>Hours from Nov 26-Dec 2</b><div class="nb">Nov 30: 8:00am-12:00pm<br>Dec 2: 7:00am-2:00pm<br><br>Long-press to copy.</div><div class="nw">“Hours” · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
 
       <div class="nt"><img src="n-event.png?v=2" alt="" width="38" height="38"><div><b>Added to Calendar | me</b><div class="nb">Dentist — Fri Dec 4, 2pm–3pm<br>Tap to undo or edit.</div><div class="nw">After an add or a change (a task one has the task icon) · <span class="lv al">Alerts</span></div></div></div>
 
@@ -549,7 +561,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.6';
+const APP_VERSION = 'v1.1.7';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1374,17 +1386,18 @@ function renderSheet() {
   let f = '';
   const days = []; for (let i = -30; i <= 120; i++) days.push(addDays(today, i));
   if (SH.date && !days.includes(SH.date)) { days.push(SH.date); days.sort(); }
-  const dayLab = y => y === today ? 'Today<small>' + esc(monthDay(y)) + '</small>' : y === addDays(today, 1) ? 'Tmrw<small>' + esc(monthDay(y)) + '</small>'
-    : y === addDays(today, -1) ? 'Yest<small>' + esc(monthDay(y)) + '</small>' : esc(dayName(y)) + '<small>' + esc(monthDay(y)) + '</small>';
+  const dayLab = y => (y === today ? 'Today' : esc(dayName(y))) + '<small>' + esc(monthDay(y)) + '</small>';
   f += '<div class="slhd"><span class="lab">Day</span>' + (task ? opt('No date', !SH.date, 'data-date=""', 'mini') : '') + picker('Pick…', 'date', 'shDate', SH.date || today, false).replace('class="pick', 'class="pick mini') + '</div>' +
     slider('date', days.map(y => ({ v: y, html: dayLab(y) })), SH.date, today);
   const times = []; for (let m = 0; m < 1440; m += 15) times.push(m);
   if (SH.time != null && !times.includes(SH.time)) { times.push(SH.time); times.sort((a, b) => a - b); }
   const timeSlider = slider('time', times.map(m => ({ v: m, html: esc(fmtMin(m)) })), SH.time, 9 * 60);
+  // AM / PM: the same time in the other half of the day (4:30pm -> 4:30am)
+  const halves = '<span class="ampm">' + opt('AM', SH.time != null && SH.time < 720, 'data-half="am"', 'mini') + opt('PM', SH.time != null && SH.time >= 720, 'data-half="pm"', 'mini') + '</span>';
   if (task) {
-    f += '<div class="slhd"><span class="lab">Time</span>' + opt('No time', SH.time == null, 'data-time=""', 'mini') + '</div>' + timeSlider;
+    f += '<div class="slhd"><span class="lab">Time</span>' + halves + opt('No time', SH.time == null, 'data-time=""', 'mini') + '</div>' + timeSlider;
   } else {
-    if (!SH.allDay) f += '<div class="slhd"><span class="lab">Starts</span></div>' + timeSlider;
+    if (!SH.allDay) f += '<div class="slhd"><span class="lab">Starts</span>' + halves + '</div>' + timeSlider;
     const lens = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600, 720];
     if (!lens.includes(SH.len)) { lens.push(SH.len); lens.sort((a, b) => a - b); }
     f += '<div class="slhd"><span class="lab">Length</span>' + opt('All day', SH.allDay, 'data-len="allday"', 'mini') + '</div>' +
@@ -1459,6 +1472,7 @@ function slideChose(s) {
   $('shWhenTx').textContent = whenText();
   $('sheet').querySelectorAll('.mini[data-date=""], .mini[data-time=""], .mini[data-len="allday"]').forEach(b => b.classList.toggle('on',
     b.dataset.date === '' ? !SH.date : b.dataset.time === '' ? SH.time == null : !!SH.allDay));
+  $('sheet').querySelectorAll('.mini[data-half]').forEach(b => b.classList.toggle('on', SH.time != null && (b.dataset.half === 'pm') === (SH.time >= 720)));
 }
 /** Fits a text box to its text (up to about 9 lines, then it scrolls). Only while it's on screen: hidden, it measures 0. */
 function grow(t) {
@@ -1485,6 +1499,15 @@ function sheetClick(e) {
   if (b.id === 'shWhen') { // open or close the day/time/length choices without drawing the sheet again (so it slides)
     SH.when = !SH.when; b.classList.toggle('open', SH.when); $('shFold').classList.toggle('open', SH.when);
     if (SH.when) $('shFold').querySelectorAll('.slide').forEach(s => { const on = s.querySelector('.si.on'), x = on && centerOf(s, on); if (on && Math.abs(s.scrollLeft - x) > 1) s.scrollLeft = x; });
+    return;
+  }
+  if (b.dataset.half) { // AM / PM: slide the Starts strip to the same time in that half
+    const t = SH.time == null ? 9 * 60 : SH.time, pm = b.dataset.half === 'pm', to = pm ? (t < 720 ? t + 720 : t) : (t >= 720 ? t - 720 : t);
+    const s = $('sheet').querySelector('.slide[data-k="time"]'), el = s && s.querySelector('.si[data-sv="' + to + '"]');
+    if (!el) return;
+    s._user = true;
+    if (Math.abs(s.scrollLeft - centerOf(s, el)) < 2) { s.querySelectorAll('.si.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); slideChose(s); }
+    else s.scrollTo({ left: centerOf(s, el), behavior: 'smooth' });
     return;
   }
   readSheetInputs();
@@ -1689,6 +1712,7 @@ async function openSettings() {
   SET_DIRTY = false;
   const saved = store.get('qa-settings', null);
   if (saved) { fillSettings(saved); prefetchOff(saved); } else $('sCals').innerHTML = '<div class="empty">Loading…</div>';
+  loadRepeats();
   try {
     const s = await api('settings');
     store.set('qa-settings', s);
@@ -1696,6 +1720,39 @@ async function openSettings() {
     if (VIEW === 'set' && !SET_DIRTY) fillSettings(s);
   } catch (e) { if (!saved) say('setMsg', e.message, true); }
 }
+/**
+ * Settings → Repeating tasks: the ones QuickCal shows early (guessed, or set by you), and a way to set one from the
+ * tasks you've done lately. A change shows on the page at the next refresh.
+ */
+const REP_EVERY = { w1: 'Every week', w2: 'Every 2 weeks', m1: 'Every month', m12: 'Every year' };
+async function loadRepeats(fresh) {
+  const saved = store.get('qa-repeats', null);
+  if (saved && !fresh) fillRepeats(saved);
+  try { const r = await api('repeats', { fresh: !!fresh }); store.set('qa-repeats', r); if (VIEW === 'set') fillRepeats(r); }
+  catch (e) { if (!saved) $('sRep').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function fillRepeats(r) {
+  const rows = r.guesses.slice().sort((a, b) => a.due < b.due ? -1 : 1).map(g => '<div class="rp"><div class="rx">↻ ' + esc(((r.done.find(x => x.key === g.key) || {}).name) || g.title) +
+    '<small>' + esc(g.every) + ' · next ' + esc(dayName(g.due, true)) + ' · ' + (g.marked ? 'set by you' : 'guessed') + '</small></div>' +
+    '<button data-rkey="' + esc(g.key) + '" data-every="' + (g.marked ? '' : 'none') + '">' + (g.marked ? 'Remove' : 'Not a repeat') + '</button></div>').join('');
+  const off = r.done.filter(x => x.mark === 'none').map(x => '<div class="rp"><div class="rx">' + esc(x.name) + '<small>Not a repeat (you said)</small></div>' +
+    '<button data-rkey="' + esc(x.key) + '" data-every="">Undo</button></div>').join('');
+  const pick = r.done.filter(x => !r.guesses.some(g => g.key === x.key) && x.mark !== 'none');
+  $('sRep').innerHTML = (rows || '<div class="muted">None yet.</div>') + off +
+    (pick.length ? '<div class="rpadd"><select id="rpTask">' + pick.map(x => '<option value="' + esc(x.key) + '">' + esc(x.name) + ' · done ' + esc(monthDay(x.last)) + '</option>').join('') +
+      '</select><select id="rpEvery">' + Object.keys(REP_EVERY).map(k => '<option value="' + k + '"' + (k === 'm1' ? ' selected' : '') + '>' + REP_EVERY[k] + '</option>').join('') +
+      '</select><button class="btn alt" id="rpAdd" style="margin:0">Repeats: show its next time early</button></div>' : '');
+}
+async function setRepeat(key, every) {
+  try { const r = await api('markRepeat', { key, every }); store.set('qa-repeats', r); fillRepeats(r); load(); }
+  catch (e) { toast(e.message, null, true); }
+}
+$('sRep').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'rpAdd') { b.disabled = true; b.textContent = 'Saving…'; setRepeat($('rpTask').value, $('rpEvery').value); return; }
+  if (b.dataset.rkey != null) { b.disabled = true; setRepeat(b.dataset.rkey, b.dataset.every); }
+});
+
 /** Events of the calendars you don't show, by calendar and day, read when Settings opens (see saveSettings). */
 let OFFCAL = {};
 function prefetchOff(s) {
