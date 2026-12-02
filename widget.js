@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.11'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.12'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -379,30 +379,34 @@ function nowTag(parent, size) {
   text(b, 'NOW', size - 1, C.red, 'bold');
 }
 /**
- * Days side by side, each a column of blocks like QuickCal's:
- * - an event is a tinted card with its calendar's color strip, name and time; a longer one is a little taller (up to
- *   about 3 lines' worth for 4 hours or more); one going on now is outlined, with NOW;
- * - overlaps, as in QuickCal: an event that starts before the one above it ends sits a step in, and the one above
- *   carries on down beside it (its color and strip, a little way). Whatever happens during a long event (a call in
- *   a shift) has that event running down its whole left side, as if inside it;
- * - tasks are a circle and a name; all-day events a thin pill on top;
- * - today starts at now (with the time in red when nothing is going on);
- * - room left under a day: the next days carry on under the shortest column, until the widget is full. What doesn't
- *   fit: "+2 more".
+ * The days as blocks, like QuickCal's, read like a newspaper: today at the top left, the next day under it, and so
+ * on down the column; when a column is full the days carry on at the top of the next one (a day can break across,
+ * its name repeated, faint). What doesn't fit at the very end: "+2 more".
+ * - an event is a tinted card with its calendar's color strip, name and time; a longer one is a little taller (Large);
+ *   one going on now is outlined, with NOW;
+ * - inside a long event (a call in a shift): the long event's color wraps around what's in it, as one square block,
+ *   like the cards inside cards in QuickCal;
+ * - an event that starts before the one above it ends: the one above carries on down beside it, joined, square;
+ * - tasks are a circle and a name; all-day events a thin pill;
+ * - today starts at now (with the time in red when nothing is going on).
  * Tap a block for that item, a day's name for that day.
  */
 function dayColumns(w, d, key, o) {
-  const today = ymdOf(new Date()), now = Date.now(), gap = 5, G = 3, RAIL = 8, NUB = 9, DAYGAP = 7;
+  const today = ymdOf(new Date()), now = Date.now(), gap = 5, G = 3, RAIL = 7, RIGHT = 4, FOOT = 4, NUB = 9, DAYGAP = 8;
   const colW = Math.floor((o.w - gap * (o.n - 1)) / o.n);
   const lh = pt => Math.ceil(pt * 1.22);
   const baseH = 5 + lh(o.name) + lh(o.time), lineH = lh(o.name) + 2, pillH = lh(o.time) + 4, moreH = lh(o.time) + 2, headH = lh(o.head) + 4;
   // a little taller for longer events: +5 points an hour past the first, up to o.grow (Large: 15; Medium: none, no room)
   const cardH = i => baseH + Math.round(Math.min(o.grow || 0, Math.max(0, ((i.end - i.st) / 60000 - 60) / 60 * 5)));
 
-  /** A day's rows in order: {kind, i, h (row height), gap (space after), rail: {color, h} (the event it's in or overlaps)}. */
+  /**
+   * A day's rows in order. Each: {kind, i, card (its own height), h (the row's, with what joins it to the next and
+   * a long event's bottom edge), gap (space after), par (the long event it's in), nub (the event above it overlaps),
+   * square, kids (a long event with things inside, right under it)}.
+   */
   function rows(ymd, k) {
     const its = dayItems(d, ymd).filter(i => !i.done && !i.late), out = [];
-    its.filter(i => i.k === 'event' && i.allDay).forEach(i => out.push({ i, kind: 'pill', h: pillH, gap: G }));
+    its.filter(i => i.k === 'event' && i.allDay).forEach(i => out.push({ i, kind: 'pill', card: pillH }));
     const timed = its.filter(i => startOf(i, ymd) != null && !(i.k === 'event' && i.allDay))
       .filter(i => k > 0 || (i.k === 'event' ? i.end > now : startOf(i, ymd) + 30 * 60000 > now)) // today: from now on
       .sort((a, b) => startOf(a, ymd) - startOf(b, ymd) || (b.end || 0) - (a.end || 0));
@@ -411,92 +415,105 @@ function dayColumns(w, d, key, o) {
     let lineDue = k === 0 && !going.length && timed.length > 0, prev = null;
     timed.forEach(i => {
       const s = startOf(i, ymd);
-      if (lineDue && s > now) { out.push({ kind: 'now', h: lh(o.time) + 2, gap: G }); lineDue = false; prev = null; }
+      if (lineDue && s > now) { out.push({ kind: 'now', card: lh(o.time) + 2 }); lineDue = false; prev = null; }
       // inside a long event: the innermost one that holds it
       const par = long.filter(p => p !== i && p.st <= s && (i.k === 'task' ? p.end > s : p.end >= i.end && p.end - p.st > i.end - i.st))
         .sort((a, b) => (a.end - a.st) - (b.end - b.st))[0];
-      const h = i.k === 'event' ? cardH(i) : lineH;
-      const e = { i, kind: i.k === 'event' ? 'card' : 'task', h, card: h, gap: G, now: going.includes(i), par };
-      if (par) e.rail = { color: par.color, h };
-      else if (i.k === 'event' && prev && prev.kind === 'card' && s < prev.i.end) e.rail = { color: prev.i.color, h: NUB };
-      if (e.rail && out.length) {
-        const above = out[out.length - 1];
-        above.gap = 0; // joined to the one above
-        // two rows in the same long event: the edge runs on through the space between them
-        if (par && above.par === par) { above.h += G; above.rail.h += G; }
-      }
+      const e = { i, kind: i.k === 'event' ? 'card' : 'task', card: i.k === 'event' ? cardH(i) : lineH, now: going.includes(i), par };
+      if (!par && i.k === 'event' && prev && prev.kind === 'card' && !prev.par && s < prev.i.end) { e.nub = prev.i; prev.joinNub = true; e.square = prev.square = true; }
+      if (par) { e.square = true; const above = out[out.length - 1]; if (above && above.i === par) { above.kids = true; above.square = true; } }
       out.push(e); prev = e;
     });
-    its.filter(i => i.k === 'task' && i.minutes == null).forEach(i => out.push({ i, kind: 'task', h: lineH, gap: G }));
+    its.filter(i => i.k === 'task' && i.minutes == null).forEach(i => out.push({ i, kind: 'task', card: lineH }));
+    // heights: rows in the same long event join through the space between them; the last one gets its bottom edge
+    out.forEach((e, j) => {
+      const next = out[j + 1];
+      e.join = e.par && next && next.par === e.par ? G : 0;
+      e.foot = e.par && !(next && next.par === e.par) ? FOOT : 0;
+      e.h = e.card + e.join + e.foot;
+      e.gap = e.join || e.kids || e.joinNub ? 0 : G;
+    });
     return out;
   }
 
-  // lay the days out: the first ones side by side, then each next day under the shortest column while it has room
-  const cols = Array.from({ length: o.n }, () => ({ used: 0, days: [] }));
-  for (let k = 0; k < 21; k++) {
-    const ymd = addDays(today, k), ents = rows(ymd, k), first = k < o.n;
-    let c = first ? cols[k] : cols.reduce((a, b) => (b.used < a.used ? b : a));
-    const top = first ? 0 : DAYGAP;
-    if (!first) {
-      if (!ents.length) continue; // an empty day later on: skipped (its date shows it)
-      if (o.h - c.used - top < headH + Math.min(ents[0].h, moreH + G)) break; // no column has room for even its name and "+2 more"
+  // lay out: down the first column, then the next, a day breaking across when it has to
+  const cols = Array.from({ length: o.n }, () => []);
+  let ci = 0, left = o.h;
+  for (let k = 0; k < 21 && ci < o.n; k++) {
+    const ymd = addDays(today, k), ents = rows(ymd, k);
+    if (k > 0 && !ents.length) continue; // an empty day: skipped (the dates show it)
+    let from = 0, cont = false;
+    while (ci < o.n) {
+      const top = cols[ci].length ? DAYGAP : 0, lastCol = ci === o.n - 1;
+      const avail = left - top - headH;
+      let used = 0, j = from;
+      while (j < ents.length && used + ents[j].h + ents[j].gap <= avail) { used += ents[j].h + ents[j].gap; j++; }
+      // a long event isn't left at the bottom of a column without what's inside it: it moves on with them
+      if (!lastCol && j < ents.length && j > from && ents[j - 1].kids && j - 1 > from) { j--; used -= ents[j].h + ents[j].gap; }
+      // the very end: room for "+N more"
+      if (lastCol && j < ents.length) while (j > from && used + moreH > avail) { j--; used -= ents[j].h + ents[j].gap; }
+      // nothing of it fits here (and this column already has something): the next column
+      if (j === from && ents.length && cols[ci].length) { if (lastCol) { ci = o.n; break; } ci++; left = o.h; continue; } // (the last one: stop there)
+      cols[ci].push({ ymd, k, ents, from, to: j, cont, top, more: lastCol && j < ents.length ? ents.length - j : 0 });
+      left -= top + headH + used + (!ents.length || (lastCol && j < ents.length) ? moreH : 0);
+      if (j >= ents.length || lastCol) { if (lastCol && j < ents.length) ci = o.n; break; }
+      from = j; cont = true; ci++; left = o.h; // the rest of this day: top of the next column
     }
-    let used = headH, shown = 0;
-    const avail = o.h - c.used - top;
-    for (const e of ents) {
-      const rest = ents.length - shown - 1;
-      if (used + e.h + (rest > 0 ? moreH + G : 0) > avail) break;
-      used += e.h + e.gap; shown++;
-    }
-    if (shown < ents.length || !ents.length) used += moreH;
-    c.days.push({ ymd, k, ents, shown, top });
-    c.used += top + used;
   }
 
+  const tint = c => new Color(c || '#a8c7fa', 0.22), solid = c => new Color(c || '#a8c7fa');
+  /** A long event's edge: its strip and tint, `w` wide and `h` tall (left side: with the strip). */
+  const edge = (parent, c, wdt, h, strip) => {
+    const s = parent.addStack(); s.size = new Size(wdt, h); s.backgroundColor = tint(c);
+    if (strip) { const st = s.addStack(); st.size = new Size(3, h); st.backgroundColor = solid(c); }
+    s.addSpacer();
+    return s;
+  };
   const row = w.addStack(); row.topAlignContent();
-  cols.forEach((c, ci) => {
+  cols.forEach((segs, ci2) => {
     const col = row.addStack(); col.layoutVertically(); col.size = new Size(colW, o.h);
-    c.days.forEach(day => {
-      if (day.top) col.addSpacer(day.top);
-      const dt = dateOf(day.ymd), hd = col.addStack(); hd.centerAlignContent(); hd.url = appUrl(key) + '&d=' + day.ymd;
-      text(hd, day.k === 0 ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' }), o.head, day.k === 0 ? C.blue : C.text, 'bold');
-      hd.addSpacer(4); text(hd, String(dt.getDate()), o.head, C.muted, 'semi'); hd.addSpacer();
+    segs.forEach(sg => {
+      if (sg.top) col.addSpacer(sg.top);
+      const dt = dateOf(sg.ymd), hd = col.addStack(); hd.centerAlignContent(); hd.url = appUrl(key) + '&d=' + sg.ymd;
+      const name = sg.k === 0 ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' });
+      text(hd, name, o.head, sg.cont ? C.muted : sg.k === 0 ? C.blue : C.text, 'bold');
+      hd.addSpacer(4); text(hd, String(dt.getDate()) + (sg.cont ? ' ›' : ''), o.head, C.muted, 'semi'); hd.addSpacer();
       col.addSpacer(4);
-      day.ents.slice(0, day.shown).forEach((e, j) => {
-        const last = j === day.shown - 1;
+      for (let j = sg.from; j < sg.to; j++) {
+        const e = sg.ents[j], last = j === sg.to - 1;
+        const join = last ? 0 : e.join, foot = e.foot || (last && e.par ? FOOT : 0), H = e.card + join;
         if (e.kind === 'now') { // the time now, in red, where you are in the day
           const r = col.addStack(); r.centerAlignContent();
           text(r, tShort(minOf(now)), o.time, C.red, 'bold'); r.addSpacer(3);
           const ln = r.addStack(); ln.size = new Size(colW - 30, 1.5); ln.backgroundColor = C.now; r.addSpacer();
         } else if (e.kind === 'pill') {
           const p = col.addStack(); p.size = new Size(colW, pillH); p.cornerRadius = 4; p.setPadding(0, 5, 0, 5); p.centerAlignContent();
-          p.backgroundColor = new Color(e.i.color || '#a8c7fa', 0.22); p.url = itemUrl(e.i, key);
+          p.backgroundColor = tint(e.i.color); p.url = itemUrl(e.i, key);
           text(p, e.i.name, o.time, C.text, 'semi'); p.addSpacer();
         } else {
-          // the row: the event it's in or overlaps, running down its left side; then the block itself
           const r = col.addStack(); r.topAlignContent();
           let W = colW;
-          if (e.rail) {
-            const rl = r.addStack(); rl.size = new Size(RAIL, last ? e.card : e.rail.h);
-            rl.backgroundColor = new Color(e.rail.color || '#a8c7fa', 0.22);
-            const st = rl.addStack(); st.size = new Size(3, rl.size.height); st.backgroundColor = new Color(e.rail.color || '#a8c7fa'); rl.addSpacer();
-            W -= RAIL;
-          }
-          if (e.kind === 'card') block(r, e.i, day.ymd, key, o, W, e.card, e);
-          else taskLine(r, e.i, key, o, W);
+          if (e.par) { edge(r, e.par.color, RAIL, H, true); W -= RAIL + RIGHT; }            // inside a long event: its color on both sides
+          else if (e.nub) { edge(r, e.nub.color, RAIL, NUB, true); W -= RAIL; }              // overlaps the one above: it carries on beside
+          if (e.kind === 'card') block(r, e.i, sg.ymd, key, o, W, e.card, e);
+          else taskLine(r, e.i, key, o, W, e.par ? tint(e.par.color) : null);
+          if (e.par) edge(r, e.par.color, RIGHT, H, false);
+          if (foot) edge(col, e.par.color, colW, foot, true);                                  // the long event's bottom edge
         }
-        if (e.gap) col.addSpacer(e.gap);
-      });
-      const note = day.shown < day.ents.length ? '+' + (day.ents.length - day.shown) + ' more' : !day.ents.length ? (day.k === 0 ? 'Done for today' : 'Nothing planned') : '';
+        const gp = last ? G : e.gap;
+        if (gp) col.addSpacer(gp);
+      }
+      const note = sg.more ? '+' + sg.more + ' more' : !sg.ents.length ? (sg.k === 0 ? 'Done for today' : 'Nothing planned') : '';
       if (note) { const r = col.addStack(); r.addSpacer(2); text(r, note, o.time, C.muted, 'semi'); r.addSpacer(); }
     });
     col.addSpacer();
-    if (ci < o.n - 1) row.addSpacer(gap);
+    if (ci2 < o.n - 1) row.addSpacer(gap);
   });
 }
-/** A task: a circle (red when urgent), its time if it has one, its name. */
-function taskLine(parent, it, key, o, W) {
+/** A task: a circle (red when urgent), its time if it has one, its name. `bg`: the long event it's in. */
+function taskLine(parent, it, key, o, W, bg) {
   const r = parent.addStack(); r.size = new Size(W, Math.ceil(o.name * 1.22) + 2); r.centerAlignContent(); r.url = itemUrl(it, key);
+  if (bg) r.backgroundColor = bg;
   r.addSpacer(2);
   const ck = r.addStack(); ck.size = new Size(8, 8); ck.cornerRadius = 4; ck.borderWidth = 1.3; ck.borderColor = it.urgent ? C.red : C.muted;
   r.addSpacer(4);
@@ -505,9 +522,9 @@ function taskLine(parent, it, key, o, W) {
   text(r, (it.ghost ? '↻ ' : '') + (snz ? '💤 ' : '') + (it.urgent ? '‼️ ' : '') + it.name, o.name - 1, it.ghost || snz ? C.muted : C.text);
   r.addSpacer();
 }
-/** One event as a block: tinted card, color strip, name, time (or NOW · til 11a). Content sits at the top. */
+/** One event as a block: tinted card, color strip, name, time (or NOW · til 11a). Square when joined to others. */
 function block(parent, it, ymd, key, o, W, H, e) {
-  const c = parent.addStack(); c.size = new Size(W, H); c.cornerRadius = 4; c.topAlignContent(); c.url = itemUrl(it, key);
+  const c = parent.addStack(); c.size = new Size(W, H); c.cornerRadius = e.square ? 0 : 4; c.topAlignContent(); c.url = itemUrl(it, key);
   c.backgroundColor = new Color(it.color || '#a8c7fa', 0.22);
   if (e.now) { c.borderWidth = 1.5; c.borderColor = C.red; }
   const strip = c.addStack(); strip.size = new Size(3, H); strip.backgroundColor = new Color(it.color || '#a8c7fa');
