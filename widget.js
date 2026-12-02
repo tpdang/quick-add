@@ -14,6 +14,8 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
+// Taps open the QuickCal app on your home screen (webapp://, iOS 16.4+), not a Safari tab. Set to APP to use Safari.
+const OPEN = 'webapp://tpdang.github.io/quick-add/';
 const KC = 'quickcal-key';
 const C = { bg: new Color('#1f1f1f'), card: new Color('#2b2b2b'), text: new Color('#e3e3e3'), muted: new Color('#9aa0a6'),
   blue: new Color('#a8c7fa'), red: new Color('#f28b82'), green: new Color('#81c995'), track: new Color('#ffffff', 0.1), now: new Color('#ea4335') };
@@ -90,10 +92,10 @@ function dayItems(d, ymd) { const x = (d.days || []).find(y => y.ymd === ymd); r
 function startOf(it, ymd) { return it.k === 'task' ? (it.minutes == null ? null : dateOf(ymd, it.minutes).getTime()) : (it.allDay ? null : it.st); }
 /** A row's link. It carries the item's name, time and place too, so QuickCal shows it the moment it opens. */
 function itemUrl(it, key) {
-  if (!it.s) return APP + '#k=' + key;
+  if (!it.s) return OPEN;
   const p = '/' + encodeURIComponent(JSON.stringify({ n: it.name, w: it.when || '', c: String(it.cal || '').replace(/@.*$/, ''), loc: it.location || '', u: it.urgent ? 1 : 0 }));
-  return it.k === 'task' ? APP + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s + p
-    : APP + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s + p;
+  return it.k === 'task' ? OPEN + '#t=' + encodeURIComponent(it.l) + '/' + encodeURIComponent(it.id) + '/' + it.s + p
+    : OPEN + '#e=' + encodeURIComponent(it.c) + '/' + encodeURIComponent(it.id) + '/' + it.st + '/' + it.s + p;
 }
 /** Opens Scriptable to reload this script's data (a widget can't refresh itself on a tap). */
 function refreshUrl() { return 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?refresh=1'; }
@@ -156,10 +158,10 @@ function strip(w, d, key) {
   for (let i = 0; i < 7; i++) {
     const y = addDays(mon, i), st = stats(d, y), col = s.addStack();
     col.layoutVertically(); col.centerAlignContent(); col.size = new Size(40, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
-    col.url = APP + '#k=' + key;
+    col.url = OPEN;
     // today: an outline and a see-through fill (a solid fill turns into a blob in tinted mode, hiding the day)
     if (y === today) { col.backgroundColor = new Color('#a8c7fa', 0.12); col.borderWidth = 1; col.borderColor = new Color('#a8c7fa', 0.45); }
-    const top = col.addStack(); top.addSpacer(); text(top, 'MTWTFSS'[i] + ' ' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); top.addSpacer();
+    const top = col.addStack(); top.addSpacer(); text(top, 'MTWTFSS'[i] + ' | ' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); top.addSpacer();
     col.addSpacer(3);
     const barRow = col.addStack(); barRow.addSpacer();
     const bar = barRow.addStack(); bar.layoutVertically(); bar.size = new Size(16, 28); bar.cornerRadius = 3; bar.backgroundColor = C.track;
@@ -277,7 +279,7 @@ async function build(family) {
   const w = new ListWidget();
   const key = await getKey();
   if (!key) { text(w, 'Open this script in Scriptable once to add your QuickCal key.', 12, C.text); w.backgroundColor = C.bg; return w; }
-  w.url = APP + '#k=' + key;
+  w.url = OPEN;
   let d;
   try { d = await getData(key); }
   catch (e) { w.backgroundColor = C.bg; text(w, 'QuickCal', 14, C.blue, 'bold'); text(w, 'Couldn\'t load: ' + (e.message || e), 11, C.muted).lineLimit = 3; return w; }
@@ -318,7 +320,7 @@ if (config.runsInWidget) {
     a.title = 'Couldn\'t reach QuickCal';
     a.message = err + '\n\nTap ↻ again in a moment.';
     a.addAction('Done'); a.addAction('Open QuickCal');
-    if (await a.presentAlert() === 1) Safari.open(APP);
+    if (await a.presentAlert() === 1) Safari.open(OPEN);
   }
 } else {
   const ok = !(await reload()); // running it in the app reloads the widget too
