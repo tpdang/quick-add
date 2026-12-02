@@ -8,6 +8,8 @@
 // Widgets can only show things; a tap opens QuickCal (a row opens that item). The ↻ in the corner reloads it:
 // it opens Scriptable for a second, gets fresh data, and the widget redraws from it.
 // Widget Parameter "refresh": tapping anywhere on the widget reloads it instead of opening QuickCal (handy for Small).
+// From Shortcuts: a Scriptable "Run Script" action on this script with "Run In App" off reloads it with no screens
+// (put it on Back Tap, the Action button or Control Center).
 // Run it once in the Scriptable app: it asks for your QuickCal key (QuickCal → Settings → Copy key) and keeps it in the Keychain.
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
@@ -62,7 +64,8 @@ async function getData(key, fresh) {
     try { return JSON.parse(fm.readString(file)); } catch (e) { /* ask the server */ }
   }
   try {
-    const d = await callApi({ fn: 'data', k: key, args: {} });
+    // the quick answer (QuickCal's saved copy of this week): a second or two, where the full two weeks take 10-30
+    const d = await callApi({ fn: 'data', k: key, args: { quick: true } });
     if (d.error) throw new Error(d.error);
     fm.writeString(file, JSON.stringify(d));
     return d;
@@ -149,7 +152,7 @@ function header(w, d, sizeBig) {
   if (st.work) { const c = h.addStack(); c.backgroundColor = new Color('#1e3a28'); c.cornerRadius = 8; c.setPadding(2, 7, 2, 7); text(c, 'Work ' + hrs(st.work), 11, new Color('#b7f0c6'), 'semi'); }
 }
 function strip(w, d, key) {
-  const s = w.addStack(), today = ymdOf(new Date()), mon = d.from && d.from <= today && today <= addDays(d.from, 6) ? d.from : addDays(today, 1 - ((new Date().getDay()) || 7));
+  const s = w.addStack(), today = ymdOf(new Date()), mon = addDays(today, 1 - ((new Date().getDay()) || 7));
   for (let i = 0; i < 7; i++) {
     const y = addDays(mon, i), st = stats(d, y), col = s.addStack();
     col.layoutVertically(); col.centerAlignContent(); col.size = new Size(40, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
@@ -287,14 +290,21 @@ async function reload() {
 
 if (config.runsInWidget) {
   Script.setWidget(await build(config.widgetFamily || 'large'));
+} else if (!config.runsInApp) {
+  // from a Shortcut with "Run In App" off: no screens, just fresh data for the widget
+  const err = Keychain.contains(KC) ? await reload() : 'Open the script in Scriptable once to add your key.';
+  Script.setShortcutOutput(err ? 'QuickCal: ' + err : 'QuickCal widget updated');
 } else if (args.queryParameters && args.queryParameters.refresh) {
-  // from the widget's ↻: fresh data now; the widget redraws from it when you go back to the home screen
-  const err = await reload(), ok = !err;
-  const a = new Alert();
-  a.title = ok ? 'Widget updated' : 'Couldn\'t reach QuickCal';
-  a.message = ok ? 'Swipe home: the widget shows it now.' : err + '\n\nTap ↻ again in a moment.';
-  a.addAction('Done'); a.addAction('Open QuickCal');
-  if (await a.presentAlert() === 1) Safari.open(APP);
+  // from the widget's ↻: fresh data now (a second or two); the widget redraws from it when you go back home.
+  // Only a problem gets a message: when it worked, there's nothing to tap.
+  const err = await reload();
+  if (err) {
+    const a = new Alert();
+    a.title = 'Couldn\'t reach QuickCal';
+    a.message = err + '\n\nTap ↻ again in a moment.';
+    a.addAction('Done'); a.addAction('Open QuickCal');
+    if (await a.presentAlert() === 1) Safari.open(APP);
+  }
 } else {
   const ok = !(await reload()); // running it in the app reloads the widget too
   const a = new Alert();
