@@ -19,7 +19,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body { font: 17px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
-         padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+         padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 96px); }
   h1 { font-size: 28px; font-weight: 600; margin: 4px 0 14px; }
   h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 22px 4px 8px; }
   h2.late { color: var(--red); }
@@ -64,11 +64,19 @@
   label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 2px 6px; }
   #status { text-align: center; margin-top: 18px; }
   #pull { height: 0; overflow: hidden; text-align: center; color: var(--muted); font-size: 14px; transition: height .2s; }
+  #fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: 60px; height: 60px; margin: 0; padding: 0;
+          border-radius: 50%; background: var(--blue); color: var(--onblue); box-shadow: 0 4px 14px rgba(0,0,0,.45);
+          display: flex; align-items: center; justify-content: center; z-index: 10; }
+  #fab svg { width: 26px; height: 26px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="pull">Release to refresh</div>
+<button id="fab" aria-label="Type or dictate" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5"/></svg>
+</button>
 
 <!-- First run: no key on this device yet -->
 <section id="vKey" hidden>
@@ -203,6 +211,7 @@ function say(id, text, bad) { const m = $(id); m.textContent = text || ''; m.cla
 function show(view) {
   VIEW = view;
   for (const [v, id] of [['key', 'vKey'], ['home', 'vHome'], ['item', 'vItem'], ['edit', 'vEdit'], ['set', 'vSet']]) $(id).hidden = v !== view;
+  $('fab').hidden = !KEY || !(view === 'home' || view === 'item');
   window.scrollTo(0, 0);
 }
 function twice(btn, fn) {
@@ -427,6 +436,11 @@ function linkError(e) { $('iName').textContent = 'Couldn’t open this'; say('iM
 
 // Events
 $('addBtn').onclick = add;
+// The round button: jump to the box and open the keyboard (tap its 🎤 to dictate).
+// focus() must run inside the tap itself, or iOS won't show the keyboard.
+$('fab').onclick = () => { if (VIEW !== 'home') goHome(); $('text').focus(); };
+$('text').addEventListener('focus', () => { $('fab').hidden = true; });
+$('text').addEventListener('blur', () => { $('fab').hidden = !KEY || !(VIEW === 'home' || VIEW === 'item'); });
 $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); } });
 $('calSel').onchange = () => store.set('qa-cal', $('calSel').value);
 $('listSel').onchange = () => store.set('qa-list', $('listSel').value);
