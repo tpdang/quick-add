@@ -111,9 +111,28 @@
   .ent .t span { display: block; font-size: 11px; color: var(--dim); }
   /* Overlaps: something that starts before the one above it ends slides up over its bottom, a step to the right,
      and says what it overlaps (9:45–10:45 and 10–11). */
-  .ent.ovl > .it, .kid.ovl { margin-left: 12px; position: relative; box-shadow: 0 -3px 12px rgba(0,0,0,.5); }
+  /* Overlaps: an event that the next one overlaps grows a strip at its bottom (.ovx), and the next one, a step to the
+     right, covers just that strip, so no text is ever hidden (9:45–10:45, then 10–11). The step to the right also
+     marks an overlap with something further up. */
+  .ent.ovl > .it, .kid.ovl { margin-left: 12px; position: relative; box-shadow: 0 -3px 10px rgba(0,0,0,.45); }
   .kid.ovl { margin-left: 10px; }
-  .ovt { color: #fdd663; font-weight: 600; }
+  .ovx { display: block; }
+  /* Settings → Guides */
+  .guide { margin-bottom: 10px; }
+  .guide summary { padding: 15px 16px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+  .guide summary::-webkit-details-marker { display: none; }
+  .guide summary::after { content: '›'; color: var(--muted); font-size: 20px; line-height: 1; transition: transform .2s; }
+  .guide[open] summary::after { transform: rotate(90deg); }
+  .guide .gin { padding: 0 16px 14px; }
+  .guide h3 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+  .guide ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+  .guide li { margin: 3px 0; }
+  .nt { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; background: #303134; border-radius: 16px; padding: 10px 12px; margin: 7px 0; }
+  .nt img { border-radius: 9px; display: block; }
+  .nt b { display: block; font-size: 14px; }
+  .nt .nb { font-size: 14px; line-height: 1.35; margin-top: 1px; }
+  .nt .nw { font-size: 12px; color: var(--muted); margin-top: 5px; }
+  .nt .lv { font-weight: 700; } .nt .lv.ts { color: #fdd663; } .nt .lv.cr { color: var(--red); } .nt .lv.qu { color: #9aa0a6; } .nt .lv.al { color: var(--blue); }
   .three .ent.ovl > .it, .three .kid.ovl { margin-left: 6px; }
   .it { background: var(--card); border-radius: 10px; padding: 6px 10px; border-left: 4px solid var(--c, var(--blue)); cursor: pointer; }
   .it .nm { font-size: 15px; font-weight: 600; word-break: break-word; line-height: 1.3; }
@@ -435,6 +454,78 @@
     <div class="row"><button class="btn alt" id="copyWidget">Copy widget code</button><button class="btn alt" id="copyKey">Copy key</button></div>
     <div class="msg" id="wMsg"></div>
   </div>
+  <h2>Guides</h2>
+  <details class="card guide">
+    <summary>What you can say</summary>
+    <div class="gin">
+      <p class="muted">To Siri ("Hey Siri, Add to Google") or in the box at the bottom. Hand-written rules, so say it about like these.</p>
+      <h3>Add</h3><ul><li>“Dentist Friday at 2”</li><li>“Brother’s wedding tomorrow 3 to 6pm”</li><li>“Dinner with Casey at seven”</li><li>“Task call mom at 5”</li><li>“Remind me to pay rent tomorrow”</li><li>“Urgent pay card Friday at 9” <span class="muted">(urgent: rings even on silent)</span></li><li>“Lunch Friday at 1 on my Work calendar”</li><li>“Milk on my Groceries list”</li></ul>
+
+      <h3>Repeat</h3><ul><li>“Gym every Monday and Wednesday at 6pm”</li><li>“Standup weekdays at 9”</li><li>“Pay rent every month on the 1st”</li><li>“Call mom every other Sunday at 5”</li><li>“Meds every day at 8am for 2 weeks”</li><li>“Delete all gym” or “Stop repeating gym”</li></ul>
+
+      <h3>Ask</h3><ul><li>“What’s left today?” “What’s on Friday?” “This week”</li><li>“What’s next?” “What’s coming up?” “What’s the first thing tomorrow?”</li><li>“What’s overdue?” “Am I free at 3?” “When is the dentist?”</li><li>“What tasks do I have today?” “What events do I have Friday?”</li><li>“What’s urgent today?” “What urgent tasks are there?”</li><li>“What’s on my Work calendar tomorrow?” “What’s on my Groceries list?”</li><li>“Summary for tomorrow”</li></ul>
+
+      <h3>Read it out loud</h3><ul><li>Start with “Tell me…”, “Read out…” or “Say what’s…”, or end with “…out loud”: “Tell me what tasks I have on Friday”</li><li>The answer starts with <code>SPEAK:</code>, which the Shortcut looks for (see SETUP)</li></ul>
+
+      <h3>Change</h3><ul><li>“Move dentist to 3pm” “Push gym to tomorrow” “Push gym back an hour”</li><li>“Make dentist 2 hours” “Extend lunch by 30 minutes”</li><li>“Mark call mom done” “Snooze gym for 3 hours”</li><li>“Rename laundry to wash towels” “Delete lunch with Sam”</li><li>“Make pay rent urgent” / “not urgent”</li><li>“Move dentist to my Work calendar” “Move milk to my Groceries list”</li></ul>
+
+      <h3>Other</h3><ul><li>“Hours” “Hours last week” <span class="muted">(Work calendar blocks, long-press to copy)</span></li><li>“Undo” “Never mind”</li></ul>
+
+    </div>
+  </details>
+  <details class="card guide">
+    <summary>Notifications and their icons</summary>
+    <div class="gin">
+      <p class="muted">Every kind Bark can show you, as it looks on the phone. Tell me what you'd change.</p>
+      <h3>Reminders</h3>
+      <div class="nt"><img src="n-event.png?v=2" alt="" width="38" height="38"><div><b>🟦 me | Dentist</b><div class="nb">In 15 min · 10am–11am<br>📍 Main St Dental</div><div class="nw">15 min before · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <div class="nt"><img src="n-event.png?v=2" alt="" width="38" height="38"><div><b>🟦 me | Dentist</b><div class="nb">10am–11am</div><div class="nw">When it starts · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <div class="nt"><img src="n-task.png?v=2" alt="" width="38" height="38"><div><b>My Tasks | Pay rent</b><div class="nb">In 15 min · due 3pm</div><div class="nw">15 min before (tasks with a time: “Pay rent @3pm”) · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <div class="nt"><img src="n-task.png?v=2" alt="" width="38" height="38"><div><b>My Tasks | Pay rent</b><div class="nb">Due 3pm · tap for Done or Snooze</div><div class="nw">At the time · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <div class="nt"><img src="n-urgent.png?v=2" alt="" width="38" height="38"><div><b>🟥 me | Flight</b><div class="nb">In 15 min · 6pm–9pm</div><div class="nw">Anything urgent (“!” or “urgent”), before and at the time · <span class="lv cr">Rings, even on silent</span></div></div></div>
+
+      <div class="nt"><img src="n-overdue.png?v=2" alt="" width="38" height="38"><div><b>My Tasks | Pay rent</b><div class="nb">⚠️ Overdue · was due today 3pm · tap for Done or Snooze</div><div class="nw">30 min after it was due (no time: next morning) · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <div class="nt"><img src="n-overdue.png?v=2" alt="" width="38" height="38"><div><b>Overdue</b><div class="nb">3 tasks · each one below</div><div class="nw">Several at once: on top, each task silent under it · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <div class="nt"><img src="n-task.png?v=2" alt="" width="38" height="38"><div><b>My Tasks | Pay rent</b><div class="nb">⏰ Snooze ended · due today 3pm</div><div class="nw">When a snooze runs out · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <h3>Summaries</h3>
+      <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Today · Wed Dec 2</b><div class="nb">2 events · 1 task · each below</div><div class="nw">7 AM, on days with something urgent · <span class="lv al">Alerts</span></div></div></div>
+
+      <div class="nt"><img src="n-event.png?v=2" alt="" width="38" height="38"><div><b>🟦 Dentist</b><div class="nb">10am–11am · me</div><div class="nw">Under a summary: one per event (tap to open it) · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
+
+      <div class="nt"><img src="n-task.png?v=2" alt="" width="38" height="38"><div><b>My Tasks | Pay rent</b><div class="nb">☐ Today · 3pm · tap for Done or Snooze</div><div class="nw">Under a summary: one per task · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
+
+      <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Tomorrow · Thu Dec 3</b><div class="nb">3 events · 1 task · each below</div><div class="nw">9 PM, when tomorrow has something urgent · <span class="lv al">Alerts</span></div></div></div>
+
+      <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Week ahead</b><div class="nb">5 days with plans · each below<br>📝 2 tasks with no date</div><div class="nw">Sunday 6 PM · <span class="lv al">Alerts</span></div></div></div>
+
+      <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Mon Dec 7</b><div class="nb">• 7am–3pm  Shift<br>• 6pm–8pm  Chem lab<br>☐ Call pharmacy · 1pm</div><div class="nw">Under it: one per day · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
+
+      <div class="nt"><img src="n-task.png?v=2" alt="" width="38" height="38"><div><b>Still open today</b><div class="nb">2 tasks · each one below</div><div class="nw">1 PM and 6 PM, for tasks with no time · <span class="lv ts">Alerts, through Focus</span></div></div></div>
+
+      <h3>Siri</h3>
+      <div class="nt"><img src="n-answer.png?v=2" alt="" width="38" height="38"><div><b>QuickCal</b><div class="nb">Next: Gym, at 4:30pm, in 25 minutes.</div><div class="nw">A one-line answer · <span class="lv al">Alerts</span></div></div></div>
+
+      <div class="nt"><img src="n-answer.png?v=2" alt="" width="38" height="38"><div><b>Tomorrow, Thu Dec 3: 3 events and 1 task</b><div class="nb">Each one is below.</div><div class="nw">An answer about several things: on top, one each under it · <span class="lv al">Alerts</span></div></div></div>
+
+      <div class="nt"><img src="n-summary.png?v=2" alt="" width="38" height="38"><div><b>Tomorrow, Thu Dec 3</b><div class="nb">• 7am–3pm  Shift<br>• 6pm–8pm  Chem lab<br>☐ Call pharmacy · 1pm</div><div class="nw">“This week”: one per day under it · <span class="lv qu">Silent, into Notification Center</span></div></div></div>
+
+      <div class="nt"><img src="n-hours.png?v=2" alt="" width="38" height="38"><div><b>Hours from Nov 26-Dec 2</b><div class="nb">Nov 30: 8:00am-12:00pm<br>Dec 2: 7:00am-2:00pm<br><br>Long-press to copy.</div><div class="nw">“Hours” · <span class="lv al">Alerts</span></div></div></div>
+
+      <div class="nt"><img src="n-event.png?v=2" alt="" width="38" height="38"><div><b>Added to Calendar | me</b><div class="nb">Dentist — Fri Dec 4, 2pm–3pm<br>Tap to undo or edit.</div><div class="nw">After an add or a change (a task one has the task icon) · <span class="lv al">Alerts</span></div></div></div>
+
+      <h3>Other</h3>
+      <div class="nt"><img src="n-app.png?v=2" alt="" width="38" height="38"><div><b>Reminders hit a problem</b><div class="nb">What went wrong, in a line</div><div class="nw">Only if something breaks · <span class="lv al">Alerts</span></div></div></div>
+
+      <p class="muted" style="margin-top:10px">Too long for one notification (about 25–40 lines)? It comes as “(1/2)”, “(2/2)”…, and only the first alerts. A notification shows about 4 lines until you long-press or pull it down.</p>
+    </div>
+  </details>
   <h2>This device</h2>
   <div class="card pad"><button class="btn alt" id="forget" style="margin-top:0">Disconnect this device</button></div>
 </section>
@@ -458,7 +549,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.5';
+const APP_VERSION = 'v1.1.6';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -861,10 +952,9 @@ function colHtml(ymd, today) {
   if (isToday && !holder) entries.push({ s: nm, now: true });
   entries.sort((a, b) => a.s - b.s || (a.now ? -1 : b.now ? 1 : 0) || (a.free ? 1 : 0) - (b.free ? 1 : 0));
 
-  // overlaps at the top level: what's above that ends last, and whether it's right above (no now line between)
-  let top = null, prevItem = false;
-  entries.forEach(en => {
-    if (!en.it) prevItem = false;
+  // overlaps at the top level (the now line between two items keeps them apart)
+  const tops = overlaps(entries.map(en => en.it ? { it: en.it, s: en.s, e: en.e } : null));
+  entries.forEach((en, i) => {
     if (en.now) { t += '<div class="nowl"><span>' + fmtMin(nm) + '</span><i></i></div>'; return; }
     if (en.free) { t += '<div class="ent"><div class="t">' + fmtMin(en.free[0]) + '</div>' + freeBlock(ymd, en.free[0], en.free[1]) + '</div>'; return; }
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
@@ -882,11 +972,11 @@ function colHtml(ymd, today) {
       const dur = psp.e - psp.s;
       const pxMin = mine ? Math.min(0.5, Math.max(0.2, 110 / dur)) : Math.min(0.2, Math.max(0.08, 45 / dur)), cap = mine ? 90 : 30;
       const gap = min => { const px = Math.round(Math.min(cap, min * pxMin)); return px >= 5 ? '<div class="nowgap" style="height:' + px + 'px"></div>' : ''; };
-      let h = '', at = psp.s, top = null; // top: the sibling above that ends last
+      const ov = overlaps(nodes.map(n => ({ it: n.it, s: n.sp.s, e: n.sp.e })));
+      let h = '', at = psp.s;
       nodes.forEach((n, i) => {
         h += gap(n.sp.s - at);
-        h += kid(n, n === inner, mine, psp, i === nodes.length - 1, overlap(top, n.sp, 11));
-        if (n.it.k === 'event' && (!top || n.sp.e > top.sp.e)) top = n;
+        h += kid(n, n === inner, mine, psp, i === nodes.length - 1, ov[i]);
         at = Math.max(at, n.it.k === 'task' ? n.sp.s : n.sp.e);
       });
       h += gap(psp.e - at);
@@ -897,23 +987,21 @@ function colHtml(ymd, today) {
       // runs past the end of the card it's in: the last one inside sticks out below it, by about 1px for 2 minutes
       const spill = psp && n.sp.e > psp.e, stick = spill && last ? Math.round(Math.min(44, Math.max(12, (n.sp.e - psp.e) / 2))) : 0;
       if (stick) out = Math.max(out, stick);
-      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '') + (ov ? ' ovl' : '');
-      const ovs = ov ? ';margin-top:-' + ov.pull + 'px' : '', ovt = ov ? '<span class="ovt"> · ⧉ overlaps ' + esc(ov.name) + '</span>' : '';
+      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '') + (ov.step ? ' ovl' : '');
+      const ovs = ov.pull ? ';margin-top:-' + (ov.pull + 5) + 'px' : '', ovx = ov.grow ? '<i class="ovx" style="height:' + ov.grow + 'px"></i>' : '';
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + (k.ghost ? ' ghost' : '') + cls + '" data-r="' + r + '"' + at + (ovs ? ' style="' + ovs.slice(1) + '"' : '') + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
-        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + ovt + (k.ghost ? '<span class="rest"> · ↻ ' + esc(k.every || 'Repeats') + '</span>' : k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
+        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.ghost ? '<span class="rest"> · ↻ ' + esc(k.every || 'Repeats') + '</span>' : k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
       return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + (stick ? ';--stick:' + stick + 'px' : '') + ovs + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
-        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + ovt + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
-        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
+        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
+        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + ovx + '</div>';
     };
     const here = en === holder;
     if (en.kids.length) kids = list(en.kids, here, en);
-    const ov = overlap(top, en), st = (ov && prevItem ? 'margin-top:-' + ov.pull + 'px;' : '') + (out ? 'margin-bottom:' + (out + 8) + 'px' : '');
-    t += '<div class="ent' + (ov ? ' ovl' : '') + '"' + (st ? ' style="' + st + '"' : '') + '><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '', ov && ov.name) + '</div>';
-    if (it.k === 'event' && (!top || en.e > top.sp.e)) top = { it, sp: { s: en.s, e: en.e } };
-    prevItem = true;
+    const ov = tops[i], st = (ov.pull ? 'margin-top:-' + (ov.pull + 5) + 'px;' : '') + (out ? 'margin-bottom:' + (out + 8) + 'px' : '');
+    t += '<div class="ent' + (ov.step ? ' ovl' : '') + '"' + (st ? ' style="' + st + '"' : '') + '><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '', ov.grow) + '</div>';
   });
   if (anyTime.length) {
     t += '<div class="anyh">Any time</div>';
@@ -926,13 +1014,25 @@ function colHtml(ymd, today) {
 }
 
 /**
- * Does sp start before `top` (the event above that ends last) is over? Then {name, pull}: how far its card slides up
- * over the one above, more the more of that one it overlaps (8–24px; inside a card, where the time is on the card, up to max).
+ * Overlaps in a list of items in time order ({it, s, e}, or null for a break such as the now line), one answer each:
+ * step: it starts before some event above it ends (it sits a step to the right);
+ * pull / grow: it overlaps the event right above it, which grows `grow` px at the bottom while this one moves up
+ * `pull` px over just that strip, so neither one's text is covered. More overlap, a bigger strip (8–16px).
  */
-function overlap(top, sp, max) {
-  if (!top || sp.s >= top.sp.e) return null;
-  const f = (top.sp.e - sp.s) / Math.max(1, top.sp.e - top.sp.s);
-  return { name: top.it.name, pull: Math.round(Math.min(max || 24, Math.max(8, f * 30))) };
+function overlaps(list) {
+  const out = list.map(() => ({ step: false, pull: 0, grow: 0 }));
+  let top = null, prev = null;
+  list.forEach((x, i) => {
+    if (!x) { prev = null; return; }
+    if (top && x.s < top.e) out[i].step = true;
+    if (prev && prev.x.it.k === 'event' && x.s < prev.x.e) {
+      const px = Math.round(Math.min(16, Math.max(8, (prev.x.e - x.s) / Math.max(1, prev.x.e - prev.x.s) * 20)));
+      out[i].pull = px; out[prev.i].grow = px;
+    }
+    if (x.it.k === 'event' && (!top || x.e > top.e)) top = x;
+    prev = { x, i };
+  });
+  return out;
 }
 
 /** One small bar per hour, a half bar for a half hour (at least one; at most 12, then a +). */
@@ -983,13 +1083,13 @@ function freeBlock(ymd, s, e) {
     '</span><span class="pl">+<span class="ad"> Add</span></span></button>';
 }
 
-function card(it, r, ymd, past, kids, nowbar, ovl) {
-  const ovt = ovl ? '<span class="ovt">⧉ overlaps ' + esc(ovl) + '<span class="sep"> · </span></span>' : '';
+function card(it, r, ymd, past, kids, nowbar, grow) {
+  const ovx = grow ? '<i class="ovx" style="height:' + grow + 'px"></i>' : ''; // grow: the next one overlaps this
   if (it.k === 'task') {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + '<span class="sep"> · </span></span>' : '';
     return '<div class="it task' + (it.done ? ' done' : '') + (it.ghost ? ' ghost' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
       (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') +
-      '</div><div class="sb">' + tm + ovt + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
+      '</div><div class="sb">' + tm + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
   }
   const sp = spanIn(it, ymd);
   const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + '<span class="sep"> · </span></span>' : '';
@@ -997,7 +1097,7 @@ function card(it, r, ymd, past, kids, nowbar, ovl) {
   return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + (nowbar ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + (nowbar || '') +
     (sp && !it.allDay ? '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' : '') + '<div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
-    (it.urgent ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + ovt + (!ovl && !it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
+    (it.urgent ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + ovx + '</div>';
 }
 function shortCal(s) { return String(s || '').replace(/@[\w.-]+/g, ''); }
 
