@@ -172,8 +172,12 @@
 
 
   /* add-or-ask bar */
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px);
-         background: linear-gradient(rgba(31,31,31,0), var(--bg) 26%); }
+  /* no backdrop: the box and the button float over the day (a shadow sets them apart), and taps between them reach
+     what's underneath */
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); pointer-events: none; }
+  #bar #pv, #bar .barrow { pointer-events: none; }
+  #bar #pv > *, #ask, #send { pointer-events: auto; }
+  #pv span { box-shadow: 0 2px 10px rgba(0,0,0,.45); }
   body.kb #bar { padding-bottom: 8px; }
   #pv { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   #pv span { font-size: 13px; font-weight: 600; background: #303134; border: 1px solid #444746; border-radius: 10px; padding: 4px 9px; }
@@ -183,8 +187,8 @@
   #pv .ctx { color: #d3e3fd; background: #0f2a4d; border-color: #0f2a4d; }
   #pv .ctx button { color: #d3e3fd; margin-left: 6px; font-size: 13px; }
   .barrow { display: flex; gap: 10px; align-items: center; }
-  #ask { flex: 1; min-width: 0; border-radius: 24px; padding: 13px 18px; background: var(--card); }
-  #send { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 25px; background: var(--blue); color: var(--onblue); display: flex; align-items: center; justify-content: center; }
+  #ask { flex: 1; min-width: 0; border-radius: 24px; padding: 13px 18px; background: #303134; box-shadow: 0 4px 18px rgba(0,0,0,.55); }
+  #send { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 25px; box-shadow: 0 4px 18px rgba(0,0,0,.55); background: var(--blue); color: var(--onblue); display: flex; align-items: center; justify-content: center; }
   #send:disabled { opacity: .5; }
   #answer { position: fixed; left: 14px; right: 14px; z-index: 19; bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pvh, 0px)); max-height: 50vh; overflow: auto;
             background: #303134; border: 1px solid #444746; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45; white-space: pre-wrap;
@@ -396,7 +400,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.6';
+const APP_VERSION = 'v1.0.7';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
