@@ -3,7 +3,7 @@
 // icon-color: blue; icon-glyph: calendar-alt;
 
 // QuickCal widget for Scriptable (iPhone home screen and lock screen).
-//   Small: what's next.  Medium: today at a glance.  Large: the week strip and today's timeline.
+//   Small: what's next.  Medium: what's left today, then the next days.  Large: the week strip, then the same list, longer.
 //   Lock screen (rectangular / inline): what's next.
 // Widgets can only show things; a tap opens QuickCal (a row opens that item). The ↻ in the corner reloads it:
 // it opens Scriptable for a second, gets fresh data, and the widget redraws from it.
@@ -14,7 +14,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.0.1'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.0.2'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, empty space and the day strip open the day.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -130,18 +130,32 @@ function text(stack, s, size, color, weight) {
   t.textColor = color || C.text; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
   return t;
 }
-function row(parent, it, ymd, key, size) {
+/**
+ * One item. `prog` (an event going on now): a faint red bar under the name shows how far through it you are, and the
+ * innermost one (`here`) shows the time now in red under its start time, like the now line in QuickCal.
+ */
+function row(parent, it, ymd, key, size, prog) {
   const r = parent.addStack(); r.centerAlignContent(); r.url = itemUrl(it, key);
   const s = startOf(it, ymd);
   const tm = r.addStack(); tm.size = new Size(size > 13 ? 50 : 44, 0);
+  if (prog && prog.here) tm.layoutVertically();
   text(tm, s == null ? (it.allDay ? 'All day' : '') : fmtTime(s), size - 2, C.muted);
+  if (prog && prog.here) text(tm, fmtTime(Date.now()), size - 4, C.red, 'bold');
   r.addSpacer(6);
   const bar = r.addStack(); bar.size = new Size(it.k === 'task' ? 8 : 4, it.k === 'task' ? 8 : size + 4);
   bar.cornerRadius = it.k === 'task' ? 4 : 2;
   if (it.k === 'task') { bar.borderWidth = 1.5; bar.borderColor = it.urgent ? C.red : C.muted; } else bar.backgroundColor = new Color(it.color || '#a8c7fa');
   r.addSpacer(7);
-  const nm = text(r, (it.urgent ? '‼️ ' : '') + it.name, size, it.done ? C.muted : C.text, 'semi');
+  const col = prog ? r.addStack() : r;
+  if (prog) col.layoutVertically();
+  const nm = text(col, (it.urgent ? '‼️ ' : '') + it.name, size, it.done ? C.muted : C.text, 'semi');
   if (it.k === 'event' && it.end < Date.now()) nm.textOpacity = 0.5;
+  if (prog) {
+    col.addSpacer(3);
+    const track = col.addStack(); track.size = new Size(prog.W, 3); track.cornerRadius = 1.5; track.backgroundColor = new Color('#ea4335', 0.14);
+    const done = track.addStack(); done.size = new Size(Math.max(3, Math.round(Math.min(1, Math.max(0, prog.p)) * prog.W)), 3); done.cornerRadius = 1.5; done.backgroundColor = new Color('#ea4335', 0.6);
+    track.addSpacer();
+  }
   r.addSpacer();
   return r;
 }
@@ -212,20 +226,69 @@ function small(w, d, key) {
   overdueLine(w, d);
 }
 
+/**
+ * What's left today, then the next days under their names, until the widget is full. `o.budget` is how many rows
+ * fit; a day's name, the now line and the "any time" line cost a bit less, a row with a progress bar a bit more.
+ */
+function agenda(w, d, key, o) {
+  const now = Date.now(), today = ymdOf(new Date());
+  let left = o.budget;
+  const fits = cost => left >= cost - 0.01;
+  const items = ymd => dayItems(d, ymd).filter(i => !i.done && !i.late);
+  const timedOf = (list, ymd) => list.filter(i => startOf(i, ymd) != null).sort((a, b) => startOf(a, ymd) - startOf(b, ymd));
+  const anyLine = list => { if (!list.length || !fits(0.8)) return; left -= 0.8; text(w, 'Any time: ' + list.map(i => i.name).join(', '), o.size - 2, C.muted); w.addSpacer(o.gap); };
+
+  // today: what's on now and what's coming (large: and what just ended)
+  const its = items(today), keep = o.recent ? 30 * 60000 : 0;
+  const allDay = its.filter(i => i.k === 'event' && i.allDay).slice(0, o.allDayMax);
+  const timed = timedOf(its, today).filter(i => (i.k === 'event' ? i.end : startOf(i, today) + 1) > now - keep);
+  const going = timed.filter(i => i.k === 'event' && i.st <= now && i.end > now);
+  const inner = going.slice().sort((a, b) => b.st - a.st || a.end - b.end)[0];
+  // the now line on its own only when nothing is going on; otherwise the bars under what's going on show it
+  let lineDue = o.nowLine && !going.length && timed.length > 0, full = false;
+  const add = (i, ymd) => {
+    const g = ymd === today && going.includes(i), cost = g ? 1.3 : 1;
+    if (!fits(cost)) return false;
+    left -= cost;
+    row(w, i, ymd, key, o.size, g ? { p: (now - i.st) / (i.end - i.st), here: i === inner, W: o.barW } : null);
+    w.addSpacer(o.gap);
+    return true;
+  };
+  for (const i of allDay) if (!add(i, today)) { full = true; break; }
+  for (const i of timed) {
+    if (full) break;
+    if (lineDue && startOf(i, today) > now && fits(0.8 + 1)) { nowLine(w); left -= 0.8; lineDue = false; }
+    if (!add(i, today)) full = true;
+  }
+  if (lineDue && !full && fits(0.8)) { nowLine(w); left -= 0.8; }
+  const anyToday = its.filter(i => i.k === 'task' && i.minutes == null);
+  if (!full) anyLine(anyToday);
+  const doneToday = !allDay.length && !timed.some(i => (i.k === 'event' ? i.end : startOf(i, today)) > now) && !anyToday.length;
+
+  // then the next days, each under its name, while there's room for its name and one row
+  let first = true;
+  for (let k = 1; k <= 9 && !full && fits(0.85 + 1); k++) {
+    const ymd = addDays(today, k), list = items(ymd);
+    const rows = list.filter(i => i.k === 'event' && i.allDay).concat(timedOf(list, ymd));
+    const anyT = list.filter(i => i.k === 'task' && i.minutes == null);
+    if (!rows.length && !anyT.length) continue;
+    left -= 0.85;
+    const name = dateOf(ymd).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const h = w.addStack(); h.url = appUrl(key);
+    text(h, (first && doneToday ? 'Done for today · ' : '') + (k === 1 ? 'Tomorrow · ' : '') + name, o.size - 2, C.blue, 'semi');
+    h.addSpacer();
+    w.addSpacer(o.gap);
+    first = false;
+    for (const i of rows) if (!add(i, ymd)) { full = true; break; }
+    if (!full) anyLine(anyT);
+  }
+  if (first && doneToday) text(w, 'Nothing coming up', o.size - 1, C.muted, 'semi');
+}
+
 function medium(w, d, key) {
   header(w, d, 15);
   w.addSpacer(8);
-  const nn = nowNext(d), list = [];
-  if (nn.under) list.push([nn.under, nn.today]);
-  nn.coming.forEach(i => list.push([i, nn.today]));
-  const any = dayItems(d, nn.today).filter(i => i.k === 'task' && i.minutes == null && !i.done);
-  if (!list.length) {
-    text(w, nn.tomorrow.length ? 'Done for today. Tomorrow:' : 'Nothing else today', 12, C.muted, 'semi'); w.addSpacer(4);
-    nn.tomorrow.slice(0, 3).forEach(i => { row(w, i, nn.tm, key, 13); w.addSpacer(4); });
-  } else {
-    list.slice(0, any.length && list.length < 4 ? 3 : 4).forEach(([i, y]) => { row(w, i, y, key, 13); w.addSpacer(4); });
-    if (any.length && list.length < 4) text(w, any.length + ' to do any time: ' + any.map(i => i.name).join(', '), 11, C.muted);
-  }
+  agenda(w, d, key, { size: 13, gap: 4, budget: 4, allDayMax: 1, barW: 200, nowLine: false, recent: false });
   w.addSpacer();
   overdueLine(w, d);
 }
@@ -235,21 +298,7 @@ function large(w, d, key) {
   w.addSpacer(8);
   strip(w, d, key);
   w.addSpacer(10);
-  const nn = nowNext(d), today = nn.today, now = Date.now();
-  const items = dayItems(d, today).filter(i => !i.done && !i.late);
-  const allDay = items.filter(i => i.k === 'event' && i.allDay);
-  const timed = items.filter(i => startOf(i, today) != null && !(i.k === 'event' && i.end < now - 30 * 60000)).sort((a, b) => startOf(a, today) - startOf(b, today));
-  const any = items.filter(i => i.k === 'task' && i.minutes == null);
-  let n = 0, nowDrawn = false;
-  allDay.slice(0, 2).forEach(i => { row(w, i, today, key, 14); w.addSpacer(5); n++; });
-  timed.forEach(i => {
-    if (n >= 8) return;
-    if (!nowDrawn && startOf(i, today) > now) { nowLine(w); nowDrawn = true; }
-    row(w, i, today, key, 14); w.addSpacer(5); n++;
-  });
-  if (!nowDrawn && n < 8) nowLine(w);
-  if (n < 8 && any.length) { text(w, 'Any time: ' + any.map(i => i.name).join(', '), 12, C.muted).lineLimit = 2; n++; }
-  if (n < 7 && nn.tomorrow.length) { w.addSpacer(4); text(w, 'Tomorrow · ' + nn.tomorrow.slice(0, 3).map(i => fmtTime(startOf(i, nn.tm)) + ' ' + i.name).join(' · '), 12, C.muted).lineLimit = 2; }
+  agenda(w, d, key, { size: 14, gap: 5, budget: 8.5, allDayMax: 2, barW: 240, nowLine: true, recent: true });
   w.addSpacer();
   overdueLine(w, d);
 }

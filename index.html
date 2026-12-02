@@ -279,6 +279,19 @@
   .box textarea { width: 100%; line-height: 1.4; min-height: 44px; }
   .maplink { display: block; padding: 0 14px 10px; margin-top: -4px; font-size: 14px; text-align: right; text-decoration: none; }
 
+  /* now, inside the event you're in: fainter than the day's line. With nothing nested inside, a bar along the
+     bottom edge fills as the event goes on (a line through the title would read as crossed out). */
+  .it, .kid { position: relative; }
+  .it, .kid { overflow: hidden; }
+  .nowin { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--now); opacity: .55; pointer-events: none; border-radius: 0 2px 2px 0; transition: width .6s ease; }
+  .nowk { height: 10px; pointer-events: none; }
+  /* the line itself: the time at the far left as before, the dot where the card starts, then faint across the card */
+  .nowx { position: absolute; left: 0; right: 0; height: 0; z-index: 3; pointer-events: none; }
+  .nowx span { position: absolute; left: 0; width: 46px; top: -8px; text-align: right; font-size: 12px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; line-height: 16px; }
+  .nowx b { position: absolute; top: -5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 5px; background: var(--now); }
+  .nowx i { position: absolute; top: -1px; right: 6px; height: 2px; background: var(--now); opacity: .5; border-radius: 1px; }
+  .two .nowx span { display: none; }
+
   /* one small bar per hour on timed events */
   .it .dur { float: right; display: flex; gap: 2px; margin: 5px 0 2px 8px; }
   .it .dur i { width: 5px; height: 9px; border-radius: 2px; background: var(--c, var(--blue)); opacity: .6; }
@@ -412,7 +425,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.0.1';
+const APP_VERSION = 'v1.0.2';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -659,11 +672,12 @@ function render() {
     if (MODE === 'week') continue;
     const h = colHtml(y, today);
     if (cols[i]._h !== h) { cols[i].innerHTML = h; cols[i]._h = h; }
+    if (y === today) placeNow(cols[i]);
   }
   markSel();
   if (moved || LASTMODE !== MODE || NEEDJUMP) { jumpTo(SEL); NEEDJUMP = false; }
   LASTMODE = MODE;
-  if (MODE === 'week') renderWeek(); else fitHeight();
+  if (MODE === 'week') renderWeek(); else { fitHeight(); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc && !tc.querySelector('.nowx')) placeNow(tc); }
   weekHead();
   needData();
 }
@@ -802,7 +816,11 @@ function colHtml(ymd, today) {
   busy.forEach(([s, e]) => { if (s - cur >= 120) gaps.push([cur, s]); cur = Math.max(cur, e); });
   if (1440 - cur >= 120) gaps.push([cur, 1440]);
   gaps.forEach(g => entries.push({ s: g[0], free: g }));
-  if (isToday) entries.push({ s: nm, now: true });
+  // You're in an event right now: the now line goes inside it (inside the innermost one, when they're nested),
+  // fainter, instead of in the day's list after it. Otherwise it sits between the day's items as before.
+  const going = sp => isToday && sp.s <= nm && nm < sp.e;
+  const holder = isToday ? entries.filter(en => en.it && en.it.k === 'event' && !en.it.allDay && going(en)).pop() : null;
+  if (isToday && !holder) entries.push({ s: nm, now: true });
   entries.sort((a, b) => a.s - b.s || (a.now ? -1 : b.now ? 1 : 0) || (a.free ? 1 : 0) - (b.free ? 1 : 0));
 
   entries.forEach(en => {
@@ -811,18 +829,31 @@ function colHtml(ymd, today) {
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
     const tl = it.k === 'task' ? fmtMin(en.s) : fmtMin(en.s) + '<span>' + (en.e >= 1440 ? '…' : fmtMin(en.e)) + '</span>';
     let kids = '';
+    const nowRow = '<div class="nowk"></div>';
+    const nowBar = sp => '<i class="nowin" aria-hidden="true" style="width:' + Math.round(Math.min(100, Math.max(3, (nm - sp.s) / (sp.e - sp.s) * 100))) + '%"></i>';
+    // A list of nested items. When its card holds "now": the line goes inside the item that's going on now (if one
+    // is), or else between the items, at its time.
+    const list = (nodes, here) => {
+      const inner = here ? nodes.filter(n => n.it.k === 'event' && going(n.sp)).pop() : null;
+      let h = '', placed = !here || !!inner;
+      nodes.forEach(n => { if (!placed && n.sp.s > nm) { h += nowRow; placed = true; } h += kid(n, n === inner); });
+      if (!placed) h += nowRow;
+      return '<div class="kids">' + h + '</div>';
+    };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
-    const kid = n => {
+    const kid = (n, here) => {
       const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
         '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? ' · ' + esc(k.cal) : '') + '</div></div></div>';
-      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + '" data-r="' + r + '" style="--c:' + esc(k.color || '#a8c7fa') + '"><span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
+      return '<div class="kid' + cls + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(k.color || '#a8c7fa') + '">' + (here && !n.kids.length ? nowBar(sp) : '') +
+        '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
         '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + ' · ' +
-        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</div>' + (n.kids.length ? '<div class="kids">' + n.kids.map(kid).join('') + '</div>' : '') + '</div>';
+        esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</div>' + (n.kids.length ? list(n.kids, here) : '') + '</div>';
     };
-    if (en.kids.length) kids = '<div class="kids">' + en.kids.map(kid).join('') + '</div>';
-    t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids) + '</div>';
+    const here = en === holder;
+    if (en.kids.length) kids = list(en.kids, here);
+    t += '<div class="ent"><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, here && !en.kids.length ? nowBar(en) : '') + '</div>';
   });
   if (anyTime.length) {
     t += '<div class="anyh">Any time</div>';
@@ -839,6 +870,27 @@ function ticks(min) {
   const halves = Math.max(1, Math.round(min / 30)), full = Math.floor(halves / 2);
   return '<i></i>'.repeat(Math.min(full, 12)) + (full > 12 ? '<b>+</b>' : halves % 2 ? '<i class="h"></i>' : '');
 }
+/**
+ * When you're inside an event, the now line runs from the far left (the time, as always) into the card, at the
+ * height of the gap left for it between the items inside; for a card with nothing inside, along its bottom edge,
+ * where the bar shows how far through it you are.
+ */
+function placeNow(col) {
+  const tl = col.querySelector('.tl'); if (!tl) return;
+  tl.querySelectorAll('.nowx').forEach(e => e.remove());
+  if (!tl.clientWidth) return; // hidden: drawn when it shows
+  const k = tl.querySelector('.nowk'), b = tl.querySelector('.nowin'), a = k || b; if (!a) return;
+  const card = a.closest('.ent') && a.closest('.ent').querySelector(':scope > .it'); if (!card) return;
+  const T = tl.getBoundingClientRect(), A = a.getBoundingClientRect(), C = card.getBoundingClientRect();
+  const y = k ? A.top + A.height / 2 - T.top : A.bottom - 1.5 - T.top, x = C.left - T.left;
+  const el = document.createElement('div');
+  el.className = 'nowx'; el.style.top = Math.round(y) + 'px';
+  // a card with nothing inside: its own bar shows the progress; a faint stretch joins the dot to it
+  const gap = k ? 0 : b.getBoundingClientRect().left - C.left;
+  el.innerHTML = '<span>' + fmtMin(nowMin()) + '</span><b style="left:' + x + 'px"></b>' +
+    (k ? '<i style="left:' + x + 'px"></i>' : gap > 6 ? '<i style="left:' + x + 'px;right:auto;width:' + Math.round(gap) + 'px"></i>' : '');
+  tl.appendChild(el);
+}
 /** "Free · 3½h" with one small bar per hour (a half bar for a half hour), so a long gap looks long. */
 function freeBlock(ymd, s, e) {
   const bars = ticks(e - s);
@@ -846,7 +898,7 @@ function freeBlock(ymd, s, e) {
     '</span><span class="pl">+<span class="ad"> Add</span></span></button>';
 }
 
-function card(it, r, ymd, past, kids) {
+function card(it, r, ymd, past, kids, nowbar) {
   if (it.k === 'task') {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + ' · </span>' : '';
     return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
@@ -856,7 +908,7 @@ function card(it, r, ymd, past, kids) {
   const sp = spanIn(it, ymd);
   const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + ' · </span>' : '';
   const sub = it.pending ? 'Adding…' : it.allDay ? it.cal : it.cal + (it.location ? ' · ' + it.location : '');
-  return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' +
+  return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + (nowbar ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + (nowbar || '') +
     (sp && !it.allDay ? '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' : '') + '<div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
     (it.urgent ? '<span class="tag"><span class="lg">Must-not-miss</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
@@ -1716,7 +1768,7 @@ function placeBar() {
   ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', placeBar); visualViewport.addEventListener('scroll', placeBar); }
-window.addEventListener('resize', () => { placeBar(); if (VIEW === 'home' && MODE !== 'week') jumpTo(SEL); });
+window.addEventListener('resize', () => { placeBar(); if (VIEW === 'home' && MODE !== 'week') { jumpTo(SEL); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc) placeNow(tc); } });
 setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !SW.row && !SW.open && !document.hidden && document.activeElement !== $('ask')) render(); }, 60000);
 
 // pull down to refresh
