@@ -109,6 +109,12 @@
   .ent { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 8px; margin-bottom: 5px; align-items: start; }
   .ent .t { text-align: right; font-size: 12px; color: #c4c7c5; padding-top: 7px; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .ent .t span { display: block; font-size: 11px; color: var(--dim); }
+  /* Overlaps: something that starts before the one above it ends slides up over its bottom, a step to the right,
+     and says what it overlaps (9:45–10:45 and 10–11). */
+  .ent.ovl > .it, .kid.ovl { margin-left: 12px; position: relative; box-shadow: 0 -3px 12px rgba(0,0,0,.5); }
+  .kid.ovl { margin-left: 10px; }
+  .ovt { color: #fdd663; font-weight: 600; }
+  .three .ent.ovl > .it, .three .kid.ovl { margin-left: 6px; }
   .it { background: var(--card); border-radius: 10px; padding: 6px 10px; border-left: 4px solid var(--c, var(--blue)); cursor: pointer; }
   .it .nm { font-size: 15px; font-weight: 600; word-break: break-word; line-height: 1.3; }
   .it .sb { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -159,6 +165,8 @@
   .done .ck { background: var(--green); border-color: var(--green); }
   .done .ck::after { content: ''; width: 6px; height: 11px; border: solid #0d3b1e; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
   .done .nm { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+  /* the next time of a repeating task, before Google Tasks shows it: faint, a dashed circle, ↻ */
+  .ghost { opacity: .6; } .ghost .ck { border-style: dashed; }
   .kids { margin-top: 7px; display: flex; flex-direction: column; gap: 5px; }
   /* inside a bigger event: the same card, smaller; each level a shade apart so three deep still reads */
   .it:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--card)); }
@@ -254,8 +262,13 @@
   .slhd .pick.mini { position: relative; overflow: hidden; color: var(--blue); background: transparent; border: 1px solid #444746; }
   .slhd .mini.on { background: var(--blue); color: var(--onblue); }
   .slhd .pick input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; margin: 0; padding: 0; border: 0; -webkit-appearance: none; appearance: none; }
-  .slide { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain;
-    margin: 0 -18px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
+  /* The edges fade with two gradient covers, not a mask: a mask made the first opening of "When" stall for a frame
+     (about 100ms on a phone) while every chip was painted through it. */
+  .slw { position: relative; margin: 0 -18px; }
+  .slw::before, .slw::after { content: ''; position: absolute; top: 0; bottom: 0; width: 18%; z-index: 1; pointer-events: none; }
+  .slw::before { left: 0; background: linear-gradient(90deg, var(--card), transparent); }
+  .slw::after { right: 0; background: linear-gradient(270deg, var(--card), transparent); }
+  .slide { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
   .slide::-webkit-scrollbar { display: none; }
   .slide .track { display: flex; gap: 6px; width: max-content; padding: 4px calc(50% - 34px); }
   .slide .si { flex: 0 0 auto; min-width: 68px; scroll-snap-align: center; padding: 9px 10px; border-radius: 14px; background: var(--chip); color: #c4c7c5;
@@ -292,7 +305,7 @@
   .whenbtn.open .chev { transform: rotate(90deg); }
   .fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .26s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
   .fold.open { grid-template-rows: 1fr; opacity: 1; }
-  .foldin { overflow: hidden; min-height: 0; }
+  .foldin { overflow: hidden; min-height: 0; margin: 0 -18px; padding: 0 18px; } /* the strips inside reach the screen's edges */
   .opts .pick, .pickbtn { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .opts .pick { font-size: 14px; font-weight: 500; border-radius: 18px; padding: 7px 12px; border: 2px solid transparent; }
   .opts .pick.more { background: transparent; border: 1px solid #444746; color: var(--blue); }
@@ -445,7 +458,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.4';
+const APP_VERSION = 'v1.1.5';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -848,7 +861,10 @@ function colHtml(ymd, today) {
   if (isToday && !holder) entries.push({ s: nm, now: true });
   entries.sort((a, b) => a.s - b.s || (a.now ? -1 : b.now ? 1 : 0) || (a.free ? 1 : 0) - (b.free ? 1 : 0));
 
+  // overlaps at the top level: what's above that ends last, and whether it's right above (no now line between)
+  let top = null, prevItem = false;
   entries.forEach(en => {
+    if (!en.it) prevItem = false;
     if (en.now) { t += '<div class="nowl"><span>' + fmtMin(nm) + '</span><i></i></div>'; return; }
     if (en.free) { t += '<div class="ent"><div class="t">' + fmtMin(en.free[0]) + '</div>' + freeBlock(ymd, en.free[0], en.free[1]) + '</div>'; return; }
     const it = en.it, past = it.k === 'event' && it.end <= Date.now();
@@ -866,33 +882,38 @@ function colHtml(ymd, today) {
       const dur = psp.e - psp.s;
       const pxMin = mine ? Math.min(0.5, Math.max(0.2, 110 / dur)) : Math.min(0.2, Math.max(0.08, 45 / dur)), cap = mine ? 90 : 30;
       const gap = min => { const px = Math.round(Math.min(cap, min * pxMin)); return px >= 5 ? '<div class="nowgap" style="height:' + px + 'px"></div>' : ''; };
-      let h = '', at = psp.s;
+      let h = '', at = psp.s, top = null; // top: the sibling above that ends last
       nodes.forEach((n, i) => {
         h += gap(n.sp.s - at);
-        h += kid(n, n === inner, mine, psp, i === nodes.length - 1);
+        h += kid(n, n === inner, mine, psp, i === nodes.length - 1, overlap(top, n.sp, 11));
+        if (n.it.k === 'event' && (!top || n.sp.e > top.sp.e)) top = n;
         at = Math.max(at, n.it.k === 'task' ? n.sp.s : n.sp.e);
       });
       h += gap(psp.e - at);
       return '<div class="kids' + (mine ? ' nowlist" data-s="' + psp.s + '" data-e="' + psp.e : '') + '">' + h + '</div>';
     };
     // what's inside looks like the big card: a color strip for events, a check circle for tasks
-    const kid = (n, here, timed, psp, last) => {
+    const kid = (n, here, timed, psp, last, ov) => {
       // runs past the end of the card it's in: the last one inside sticks out below it, by about 1px for 2 minutes
       const spill = psp && n.sp.e > psp.e, stick = spill && last ? Math.round(Math.min(44, Math.max(12, (n.sp.e - psp.e) / 2))) : 0;
       if (stick) out = Math.max(out, stick);
-      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '');
+      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '') + (ov ? ' ovl' : '');
+      const ovs = ov ? ';margin-top:-' + ov.pull + 'px' : '', ovt = ov ? '<span class="ovt"> · ⧉ overlaps ' + esc(ov.name) + '</span>' : '';
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
-      if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + cls + '" data-r="' + r + '"' + at + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
-        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
-      return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + (stick ? ';--stick:' + stick + 'px' : '') + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
+      if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + (k.ghost ? ' ghost' : '') + cls + '" data-r="' + r + '"' + at + (ovs ? ' style="' + ovs.slice(1) + '"' : '') + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
+        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + ovt + (k.ghost ? '<span class="rest"> · ↻ ' + esc(k.every || 'Repeats') + '</span>' : k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
+      return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + (stick ? ';--stick:' + stick + 'px' : '') + ovs + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
-        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
+        '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + ovt + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
         esc(shortCal(k.cal) + (k.location ? ' · ' + k.location : '')) + '</span></div>' + (n.kids.length ? list(n.kids, here, sp) : '') + '</div>';
     };
     const here = en === holder;
     if (en.kids.length) kids = list(en.kids, here, en);
-    t += '<div class="ent"' + (out ? ' style="margin-bottom:' + (out + 8) + 'px"' : '') + '><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '') + '</div>';
+    const ov = overlap(top, en), st = (ov && prevItem ? 'margin-top:-' + ov.pull + 'px;' : '') + (out ? 'margin-bottom:' + (out + 8) + 'px' : '');
+    t += '<div class="ent' + (ov ? ' ovl' : '') + '"' + (st ? ' style="' + st + '"' : '') + '><div class="t">' + tl + '</div>' + card(it, row(it), ymd, past, kids, it.k === 'event' && !it.allDay && going(en) && !en.kids.length ? nowBar(en, here) : '', ov && ov.name) + '</div>';
+    if (it.k === 'event' && (!top || en.e > top.sp.e)) top = { it, sp: { s: en.s, e: en.e } };
+    prevItem = true;
   });
   if (anyTime.length) {
     t += '<div class="anyh">Any time</div>';
@@ -902,6 +923,16 @@ function colHtml(ymd, today) {
   const doneN = items.filter(i => i.done).length;
   if (doneN) t += '<button class="hidedone">' + (HIDEDONE ? 'Show ' + doneN + ' done' : 'Hide done') + '</button>';
   return h + '<div class="tl">' + t + '</div>';
+}
+
+/**
+ * Does sp start before `top` (the event above that ends last) is over? Then {name, pull}: how far its card slides up
+ * over the one above, more the more of that one it overlaps (8–24px; inside a card, where the time is on the card, up to max).
+ */
+function overlap(top, sp, max) {
+  if (!top || sp.s >= top.sp.e) return null;
+  const f = (top.sp.e - sp.s) / Math.max(1, top.sp.e - top.sp.s);
+  return { name: top.it.name, pull: Math.round(Math.min(max || 24, Math.max(8, f * 30))) };
 }
 
 /** One small bar per hour, a half bar for a half hour (at least one; at most 12, then a +). */
@@ -952,12 +983,13 @@ function freeBlock(ymd, s, e) {
     '</span><span class="pl">+<span class="ad"> Add</span></span></button>';
 }
 
-function card(it, r, ymd, past, kids, nowbar) {
+function card(it, r, ymd, past, kids, nowbar, ovl) {
+  const ovt = ovl ? '<span class="ovt">⧉ overlaps ' + esc(ovl) + '<span class="sep"> · </span></span>' : '';
   if (it.k === 'task') {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + '<span class="sep"> · </span></span>' : '';
-    return '<div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
+    return '<div class="it task' + (it.done ? ' done' : '') + (it.ghost ? ' ghost' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
       (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') +
-      '</div><div class="sb">' + tm + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.cal || '') + '</span></div></div></div>';
+      '</div><div class="sb">' + tm + ovt + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
   }
   const sp = spanIn(it, ymd);
   const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + '<span class="sep"> · </span></span>' : '';
@@ -965,7 +997,7 @@ function card(it, r, ymd, past, kids, nowbar) {
   return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + (nowbar ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + (nowbar || '') +
     (sp && !it.allDay ? '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' : '') + '<div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
-    (it.urgent ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
+    (it.urgent ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + ovt + (!ovl && !it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + '</div>';
 }
 function shortCal(s) { return String(s || '').replace(/@[\w.-]+/g, ''); }
 
@@ -1295,8 +1327,8 @@ function renderSheet() {
  */
 function slider(key, items, cur, rest) {
   const pick = cur != null && cur !== '' ? String(cur) : String(rest);
-  return '<div class="slide' + (cur == null || cur === '' ? ' none' : '') + '" data-k="' + key + '"><div class="track">' +
-    items.map(x => '<button type="button" class="si' + (String(x.v) === pick ? ' on' : '') + '" data-sv="' + esc(String(x.v)) + '">' + x.html + '</button>').join('') + '</div></div>';
+  return '<div class="slw"><div class="slide' + (cur == null || cur === '' ? ' none' : '') + '" data-k="' + key + '"><div class="track">' +
+    items.map(x => '<button type="button" class="si' + (String(x.v) === pick ? ' on' : '') + '" data-sv="' + esc(String(x.v)) + '">' + x.html + '</button>').join('') + '</div></div></div>';
 }
 function centerOf(s, el) { return el.offsetLeft + el.offsetWidth / 2 - s.clientWidth / 2; }
 function initSlide(s) {
@@ -1352,7 +1384,7 @@ function sheetClick(e) {
   if (b.classList.contains('si')) { const s = b.closest('.slide'); s._user = true; s.scrollTo({ left: centerOf(s, b), behavior: 'smooth' }); if (Math.abs(s.scrollLeft - centerOf(s, b)) < 2) slideChose(s); return; }
   if (b.id === 'shWhen') { // open or close the day/time/length choices without drawing the sheet again (so it slides)
     SH.when = !SH.when; b.classList.toggle('open', SH.when); $('shFold').classList.toggle('open', SH.when);
-    if (SH.when) $('shFold').querySelectorAll('.slide').forEach(s => { const on = s.querySelector('.si.on'); if (on) s.scrollLeft = centerOf(s, on); });
+    if (SH.when) $('shFold').querySelectorAll('.slide').forEach(s => { const on = s.querySelector('.si.on'), x = on && centerOf(s, on); if (on && Math.abs(s.scrollLeft - x) > 1) s.scrollLeft = x; });
     return;
   }
   readSheetInputs();
@@ -1741,14 +1773,18 @@ $('strip').addEventListener('click', e => {
 $('days').addEventListener('click', e => {
   if (Date.now() - LP.fired < 600) return;
   const ck = e.target.closest('[data-ck]');
-  if (ck) { const it = rowItem(ck.dataset.ck); if (it && !it.pending) setDone(it, !it.done); return; }
+  if (ck) { const it = rowItem(ck.dataset.ck); if (it && it.ghost) ghostNote(it); else if (it && !it.pending) setDone(it, !it.done); return; }
   const fr = e.target.closest('[data-free]');
   if (fr) { const [y, m] = fr.dataset.free.split('|'); startAdd(y, +m); return; }
   if (e.target.closest('.sortBtn')) { openSorter(); return; }
   if (e.target.closest('.hidedone')) { HIDEDONE = !HIDEDONE; store.set('qa-hidedone', HIDEDONE); render(); return; }
   const r = e.target.closest('[data-r]');
-  if (r) { const it = rowItem(r.dataset.r); if (it && !it.pending && !it.busy) openSheet(it); }
+  if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it && !it.pending && !it.busy) openSheet(it); }
 });
+// The next time of a repeating task: Google Tasks only lets anything see it (and tick it off) on its day.
+function ghostNote(it) {
+  toast('↻ ' + it.name + ' repeats (' + (it.every || 'it repeats').toLowerCase() + '). Google Tasks adds this one on ' + dayName(it.due, true) + '; tick it off then.');
+}
 
 // long-press: on a day in the strip, or on a day's timeline, to add there (a free slot adds at its time)
 const LP = { t: 0, x: 0, y: 0, fired: 0 };
