@@ -199,6 +199,10 @@
   .done .nm { text-decoration: line-through; color: var(--muted); font-weight: 500; }
   /* the next time of a repeating task, before Google Tasks shows it: faint, a dashed circle, ↻ */
   .ghost { opacity: .6; } .ghost .ck { border-style: dashed; }
+  /* snoozed: its reminders are paused until then (it stays on its day) */
+  .snz { color: #c58af9; font-weight: 600; }
+  .snzbox { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #c58af9 12%, var(--bg)); font-size: 14px; line-height: 1.35; display: flex; gap: 10px; align-items: center; }
+  .snzbox span { flex: 1; } .snzbox button { font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 12px; background: var(--chip); flex: 0 0 auto; }
   .kids { margin-top: 7px; display: flex; flex-direction: column; gap: 5px; }
   /* inside a bigger event: the same card, smaller; each level a shade apart so three deep still reads */
   .it:not(.task) { background: color-mix(in srgb, var(--c, var(--blue)) 9%, var(--card)); }
@@ -566,7 +570,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.10';
+const APP_VERSION = 'v1.1.11';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1012,7 +1016,7 @@ function colHtml(ymd, today) {
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
       const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + (k.ghost ? ' ghost' : '') + cls + '" data-r="' + r + '"' + at + (ovs ? ' style="' + ovs.slice(1) + '"' : '') + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
-        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (k.ghost ? '<span class="rest"> · ↻ ' + esc(k.every || 'Repeats') + '</span>' : k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
+        '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (snoozedUntil(k) ? '<span class="snz"> · 💤 until ' + esc(snoozeWhen(k.snooze)) + '</span>' : '') + (k.ghost ? '<span class="rest"> · ↻ ' + esc(k.every || 'Repeats') + '</span>' : k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
       return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + (stick ? ';--stick:' + stick + 'px' : '') + ovs + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
         '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' +
         '<div class="kn">' + (k.rep ? '<span style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + '–' + fmtMin(sp.e) + (spill ? '<span class="spl"> · runs past ' + fmtMin(psp.e) + '</span>' : '') + '<span class="rest"> · ' +
@@ -1109,7 +1113,7 @@ function card(it, r, ymd, past, kids, nowbar, grow) {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + '<span class="sep"> · </span></span>' : '';
     return '<div class="it task' + (it.done ? ' done' : '') + (it.ghost ? ' ghost' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
       (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') +
-      '</div><div class="sb">' + tm + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
+      '</div><div class="sb">' + tm + (snoozedUntil(it) ? '<span class="snz">💤 until ' + esc(snoozeWhen(it.snooze)) + '<span class="sep"> · </span></span>' : '') + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
   }
   const sp = spanIn(it, ymd);
   const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + '<span class="sep"> · </span></span>' : '';
@@ -1434,7 +1438,9 @@ function renderSheet() {
   h += '</div>';
   if (task) {
     h += it.done ? '<div class="acts"><button data-do="undone">Mark not done</button></div>'
-      : '<div class="acts"><button class="go" data-do="done">✓ Done</button><button data-do="snooze" data-arg="1h">Snooze 1h</button><button data-do="snooze" data-arg="tonight">Tonight</button><button data-do="snooze" data-arg="tomorrow">Tomorrow</button></div>';
+      : '<div class="acts"><button class="go" data-do="done">✓ Done</button><button data-do="snooze" data-arg="1h">Snooze 1h</button><button data-do="snooze" data-arg="tonight">Tonight</button><button data-do="snooze" data-arg="tomorrow">Tomorrow</button></div>' +
+        (snoozedUntil(it) ? '<div class="snzbox"><span>💤 <b>Snoozed until ' + esc(snoozeWhen(it.snooze)) + '.</b> No reminders for it till then; it stays on its day.</span><button data-do="unsnooze">Unsnooze</button></div>'
+          : '<p class="muted" style="font-size:13px;margin:8px 2px 0">Snooze pauses this task\'s reminders and stays on its day; when it ends you get one “⏰ Snooze ended” reminder.</p>');
   }
   h += '<div class="dels"><button data-do="delete">' + (it.rep ? 'Delete this one' : task ? 'Delete task' : 'Delete event') + '</button>' +
     (it.rep ? '<button data-do="deleteSeries">Delete all</button>' : '<span class="muted" style="align-self:center">Swipe down to close</span>') + '</div><div class="msg" id="shMsg"></div>';
@@ -1614,6 +1620,7 @@ function sheetAction(what, arg, btn) {
     return;
   }
   if (local) { local.busy = true; render(); }
+  if (what === 'snooze' || what === 'unsnooze') p.then(r => { if (local) { local.snooze = r.until || 0; local.busy = false; render(); } }, () => {});
   background(p);
 }
 
@@ -1668,7 +1675,7 @@ function sortClick(e) {
 function openItem(it, fromLink) {
   CUR = it; CUR.fromLink = !!fromLink;
   $('iName').textContent = (it.urgent ? '‼️ ' : '') + it.name;
-  $('iWhen').textContent = (it.when || '') + (it.late ? '  (overdue)' : '') + (it.done ? '  ✓ done' : '');
+  $('iWhen').textContent = (it.when || '') + (it.late ? '  (overdue)' : '') + (it.done ? '  ✓ done' : '') + (snoozedUntil(it) ? '  💤 snoozed until ' + snoozeWhen(it.snooze) : '');
   $('iWhere').textContent = [shortCal(it.cal), it.location ? '📍 ' + it.location : ''].filter(Boolean).join(' · ');
   $('iNotes').textContent = it.notes || '';
   say('iMsg', '');
@@ -1948,6 +1955,9 @@ $('days').addEventListener('click', e => {
   if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it && !it.pending && !it.busy) openSheet(it); }
 });
 // The next time of a repeating task: Google Tasks only lets anything see it (and tick it off) on its day.
+/** Until when a task is snoozed, or 0: "7pm" today, else "Thu 9am". */
+function snoozedUntil(it) { return it && it.k === 'task' && !it.done && it.snooze > Date.now() ? it.snooze : 0; }
+function snoozeWhen(ms) { const d = new Date(ms), t = fmtMin(d.getHours() * 60 + d.getMinutes()); return localYmd(d) === localYmd() ? t : dayName(localYmd(d)) + ' ' + t; }
 function ghostNote(it) {
   toast('↻ ' + it.name + ' repeats (' + (it.every || 'it repeats').toLowerCase() + '). Google Tasks adds this one on ' + dayName(it.due, true) + '; tick it off then.');
 }

@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.10'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.11'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -170,7 +170,7 @@ function row(parent, it, ymd, key, size, prog, f) {
     line.addSpacer(5);
   }
   // it.ghost: the next time of a repeating task, before Google Tasks shows it (faint, with ↻)
-  const nm = text(line, (it.ghost ? '↻ ' : '') + (it.urgent ? '‼️ ' : '') + it.name, size, it.done || it.ghost ? C.muted : C.text, prog ? 'bold' : 'semi');
+  const nm = text(line, (it.ghost ? '↻ ' : '') + (it.snooze > Date.now() ? '💤 ' : '') + (it.urgent ? '‼️ ' : '') + it.name, size, it.done || it.ghost ? C.muted : C.text, prog ? 'bold' : 'semi');
   if (it.k === 'event' && it.end < Date.now()) nm.textOpacity = 0.5;
   if (prog) {
     col.addSpacer(3);
@@ -501,7 +501,8 @@ function taskLine(parent, it, key, o, W) {
   const ck = r.addStack(); ck.size = new Size(8, 8); ck.cornerRadius = 4; ck.borderWidth = 1.3; ck.borderColor = it.urgent ? C.red : C.muted;
   r.addSpacer(4);
   if (it.minutes != null) { text(r, tShort(it.minutes), o.time, C.muted); r.addSpacer(3); }
-  text(r, (it.ghost ? '↻ ' : '') + (it.urgent ? '‼️ ' : '') + it.name, o.name - 1, it.ghost ? C.muted : C.text);
+  const snz = it.snooze > Date.now();
+  text(r, (it.ghost ? '↻ ' : '') + (snz ? '💤 ' : '') + (it.urgent ? '‼️ ' : '') + it.name, o.name - 1, it.ghost || snz ? C.muted : C.text);
   r.addSpacer();
 }
 /** One event as a block: tinted card, color strip, name, time (or NOW · til 11a). Content sits at the top. */
