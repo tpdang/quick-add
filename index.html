@@ -275,7 +275,7 @@
   .opts .pick input, .pickbtn input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; margin: 0; padding: 0; border: 0; -webkit-appearance: none; appearance: none; }
   .pickbtn { flex: 1; min-width: 22%; padding: 11px 8px; border-radius: 14px; background: var(--chip); font-size: 14px; font-weight: 600; }
   .box label.tall { display: block; } .box label.tall .muted { display: block; margin-bottom: 2px; font-size: 13px; }
-  .box textarea { width: 100%; line-height: 1.4; }
+  .box textarea { width: 100%; line-height: 1.4; min-height: 44px; }
   .maplink { display: block; padding: 0 14px 10px; margin-top: -4px; font-size: 14px; text-align: right; text-decoration: none; }
 
   /* one small bar per hour on timed events */
@@ -1179,6 +1179,7 @@ function openPanel() {
   clearTimeout(PANEL_T);
   const s = $('sheet'), c = $('scrim');
   s.hidden = false; c.hidden = false; s.style.transform = ''; s.scrollTop = 0;
+  s.querySelectorAll('textarea').forEach(grow); // now that it can be measured
   void s.offsetHeight; // start from below the screen
   s.classList.add('open'); c.classList.add('open');
   $('bar').hidden = true; $('answer').hidden = true;
@@ -1270,7 +1271,12 @@ function renderSheet() {
   $('sheet').innerHTML = h;
   $('sheet').querySelectorAll('textarea').forEach(grow);
 }
-function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; }
+/** Fits a text box to its text (up to about 9 lines, then it scrolls). Only while it's on screen: hidden, it measures 0. */
+function grow(t) {
+  if (!t.offsetParent) return;
+  t.style.height = 'auto';
+  t.style.height = Math.min(Math.max(t.scrollHeight + 2, 44), 220) + 'px';
+}
 function readSheetInputs() {
   if (!SH) return;
   const v = id => $(id) ? $(id).value : null;

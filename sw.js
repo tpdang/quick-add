@@ -2,7 +2,7 @@
 // The saved copy is shown at once; a fresh copy is fetched behind it and saved for next time. When this file
 // changes (VERSION below), the new version is fetched and the page switches to it right after opening.
 // Data always comes fresh from the Apps Script; only these files are cached.
-const VERSION = 'qa-11';
+const VERSION = 'qa-12';
 const FILES = ['./', 'index.html', 'parse.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
