@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.4.2'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.4.3'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -664,7 +664,10 @@ if (config.runsInWidget) {
   // from the widget's ↻: fresh data now (a second or two); the widget redraws from it when you go back home.
   // Only a problem gets a message: when it worked, there's nothing to tap.
   const err = await reload();
-  await updateSelf();
+  const newer = await updateSelf(true); // and a newer widget, right away
+  if (newer) {
+    const u = new Alert(); u.title = 'QuickCal widget updated to ' + newer; u.message = 'The new version shows from the next refresh: tap ↻ again in a moment.'; u.addAction('Done'); await u.presentAlert();
+  }
   if (err) {
     const a = new Alert();
     a.title = 'Couldn\'t reach QuickCal';
