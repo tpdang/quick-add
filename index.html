@@ -575,7 +575,7 @@
     <summary>What you can say</summary>
     <div class="gin">
       <p class="muted">To Siri ("Hey Siri, Add to Google") or in the box at the bottom. Hand-written rules, so say it about like these.</p>
-      <h3>Add</h3><ul><li>“Dentist Friday at 2”</li><li>“Brother’s wedding tomorrow 3 to 6pm”</li><li>“Dinner with Casey at seven”</li><li>“Task call mom at 5”</li><li>“Remind me to pay rent tomorrow”</li><li>“Urgent pay card Friday at 9” <span class="muted">(urgent: rings even on silent)</span></li><li>“Lunch Friday at 1 on my Work calendar”</li><li>“Milk on my Groceries list”</li><li>“Roses to gift list” <span class="muted">(naming a list makes it a task)</span></li></ul>
+      <h3>Add</h3><ul><li>“Dentist Friday at 2”</li><li>“Brother’s wedding tomorrow 3 to 6pm”</li><li>“Trip December 3rd through December 5th”, “Camping Friday to Sunday” <span class="muted">(all day, every day of it)</span></li><li>“Dinner with Casey at seven”</li><li>“Task call mom at 5”</li><li>“Remind me to pay rent tomorrow”</li><li>“Urgent pay card Friday at 9” <span class="muted">(urgent: rings even on silent)</span></li><li>“Lunch Friday at 1 on my Work calendar”</li><li>“Milk on my Groceries list”</li><li>“Roses to gift list” <span class="muted">(naming a list makes it a task)</span></li></ul>
 
       <h3>Repeat</h3><ul><li>“Gym every Monday and Wednesday at 6pm”</li><li>“Standup weekdays at 9”</li><li>“Pay rent every month on the 1st”</li><li>“Call mom every other Sunday at 5”</li><li>“Meds every day at 8am for 2 weeks”</li><li>“Delete all gym” or “Stop repeating gym”</li></ul>
 
@@ -665,7 +665,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.26';
+const APP_VERSION = 'v1.3.7';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -841,7 +841,7 @@ async function loadQuick() {
 }
 function itemsOf(ymd) {
   const base = DAYS[ymd]; if (!base) return null;
-  const extra = PENDING.filter(p => (p.k === 'task' ? p.due : p.date) === ymd && !base.some(i => i.id === p.id));
+  const extra = PENDING.filter(p => { const d = p.k === 'task' ? p.due : p.date; return (d === ymd || (p.endDate && ymd > d && ymd <= p.endDate)) && !base.some(i => i.id === p.id); });
   return extra.length ? base.concat(extra).sort((a, b) => a.sort - b.sort) : base;
 }
 function calName(id) { const c = (META && META.calendars || []).find(x => x.id === id); return c ? c.name : ''; }
@@ -1535,7 +1535,7 @@ function renderPreview() {
       if (p.kind === 'event' && p.cal) h += '<span class="cl"><i style="background:' + esc(p.cal.color || '#a8c7fa') + '"></i>' + esc(shortCal(p.cal.name)) + '</span>';
       if (p.name) h += '<span class="nmp">' + esc(p.name) + '</span>';
       if (p.repeat) h += '<span class="rp">↻ ' + esc(p.repeat.charAt(0).toUpperCase() + p.repeat.slice(1)) + '</span>';
-      else if (ymd) h += '<span class="d">' + esc(relDay(ymd)) + '</span>';
+      else if (ymd) h += '<span class="d">' + esc(relDay(ymd) + (p.kind === 'event' && p.r.endDate && s == null ? ' – ' + relDay(p.r.endDate) : '')) + '</span>';
       if (s != null && !p.r.allDay) {
         if (p.kind === 'task') h += '<span class="tt">' + fmtMin(s) + '</span>';
         else { const e = p.r.end != null ? p.r.end : s + (p.r.duration || 60); h += '<span class="tt">' + fmtMin(s) + '–' + fmtMin(e) + '</span>'; }
@@ -1556,7 +1556,7 @@ function whenReal(it) { return it && it.pending && it._ready ? it._ready : Promi
 /** "Added task: Roses · No date · Gift list" / "Added: Dentist · Fri Dec 4 2pm–3pm", before Google has it. */
 function addedText(p) {
   if (p.k === 'task') return 'Added task: ' + p.name + ' · ' + (p.due ? relDay(p.due) + (p.t1 ? ' ' + p.t1 : '') : 'No date') + (p.cal ? ' · ' + p.cal : '');
-  return 'Added: ' + p.name + ' · ' + relDay(p.date) + ' ' + (p.allDay ? 'all day' : p.t1 + '–' + p.t2);
+  return 'Added: ' + p.name + ' · ' + relDay(p.date) + (p.endDate ? ' – ' + relDay(p.endDate) : '') + ' ' + (p.allDay ? 'all day' : p.t1 + '–' + p.t2);
 }
 let PENDING = [], PN = 0;
 function pendingItem(pl, raw) {
@@ -1572,7 +1572,7 @@ function pendingItem(pl, raw) {
   if (!allDay && e <= s) e += 1440;
   return { k: 'event', pending: true, id: 'pending' + (++PN), c: p.cal && p.cal.id, cal: p.cal ? p.cal.name : '', color: p.cal ? p.cal.color : '#a8c7fa',
     name, urgent: p.urgent, date: ymd, allDay, rep: !!p.repeat, location: '',
-    st: allDay ? dateOf(ymd).getTime() : dateOf(ymd, s).getTime(), end: allDay ? dateOf(addDays(ymd, 1)).getTime() : dateOf(ymd, e).getTime(),
+    st: allDay ? dateOf(ymd).getTime() : dateOf(ymd, s).getTime(), end: allDay ? dateOf(addDays(allDay && p.r.endDate > ymd ? p.r.endDate : ymd, 1)).getTime() : dateOf(ymd, e).getTime(), endDate: allDay && p.r.endDate > ymd ? p.r.endDate : null,
     startMin: allDay ? null : s, endMin: allDay ? null : e % 1440, sort: allDay ? -1 : s, t1: allDay ? 'All day' : fmtMin(s), t2: allDay ? '' : fmtMin(e) };
 }
 async function send() {
@@ -1661,7 +1661,8 @@ function openSheet(it) {
   SH = task
     ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
-        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false, endMode: store.get('qa-endmode', false) };
+        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false, endMode: store.get('qa-endmode', false),
+        endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null };
   renderSheet();
   openPanel();
 }
@@ -1670,12 +1671,15 @@ function opt(label, on, data, extra) { return '<button class="' + (on ? 'on ' : 
 function picker(label, type, id, value, on) {
   return '<label class="pick' + (on ? ' on' : ' more') + '">' + label + '<input type="' + type + '" id="' + id + '" value="' + esc(value) + '" aria-label="' + label + '"></label>';
 }
+/** An all-day event's last day (its first, when it's one day). */
+function lastDay() { return SH.endDate && SH.endDate > SH.date ? SH.endDate : SH.date; }
+function daysFrom(a, b) { return Math.round((dateOf(b) - dateOf(a)) / 864e5); }
 /** "Tomorrow · 2pm–3pm (1 hour)" */
 function whenText() {
   if (!SH.date) return 'No date';
   const d = relDay(SH.date);
   if (CUR.k === 'task') return d + (SH.time != null ? ' · ' + fmtMin(SH.time) : '');
-  if (SH.allDay) return d + ' · All day';
+  if (SH.allDay) { const n = daysFrom(SH.date, lastDay()); return n ? d + ' – ' + relDay(lastDay()) + ' · ' + (n + 1) + ' days' : d + ' · All day'; }
   return d + ' · ' + fmtMin(SH.time) + '–' + fmtMin(SH.time + SH.len) + ' (' + fmtDur(SH.len) + ')';
 }
 function renderSheet() {
@@ -1708,6 +1712,12 @@ function renderSheet() {
     const endMode = !!SH.endMode, len = SH.len || 60;
     f += '<div class="slhd"><span class="ampm">' + opt('Length', !endMode, 'data-lmode="len"', 'mini') + opt('Ends', endMode, 'data-lmode="end"', 'mini') +
       '</span><span class="lab"></span>' + opt('All day', SH.allDay, 'data-len="allday"', 'mini') + '</div>';
+    if (SH.allDay) { // all day: through which day (a trip, a conference)
+      const last = lastDay(), ends = []; for (let i = 0; i <= 60; i++) ends.push(addDays(SH.date, i));
+      if (!ends.includes(last)) { ends.push(last); ends.sort(); }
+      f += '<div class="slhd"><span class="lab">Through</span></div>' +
+        slider('edate', ends.map(y => ({ v: y, html: (y === SH.date ? 'Same day' : esc(dayName(y))) + '<small>' + esc(monthDay(y)) + '</small>' })), last, SH.date);
+    }
     if (endMode) {
       const st = SH.time == null ? 9 * 60 : SH.time, ends = [];
       for (let m = 5; m <= 16 * 60; m += 5) ends.push(m);
@@ -1785,9 +1795,10 @@ function initSlide(s) {
 function slideChose(s) {
   const on = s.querySelector('.si.on'); if (!on || !SH) return;
   readSheetInputs();
-  const v = on.dataset.sv, k = s.dataset.k, redraw = SH.allDay && /^len/.test(k);
+  const v = on.dataset.sv, k = s.dataset.k, redraw = SH.allDay && (/^len/.test(k) || k === 'date');
   s.classList.remove('none');
-  if (k === 'date') SH.date = v;
+  if (k === 'date') { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = v; SH.endDate = n ? addDays(v, n) : SH.endDate && SH.endDate < v ? v : SH.endDate; } // (a 3-day trip stays 3 days)
+  else if (k === 'edate') SH.endDate = v;
   else if (k === 'time') { SH.time = +v; if (CUR.k === 'event') SH.allDay = false; }
   else if (k === 'th' || k === 'tm') { // a task's hour or minutes (the other stays)
     const t = SH.time == null ? 9 * 60 : SH.time;
@@ -1853,7 +1864,7 @@ function sheetClick(e) {
   if ('date' in d) SH.date = d.date;
   else if ('time' in d) SH.time = d.time === '' ? null : +d.time;
   else if (d.lmode) { SH.endMode = d.lmode === 'end'; store.set('qa-endmode', SH.endMode); }
-  else if (d.len) { if (d.len === 'allday') SH.allDay = true; else { SH.len = +d.len; if (SH.allDay) { SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; } } }
+  else if (d.len) { if (d.len === 'allday') { SH.allDay = true; SH.endDate = lastDay(); } else { SH.len = +d.len; if (SH.allDay) { SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; } } }
   else if (d.cal) SH.cal = d.cal;
   else if (d.list) SH.list = d.list;
   else if (b.id === 'shSave') return saveSheet();
@@ -1865,7 +1876,7 @@ function sheetClick(e) {
 function sheetChange(e) {
   if (!SH) return;
   const t = e.target;
-  if (t.id === 'shDate' && t.value) SH.date = t.value;
+  if (t.id === 'shDate' && t.value) { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = t.value; if (n) SH.endDate = addDays(t.value, n); }
   else if (t.id === 'shTime' && t.value) { const p = t.value.split(':'); SH.time = +p[0] * 60 + +p[1]; if (CUR.k === 'event') SH.allDay = false; }
   else return;
   readSheetInputs();
@@ -1877,7 +1888,7 @@ function sheetChange(e) {
 // ---------- changes shown before Google confirms them ----------
 let OP_AT = 0; // when the last change was sent: a load that started before it is out of date
 function findLocal(it) { for (const y of Object.keys(DAYS)) { const f = DAYS[y].find(i => i.k === it.k && i.id === it.id); if (f) return f; } return null; }
-function removeLocal(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => i !== it && !(it.k === 'task' && i.k === 'task' && i.id === it.id)); }); }
+function removeLocal(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => i !== it && !(it.k === 'task' && i.k === 'task' && i.id === it.id) && !(it.k === 'event' && i.k === 'event' && i.id === it.id && i.st === it.st)); }); }
 function insertLocal(it, y) { if (y && DAYS[y]) DAYS[y] = DAYS[y].concat(it).sort((a, b) => a.sort - b.sort); }
 /** Runs a change in the background; toast when done (the script's message unless one is given), then reload. */
 let OPS = 0; // changes still on their way to Google
@@ -1924,9 +1935,10 @@ function applyLocal(it, S, descChanged) {
     it.location = S.loc; if (descChanged) it.notes = S.desc;
     if (S.cal !== it.c) { const c = ((META && META.calendars) || []).find(x => x.id === S.cal); it.c = S.cal; if (c) { it.cal = c.name; it.color = c.color; } }
     it.date = S.date; it.allDay = S.allDay;
-    if (S.allDay) Object.assign(it, { st: dateOf(S.date).getTime(), end: dateOf(addDays(S.date, 1)).getTime(), startMin: null, endMin: null, sort: -1, t1: 'All day', t2: '' });
+    if (S.allDay) Object.assign(it, { st: dateOf(S.date).getTime(), end: dateOf(addDays(S.endDate > S.date ? S.endDate : S.date, 1)).getTime(), startMin: null, endMin: null, sort: -1, t1: 'All day', t2: '' });
     else { const e = S.time + S.len; Object.assign(it, { st: dateOf(S.date, S.time).getTime(), end: dateOf(S.date, e).getTime(), startMin: S.time, endMin: e % 1440, sort: S.time, t1: fmtMin(S.time), t2: fmtMin(e) }); }
-    insertLocal(it, S.date);
+    // every day it covers (all day over several days)
+    for (let y = S.date, last = S.allDay && S.endDate > S.date ? S.endDate : S.date; y <= last; y = addDays(y, 1)) insertLocal(it, y);
   }
   render();
 }
@@ -1938,7 +1950,7 @@ function saveSheet() {
   const descChanged = !task && S.desc !== (it.notes || '') && (it.notes !== undefined || S.desc.trim() !== '');
   const fields = task
     ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, toList: S.list !== it.l ? S.list : '' }
-    : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
+    : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, endDate: S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : '', start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
   const fromLink = it.fromLink;
   closeSheet();

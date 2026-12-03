@@ -58,6 +58,34 @@ function parseWhen_(text, now) {
   take(B + '(this morning|in the morning)' + E, function () { r.hint = 'am'; if (!r.date) r.date = today; });
   take(B + '(this afternoon|in the afternoon)' + E, function () { r.hint = 'pm'; if (!r.date) r.date = today; });
 
+  // A run of days (an all-day event over several days): "December 3rd through December 5th", "Dec 3 to 5",
+  // "3rd to 5th of December", "Friday to Sunday", "12/3-12/5". Read before times, or "3 to 5" would be 3pm to 5pm.
+  // r.endDate is the last day. With a time as well ("gym Monday to Friday at 6") it's one event on the first day.
+  var C = ' ?(?:through|thru|to|until|till|til|-|–) ?', ORD = '(?:st|nd|rd|th)?', NOTIME = '(?! ?(?:am|pm|:\\d|o\'?clock))';
+  function range(m1, d1, y1, m2, d2, y2) {
+    var a = {}, b = {};
+    if (setMonthDay_(a, today, m1, d1, y1) === false || !a.date) return false;
+    if (setMonthDay_(b, a.date, m2 || m1, d2, y2 || null) === false || !b.date || b.date <= a.date) return false; // ("Dec 30 to Jan 2": into next year)
+    r.date = a.date; r.endDate = b.date;
+  }
+  var yr = function (x) { return x ? (x.length === 2 ? '20' + x : x) : null; };
+  take(B + '(?:from )?' + MONTH_RE_ + ' (?:the )?(\\d{1,2})' + ORD + '(?:,? (\\d{4}))?' + C + '(?:' + MONTH_RE_ + ' )?(?:the )?(\\d{1,2})' + ORD + '(?:,? (\\d{4}))?' + NOTIME + E, function (m) {
+    return range(monthNumber_(m[1]), +m[2], m[3], m[4] ? monthNumber_(m[4]) : null, +m[5], m[6]);
+  }) ||
+  take(B + '(?:from )?(?:the )?(\\d{1,2})' + ORD + ' (?:of )?' + MONTH_RE_ + '(?:,? (\\d{4}))?' + C + '(?:the )?(\\d{1,2})' + ORD + '(?: (?:of )?' + MONTH_RE_ + ')?(?:,? (\\d{4}))?' + NOTIME + E, function (m) {
+    return range(monthNumber_(m[2]), +m[1], m[3], m[5] ? monthNumber_(m[5]) : null, +m[4], m[6]);
+  }) ||
+  take(B + '(?:from )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)' + C + '(?:the )?(\\d{1,2})' + ORD + ' (?:of )?' + MONTH_RE_ + '(?:,? (\\d{4}))?' + E, function (m) {
+    return range(monthNumber_(m[3]), +m[1], m[4], null, +m[2], m[4]);
+  }) ||
+  take(B + '(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?' + C + '(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?' + E, function (m) {
+    return range(+m[1], +m[2], yr(m[3]), +m[4], +m[5], yr(m[6]));
+  }) ||
+  take(B + '(?:from )?' + DAY_RE_ + C + DAY_RE_ + E, function (m) {
+    var t1 = weekdayNumber_(m[1]), t2 = weekdayNumber_(m[2]);
+    r.date = addDaysYmd_(today, (t1 - wd + 7) % 7); r.endDate = addDaysYmd_(r.date, ((t2 - t1 + 7) % 7) || 7);
+  });
+
   take(B + 'for (an?|one|two|three|four|five|six|half an?|\\d+(?:\\.\\d+)?) ?(hours?|hrs?|h|minutes?|mins?)' + E, function (m) {
     var n = /^half/.test(m[1]) ? 0.5 : (NUM_WORDS_[m[1]] || parseFloat(m[1]));
     r.duration = Math.round(/^h/.test(m[2]) ? n * 60 : n);
@@ -155,6 +183,7 @@ function parseWhen_(text, now) {
       .replace(new RegExp('(?:^| )' + edge + '$', 'i'), '');
   } while (title !== prev);
 
+  if (r.endDate && (r.start != null || r.duration)) delete r.endDate; // a time too: one event, on the first day
   r.title = title;
   r.hasDate = !!r.date;
   r.hasTime = r.start != null;
