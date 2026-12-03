@@ -31,8 +31,30 @@
   h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0; white-space: nowrap; }
   h1 .ver { font-size: 12px; font-weight: 500; color: var(--dim); opacity: .7; vertical-align: 4px; margin-left: 2px; }
   h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 24px 4px 8px; }
-  .h2row { display: flex; align-items: baseline; justify-content: space-between; }
-  .h2row h2 { margin-right: auto; }
+  .h2row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 24px 0 8px; }
+  .h2row h2 { margin: 0 auto 0 4px; }
+  .pill { padding: 7px 13px; border-radius: 17px; background: var(--chip); font-size: 14px; white-space: nowrap; transition: transform .12s; }
+  .pill:active { transform: scale(.94); } .pill.blue { background: var(--blue); color: var(--onblue); }
+  #app.enter { animation: fade .18s ease-out; }
+  /* a quiet button that asks twice: the second tap is red, with a bar running out */
+  .danger { display: block; margin: 26px auto 4px; padding: 9px 18px; border-radius: 18px; background: rgba(242,139,130,.12); color: var(--red); font-size: 14px;
+            position: relative; overflow: hidden; transition: background .2s, color .2s; }
+  .danger.armed { background: var(--red); color: #3b0a07; animation: nudge .35s ease-out; }
+  .danger.armed::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: rgba(0,0,0,.35); animation: drain 4s linear forwards; }
+  @keyframes drain { to { width: 0; } }
+  @keyframes nudge { 30% { transform: scale(1.08); } 60% { transform: scale(.97); } }
+  .star { width: 34px; height: 34px; border-radius: 17px; font-size: 19px; color: var(--dim); flex: none; transition: transform .2s; }
+  .star.on { color: var(--yellow); } .star.pop { animation: popin .35s cubic-bezier(.2,1.6,.4,1); }
+  /* history: swipe right to delete, left to do it again */
+  .sw { position: relative; overflow: hidden; border-top: 1px solid var(--line); transition: height .22s ease, opacity .22s; }
+  .sw:first-child { border-top: 0; }
+  .sw > .li { border-top: 0; background: var(--card); position: relative; z-index: 1; touch-action: pan-y; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .swbg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-weight: 700; font-size: 15px; }
+  .swbg span { opacity: 0; transition: opacity .15s, transform .15s; }
+  .sw.r .swbg { background: #5c2b29; color: var(--red); } .sw.r .swbg .l { opacity: 1; }
+  .sw.l .swbg { background: var(--gbg); color: var(--green); } .sw.l .swbg .rr { opacity: 1; }
+  .sw.armed.r .swbg { background: var(--red); color: #3b0a07; } .sw.armed.l .swbg { background: var(--green); color: #0d2b18; }
+  .sw.armed .swbg span { transform: scale(1.15); }
   .lnk { color: var(--blue); font-size: 15px; padding: 6px 4px; }
   .top { display: flex; align-items: center; gap: 10px; min-height: 44px; }
   .top .sp { flex: 1; }
@@ -72,7 +94,7 @@
   .week .d.today span { box-shadow: 0 0 0 2px var(--blue) inset; }
   .week .d.on.today span { box-shadow: 0 0 0 2px var(--blue); }
   .streak { font-size: 14px; color: var(--muted); margin: 8px 4px 0; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .tiles button { background: var(--card); border-radius: 16px; padding: 13px 14px; text-align: left; }
   .tiles b { display: block; font-size: 16px; } .tiles small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; }
   .tiles .ic { font-size: 20px; display: block; margin-bottom: 4px; }
@@ -99,11 +121,12 @@
   .set.done { background: var(--gbg); }
   .set .sn { height: 34px; border-radius: 8px; background: var(--chip); font-size: 14px; font-variant-numeric: tabular-nums; }
   .set .sn.t-w { color: var(--yellow); } .set .sn.t-d { color: var(--purple); } .set .sn.t-f { color: var(--red); } .set .sn.t-a { color: var(--teal); }
-  .prevs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; min-width: 0; height: 34px; align-items: center; -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
-  .prevs::-webkit-scrollbar { display: none; }
-  .prevs > * { flex: 0 0 50%; scroll-snap-align: start; text-align: center; font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; padding: 0 2px; }
-  .prevs > button { height: 34px; }
-  .sethead .prevs { height: auto; } .sethead .prevs > * { font-size: 10px; }
+  /* the past columns: one track per row, all moved together by the same swipe (so they never drift apart) */
+  .prevs { overflow: hidden; min-width: 0; height: 34px; touch-action: pan-y; -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
+  .trk { display: flex; height: 100%; align-items: center; transition: transform .3s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+  .trk > * { flex: 0 0 50%; text-align: center; font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; padding: 0 2px; }
+  .trk > button { height: 34px; }
+  .sethead .prevs { height: auto; } .sethead .trk > * { font-size: 10px; }
   .set input.as { color: var(--teal); background: #173a3a; }
   .wbox { position: relative; margin: 8px 0 4px; }
   .wheel { height: 176px; overflow-y: auto; scroll-snap-type: y mandatory; background: var(--card2); border-radius: 14px; scrollbar-width: none; -webkit-mask-image: linear-gradient(#0003, #000 35%, #000 65%, #0003); mask-image: linear-gradient(#0003, #000 35%, #000 65%, #0003); }
@@ -132,6 +155,15 @@
   .sheet2.attop { bottom: auto; top: calc(env(safe-area-inset-top) + 12px); left: 10px; right: 10px; border-radius: 20px; padding-bottom: 14px; animation: down .22s ease-out; }
   @keyframes up { from { transform: translateY(100%); } }
   @keyframes down { from { opacity: 0; transform: translateY(-14px); } }
+  /* put away: the same moves backwards, quick */
+  .ovl.bye { pointer-events: none; }
+  .ovl.bye .scrim { animation: fadeout .2s ease-in forwards; }
+  .ovl.bye .sheet2 { animation: sheetout .2s cubic-bezier(.4,0,1,1) forwards; }
+  .ovl.bye .sheet2.attop { animation: topout .17s ease-in forwards; }
+  @keyframes fadeout { to { opacity: 0; } }
+  @keyframes sheetout { to { transform: translateY(100%); } }
+  @keyframes topout { to { opacity: 0; transform: translateY(-14px); } }
+  .bye-fade { transition: opacity .22s, transform .22s !important; opacity: 0 !important; transform: translateY(8px) !important; pointer-events: none; }
   .shead { position: sticky; top: -8px; z-index: 2; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; background: var(--card); margin: -8px -14px 0; padding: 8px 14px 2px; }
   .shead .x { width: 34px; height: 34px; border-radius: 17px; background: var(--chip); color: var(--muted); font-size: 15px; justify-self: end; }
   .mt { font-size: 15px; font-weight: 700; text-align: center; padding: 10px 0 8px; color: var(--muted); }
@@ -168,6 +200,30 @@
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   .seg button { padding: 7px 12px; border-radius: 16px; background: var(--chip); font-size: 14px; }
   .seg button.on { background: var(--blue); color: var(--onblue); }
+  .seg.small button { padding: 6px 11px; font-size: 13px; }
+  .seg button.also { background: #2d4b3a; color: var(--green); } .seg button.also::before { content: '+ '; }
+  /* the exercise editor */
+  .ff { padding: 12px 2px 4px; border-top: 1px solid var(--line); }
+  .ff:first-of-type { border-top: 0; }
+  .ff > span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .ff > span small { font-weight: 500; }
+  .ffrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .addm { display: flex; gap: 8px; margin-top: 8px; } .addm input { padding: 7px 10px; font-size: 15px; } .addm button { padding: 0 14px; border-radius: 12px; background: var(--chip); }
+  .newex { padding: 6px 14px 20px; }
+  .newex h3 { margin: 10px 0 6px; font-size: 18px; }
+  /* a routine: each set planned */
+  .plan { display: grid; grid-template-columns: 34px 1fr 1fr 30px; gap: 6px; align-items: center; margin-top: 6px; }
+  .plan .sn { height: 34px; border-radius: 8px; background: var(--chip); font-size: 14px; }
+  .plan .sn.t-w { color: var(--yellow); } .plan .sn.t-d { color: var(--purple); } .plan .sn.t-f { color: var(--red); } .plan .sn.t-a { color: var(--teal); }
+  .plan input { text-align: center; padding: 7px 4px; font-weight: 600; background: var(--card2); border-color: transparent; }
+  .planh { display: grid; grid-template-columns: 34px 1fr 1fr 30px; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); text-align: center; margin-top: 8px; }
+  .srow .sub { font-size: 12px; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -4px; }
+  .srow .dots { width: 34px; }
+  .period { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 2px; touch-action: pan-y; }
+  .period button { color: var(--blue); font-size: 22px; width: 40px; height: 34px; }
+  .period button:disabled { color: var(--chip); }
+  .period b { font-size: 16px; text-align: center; }
+  .period small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
   /* rest timer */
   .rest { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 30; display: flex; align-items: center; gap: 6px;
           background: #2f3a4d; border-radius: 18px; padding: 8px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: up2 .22s ease-out; }
@@ -238,7 +294,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.5.4'; // the same number as QuickCal's
+const VERSION = 'v1.5.6'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
@@ -311,8 +367,9 @@ function fromServer(d) {
   return {
     sets: (d.sets || []).map(s => ({ id: s[0], wid: s[1], date: s[2], ex: s[3], n: s[4], w: s[5], r: s[6], note: s[7] || '', t: s[8] || '', done: s[9] === undefined ? (s[5] != null || s[6] != null) : !!s[9] })),
     workouts: (d.workouts || []).map(w => ({ id: w[0], date: w[1], name: w[2], start: w[3], end: w[4], notes: w[5] || '', routine: w[6] || '', order: w[7] || [] })),
-    exercises: (d.exercises || []).map(e => ({ name: e[0], group: e[1] || '', rest: e[2] == null ? null : e[2], note: e[3] || '' })),
-    routines: (d.routines || []).map(r => ({ id: r[0], name: r[1], items: (r[2] || []).map(i => ({ ex: i[0], sets: i[1] || 0, reps: i[2] || '' })), pos: r[3] || 0 })),
+    exercises: (d.exercises || []).map(e => ({ name: e[0], group: e[1] || '', rest: e[2] == null ? null : e[2], note: e[3] || '', muscles: e[4] || [], fav: !!e[5], type: e[6] || '', bw: e[7] == null ? null : !!e[7] })),
+    routines: (d.routines || []).map(r => ({ id: r[0], name: r[1], items: (r[2] || []).map(i => ({ ex: i[0], sets: i[1] || 0, reps: i[2] || '',
+      plan: r[4] && r[4][i[0]] ? r[4][i[0]].map(p => ({ t: p[0] || '', r: p[1], w: p[2] })) : null })), pos: r[3] || 0 })),
     body: (d.body || []).map(b => ({ date: b[0], w: b[1] })),
     prefs: d.prefs || {},
     sheet: d.sheet || ''
@@ -327,8 +384,12 @@ function applyOp(o) {
   else if (o.op === 'workout') upsert(D.workouts, { id: o.id, date: o.date, name: o.name, start: o.start || 0, end: o.end || 0, notes: o.notes || '', routine: o.routine || '', order: (o.order || []).slice() });
   else if (o.op === 'delWorkout') { D.workouts = D.workouts.filter(x => x.id !== o.id); D.sets = D.sets.filter(x => x.wid !== o.id); }
   else if (o.op === 'exercise') { if (!exRow(o.name)) D.exercises.push({ name: o.name, group: o.group || '', rest: null, note: '' }); }
-  else if (o.op === 'exInfo') { let e = exRow(o.name); if (!e) { e = { name: o.name, group: o.group || '' }; D.exercises.push(e); } e.rest = num(o.rest); e.note = o.note || ''; }
-  else if (o.op === 'routine') upsert(D.routines, { id: o.id, name: o.name, items: (o.items || []).map(i => Object.assign({}, i)), pos: o.pos || 0 });
+  else if (o.op === 'exInfo') {
+    let e = exRow(o.name); if (!e) { e = { name: o.name, group: o.group || '', muscles: [], fav: false, type: '', bw: null }; D.exercises.push(e); }
+    e.rest = num(o.rest); e.note = o.note || '';
+    if (Array.isArray(o.muscles)) { e.muscles = o.muscles.slice(); if (o.muscles[0]) e.group = o.muscles[0]; e.fav = !!o.fav; e.type = o.type || ''; e.bw = o.bw == null ? null : !!o.bw; }
+  }
+  else if (o.op === 'routine') upsert(D.routines, { id: o.id, name: o.name, items: (o.items || []).map(i => Object.assign({}, i, { plan: i.plan ? i.plan.map(p => Object.assign({}, p)) : null })), pos: o.pos || 0 });
   else if (o.op === 'delRoutine') D.routines = D.routines.filter(x => x.id !== o.id);
   else if (o.op === 'body') { D.body = D.body.filter(b => b.date !== o.date); if (num(o.weight) != null) D.body.push({ date: o.date, w: num(o.weight) }); }
   else if (o.op === 'prefs') D.prefs = { cal: o.cal, calName: o.calName };
@@ -378,7 +439,7 @@ const pad2 = n => String(n).padStart(2, '0');
 const localYmd = d => { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 const dateOf = y => { const p = y.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
 const addDays = (y, n) => { const d = dateOf(y); d.setDate(d.getDate() + n); return localYmd(d); };
-const weekOf = y => addDays(y, 1 - (dateOf(y).getDay() || 7)); // its Monday
+const weekOf = y => addDays(y, -dateOf(y).getDay()); // its Sunday (weeks start on Sunday)
 const dayLabel = y => { const t = localYmd(); return y === t ? 'Today' : y === addDays(t, -1) ? 'Yesterday' : dateOf(y).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
 const shortDay = y => dateOf(y).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const timeOf = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -415,7 +476,7 @@ function exOrder(wid) {
   setsOf(wid).forEach(s => { if (!out.includes(s.ex)) out.push(s.ex); });
   return out;
 }
-const finished = () => D.workouts.filter(w => w.id !== CUR && (w.end || D.sets.some(s => s.wid === w.id && counts(s))));
+const finished = () => D.workouts.filter(w => w.id !== CUR && !(w.id in HIDE) && (w.end || D.sets.some(s => s.wid === w.id && counts(s))));
 const wSorted = list => (list || finished()).slice().sort((a, b) => wKey(a) < wKey(b) ? 1 : -1);
 /** Each workout an exercise was in (sets that count), newest first: [{w, wid, date, sets}]. */
 function sessionsOf(ex) {
@@ -432,11 +493,34 @@ function pastSessions(ex, wid, n) {
     .filter(x => x.key < k).sort((a, b) => a.key < b.key ? 1 : -1).slice(0, n || 1);
 }
 const lastSession = (ex, wid) => pastSessions(ex, wid, 1)[0] || null;
-/** Muscle group, a body-weight exercise, its rest time, its note. */
+/** Muscle group (yours if you set them, the main one first; also: the others it works), a body-weight exercise, its rest
+ * time, its note, a favorite, the set type it starts as (a: assisted…). */
 function exMeta(name) {
-  const lib = LIBMAP[String(name).toLowerCase()], mine = exRow(name);
-  return { name, group: (lib && lib[1]) || (mine && mine.group) || 'Other', bw: !!(lib && lib[2]), rest: mine && mine.rest != null ? mine.rest : null, note: (mine && mine.note) || '' };
+  const lib = LIBMAP[String(name).toLowerCase()], mine = exRow(name), mus = mine && mine.muscles && mine.muscles.length ? mine.muscles : null;
+  return { name, group: mus ? mus[0] : (lib && lib[1]) || (mine && mine.group) || 'Other', also: mus ? mus.slice(1) : [], custom: !!mus, lib: !!lib,
+    bw: mine && mine.bw != null ? mine.bw : !!(lib && lib[2]), rest: mine && mine.rest != null ? mine.rest : null, note: (mine && mine.note) || '',
+    fav: !!(mine && mine.fav), type: (mine && mine.type) || '' };
 }
+/** An exercise's settings changed (only what's in patch): kept on the phone and in the Sheet. */
+function exSave(name, patch) {
+  const m = exMeta(name), mine = exRow(name) || {};
+  const o = Object.assign({ op: 'exInfo', name, group: m.group, rest: m.rest, note: m.note, muscles: (mine.muscles || []).slice(), fav: m.fav, type: m.type, bw: mine.bw == null ? null : mine.bw }, patch);
+  if (o.muscles.length) o.group = o.muscles[0];
+  change(o);
+}
+const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'];
+/** Every muscle to pick from: the usual ones, then any you added. */
+const allMuscles = () => { const out = MUSCLES.slice(); D.exercises.forEach(e => (e.muscles || []).forEach(m => { if (!out.some(x => x.toLowerCase() === m.toLowerCase())) out.push(m); })); return out; };
+const TYPES = { w: 'Warm-up', d: 'Drop set', f: 'To failure', a: 'Assisted' };
+const isFav = n => exMeta(n).fav;
+/** Favorites first (a list's own order after that). */
+const favFirst = list => list.filter(isFav).concat(list.filter(n => !isFav(n)));
+function toggleFav(n, el) {
+  const on = !isFav(n); exSave(n, { fav: on });
+  if (el) { el.classList.toggle('on', on); el.textContent = on ? '★' : '☆'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  return on;
+}
+const starHtml = n => '<button class="star' + (isFav(n) ? ' on' : '') + '" data-fav="' + esc(n) + '" aria-label="Favorite">' + (isFav(n) ? '★' : '☆') + '</button>';
 const restFor = ex => { const m = exMeta(ex); return m.rest != null ? m.rest : SET.rest; };
 function allNames() {
   const seen = new Set(), out = [];
@@ -462,6 +546,13 @@ function goalOf(w, ex) {
   if (!it || (!it.reps && !it.sets)) return null;
   return { text: (it.sets || '') + (it.sets && it.reps ? ' × ' : '') + (it.reps ? it.reps.replace('-', '–') + ' reps' : ' sets') };
 }
+/** The routine's set-by-set plan for an exercise in this workout ([{t, r, w}]), if you made one. */
+function planOf(w, ex) {
+  const r = w && w.routine && D.routines.find(x => x.id === w.routine), it = r && r.items.find(i => i.ex === ex);
+  return it && it.plan && it.plan.length ? it.plan : null;
+}
+/** A plan in a few words: "W 10×95 · 8×185 · 8×185" (blank numbers: "last time"). */
+const planText = pl => pl.map(p => (p.t ? { w: 'W', d: 'D', f: 'F', a: 'A' }[p.t] + ' ' : '') + (p.r == null && p.w == null ? 'last' : (p.r == null ? '?' : p.r) + (p.w != null ? (p.t === 'a' ? ' (−' + fmtW(p.w) + ')' : '×' + fmtW(p.w)) : ''))).join(' · ');
 
 // ---------- screens ----------
 function render() {
@@ -474,11 +565,14 @@ function render() {
   $('app').innerHTML = V();
   if (VIEW.v === 'routine') sortable($('rlist'), names => { const r = D.routines.find(x => x.id === VIEW.id); r.items = names.map(n => r.items.find(i => i.ex === n)); routineOp(r); });
   if (VIEW.v === 'grid') { const g = $('gw'); if (g) g.scrollLeft = g.scrollWidth; }
-  if (VIEW.v === 'workout') document.querySelectorAll('[data-exbox]').forEach(b => { const x = PREVX[b.dataset.exbox]; if (x) b.querySelectorAll('.prevs').forEach(p => { p.scrollLeft = x; }); });
+  if (VIEW.v === 'workout') document.querySelectorAll('[data-exbox]').forEach(b => { const x = PREVX[b.dataset.exbox]; if (x) b.querySelectorAll('.trk').forEach(t => { t.style.transition = 'none'; t.style.transform = 'translateX(' + (-50 * x) + '%)'; }); });
   status(); ticker(); wake(VIEW.v === 'workout' && VIEW.id === CUR);
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (PEND && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#app input, #app textarea'))) render(); }, 0));
-function go(v) { VIEW = v; save(); render.force = true; render(); scrollTo(0, 0); }
+function go(v) {
+  VIEW = v; save(); render.force = true; render(); scrollTo(0, 0);
+  const a = $('app'); a.classList.remove('enter'); void a.offsetWidth; a.classList.add('enter'); // (a new screen fades in)
+}
 const redraw = () => { render.force = true; render(); };
 
 function homeHtml() {
@@ -490,7 +584,7 @@ function homeHtml() {
   else h += '<button class="big" data-start>Start an empty workout<small>Add exercises as you go</small></button>';
   // routines
   const rs = D.routines.slice().sort((a, b) => a.pos - b.pos);
-  h += '<div class="h2row"><h2>Routines</h2>' + (rs.length > 1 ? '<button class="lnk" data-rorder>Reorder</button>' : '') + '<button class="lnk" data-newroutine>+ New</button></div>';
+  h += '<div class="h2row"><h2>Routines</h2>' + (rs.length > 1 ? '<button class="pill" data-rorder>⇅ Reorder</button>' : '') + '<button class="pill blue" data-newroutine>+ New</button></div>';
   if (rs.length) rs.forEach(r => {
     const last = wSorted().find(w => w.routine === r.id), names = r.items.map(i => i.ex);
     h += '<div class="rcard"><button class="rmain" data-routine="' + esc(r.id) + '"><b>' + esc(r.name) + '</b><small>' + (names.length ? esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '')) : 'No exercises yet') + '</small>' +
@@ -499,21 +593,24 @@ function homeHtml() {
   else h += '<p class="muted hint">One for each workout you repeat (Push, Pull, Legs…): start it with one tap, and every set is ready with last time\'s numbers. Or finish a workout and save it as one.</p>';
   // this week
   const worked = new Set(finished().concat(cur ? [cur] : []).map(w => w.date));
-  h += '<h2>This week</h2><div class="week">' + [0, 1, 2, 3, 4, 5, 6].map(i => { const y = addDays(mon, i); return '<div class="d' + (worked.has(y) ? ' on' : '') + (y === today ? ' today' : '') + '">' + 'MTWTFSS'[i] + '<span>' + dateOf(y).getDate() + '</span></div>'; }).join('') + '</div>';
+  h += '<h2>This week</h2><div class="week">' + [0, 1, 2, 3, 4, 5, 6].map(i => { const y = addDays(mon, i); return '<div class="d' + (worked.has(y) ? ' on' : '') + (y === today ? ' today' : '') + '">' + 'SMTWTFS'[i] + '<span>' + dateOf(y).getDate() + '</span></div>'; }).join('') + '</div>';
   const st = streak(), wk = [...worked].filter(y => y >= mon).length;
   h += '<div class="streak">' + (st > 1 ? '🔥 ' + st + ' weeks in a row · ' : '') + wk + (wk === 1 ? ' workout' : ' workouts') + ' this week</div>';
-  h += '<div class="tiles"><button data-go="stats"><span class="ic">📈</span><b>Stats</b><small>PRs, charts, body weight</small></button><button data-go="grid"><span class="ic">▦</span><b>Log</b><small>Every workout side by side</small></button></div>';
+  h += '<div class="tiles"><button data-go="stats"><span class="ic">📈</span><b>Stats</b><small>PRs, charts</small></button><button data-go="grid"><span class="ic">▦</span><b>Log</b><small>Side by side</small></button>' +
+    '<button data-exlist><span class="ic">🏋️</span><b>Exercises</b><small>Muscles, ★, defaults</small></button></div>';
   // history
   const done = wSorted();
   h += '<h2>History</h2>';
-  h += done.length ? '<div class="list">' + done.slice(0, HISTN).map(histItem).join('') + '</div>' + (done.length > HISTN ? '<button class="btn alt" data-more>Show more</button>' : '')
+  h += done.length ? (store.get('gym-swiped', false) ? '' : '<p class="muted hint" style="margin:-2px 4px 8px;font-size:13px">Swipe a workout right to delete it, left to do it again.</p>') +
+    '<div class="list">' + done.slice(0, HISTN).map(histItem).join('') + '</div>' + (done.length > HISTN ? '<button class="btn alt" data-more>Show more</button>' : '')
     : '<p class="muted hint">Your workouts show here.</p>';
   return h;
 }
 function histItem(w) {
   const ss = setsOf(w.id).filter(counts), prs = ss.reduce((t, s) => t + (prsOf(s).length ? 1 : 0), 0), vol = volOf(ss);
-  return '<button class="li" data-open="' + esc(w.id) + '"><span class="m"><b>' + esc(w.name || 'Workout') + '</b><small>' + dayLabel(w.date) +
-    (w.end && w.start ? ' · ' + dur(w.end - w.start) : '') + ' · ' + ss.length + ' sets' + (vol ? ' · ' + big(vol) + ' ' + UNIT : '') + (prs ? ' · 🏆 ' + prs : '') + '</small></span><span class="chev">›</span></button>';
+  return '<div class="sw" data-swipe="' + esc(w.id) + '"><div class="swbg"><span class="l">🗑 Delete</span><span class="rr">Do again ↻</span></div>' +
+    '<button class="li" data-open="' + esc(w.id) + '"><span class="m"><b>' + esc(w.name || 'Workout') + '</b><small>' + dayLabel(w.date) +
+    (w.end && w.start ? ' · ' + dur(w.end - w.start) : '') + ' · ' + ss.length + ' sets' + (vol ? ' · ' + big(vol) + ' ' + UNIT : '') + (prs ? ' · 🏆 ' + prs : '') + '</small></span><span class="chev">›</span></button></div>';
 }
 /** Weeks in a row with a workout (this week counts once it has one; until then the run up to last week). */
 function streak() {
@@ -535,19 +632,20 @@ function workoutHtml(w) {
   h += '<div class="note" id="errNote" hidden></div>';
   exOrder(w.id).forEach(ex => {
     const rows = setsOf(w.id, ex), meta = exMeta(ex), hist = pastSessions(ex, w.id, 8), goal = goalOf(w, ex), allA = rows.length && rows.every(x => x.t === 'a');
-    h += '<div class="ex" data-exbox="' + esc(ex) + '"><div class="exh"><button class="exname" data-ex="' + esc(ex) + '">' + esc(ex) + '</button><button class="dots" data-exmenu="' + esc(ex) + '" aria-label="Options for ' + esc(ex) + '">•••</button></div>';
+    h += '<div class="ex" data-exbox="' + esc(ex) + '"><div class="exh"><button class="exname" data-ex="' + esc(ex) + '">' + (meta.fav ? '<span style="color:var(--yellow)">★</span> ' : '') + esc(ex) + '</button><button class="dots" data-exmenu="' + esc(ex) + '" aria-label="Options for ' + esc(ex) + '">•••</button></div>';
     if (meta.note) h += '<div class="pin" data-exnote="' + esc(ex) + '">📌 ' + esc(meta.note) + '</div>';
     if (goal) h += '<div class="target">Goal: ' + esc(goal.text) + '</div>';
-    // Previous: the same set in past workouts, newest first (swipe sideways for older ones; the rows move together)
-    h += '<div class="sethead"><span>Set</span><div class="prevs" data-sync>' + (hist.length ? hist.map(x => '<span>' + (x.date === localYmd() ? 'Today' : (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8))) + '</span>').join('') : '<span style="flex-basis:100%">Previous</span>') +
-      '</div><span>Reps</span><span>' + (allA ? 'Assist' : UNIT) + '</span><span>✓</span></div>';
+    // Previous: the same set in past workouts, newest first (swipe sideways for older ones; every row moves with the one you swipe)
+    h += '<div class="sethead"><span>Set</span><div class="prevs" data-sync data-n="' + hist.length + '"><div class="trk">' + (hist.length ? hist.map(x => '<span>' + (x.date === localYmd() ? 'Today' : (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8))) + '</span>').join('') : '<span style="flex-basis:100%">Previous</span>') +
+      '</div></div><span>Reps</span><span>' + (allA ? 'Assist' : UNIT) + '</span><span>✓</span></div>';
     let k = 0;
+    const pl = planOf(w, ex);
     rows.forEach((s, i) => {
       if (s.t !== 'w') k++;
-      const ph = holder(rows, i, hist[0]), pr = s.done && prsOf(s).length, as = s.t === 'a';
+      const ph = holder(rows, i, hist[0], pl), pr = s.done && prsOf(s).length, as = s.t === 'a';
       h += '<div class="set' + (s.done ? ' done' : '') + '" data-sid="' + esc(s.id) + '">' +
         '<button class="sn t-' + (s.t || 'n') + '" data-type="' + esc(s.id) + '" aria-label="Set type">' + ({ w: 'W', d: 'D', f: 'F', a: 'A' }[s.t] || k) + '</button>' +
-        '<div class="prevs" data-sync>' + (hist.length ? hist.map((x, j) => { const p = prevFor(s, rows, x); return p ? '<button data-prevpick="' + esc(s.id) + '" data-j="' + j + '">' + fmtSet(p, true) + '</button>' : '<span>—</span>'; }).join('') : '<span style="flex-basis:100%">—</span>') + '</div>' +
+        '<div class="prevs" data-sync data-n="' + hist.length + '"><div class="trk">' + (hist.length ? hist.map((x, j) => { const p = prevFor(s, rows, x); return p ? '<button data-prevpick="' + esc(s.id) + '" data-j="' + j + '">' + fmtSet(p, true) + '</button>' : '<span>—</span>'; }).join('') : '<span style="flex-basis:100%">—</span>') + '</div></div>' +
         '<input class="r" inputmode="numeric" enterkeyhint="next" placeholder="' + (ph.r != null ? ph.r : '') + '" value="' + (s.r == null ? '' : s.r) + '" aria-label="Reps">' +
         '<input class="w' + (as ? ' as' : '') + '" inputmode="decimal" enterkeyhint="done" placeholder="' + (ph.w != null ? (as ? '−' : '') + fmtW(ph.w) : as ? '−' + UNIT : meta.bw ? '+' + UNIT : UNIT) + '" value="' + (s.w == null ? '' : fmtW(s.w)) + '" aria-label="' + (as ? 'Assist weight (not lifted)' : 'Weight') + '">' +
         '<button class="ck" data-check="' + esc(s.id) + '" aria-label="' + (s.done ? 'Done (tap to undo)' : 'Mark done') + '">' + (pr ? '🏆' : '✓') + '</button></div>';
@@ -560,8 +658,14 @@ function workoutHtml(w) {
     if (!CUR) h += '<button class="btn" data-again="' + esc(w.id) + '">Do this workout again</button>';
     h += '<button class="btn alt" data-saveroutine="' + esc(w.id) + '">Save as a routine</button>';
   }
-  h += '<button class="btn red" data-delw>' + (live ? 'Discard workout' : 'Delete workout') + '</button>';
+  h += '<button class="danger" data-delw>' + (live ? 'Discard workout' : 'Delete workout') + '</button>';
   return h;
+}
+/** The routine's preset for this set: warm-ups to warm-ups, the 2nd working set to the 2nd. */
+function planFor(s, rows, pl) {
+  if (!pl) return null;
+  const warm = s.t === 'w', mine = rows.filter(x => (x.t === 'w') === warm), theirs = pl.filter(x => (x.t === 'w') === warm);
+  return theirs[mine.indexOf(s)] || null;
 }
 /** The same set last time: the 2nd working set to the 2nd working set (warm-ups to warm-ups). */
 function prevFor(s, rows, last) {
@@ -569,16 +673,17 @@ function prevFor(s, rows, last) {
   const warm = s.t === 'w', mine = rows.filter(x => (x.t === 'w') === warm), theirs = last.sets.filter(x => (x.t === 'w') === warm);
   return theirs[mine.indexOf(s)] || null;
 }
-/** The grey numbers in an empty box (✓ takes them): last time's same set, else the set above. */
-function holder(rows, i, last) {
+/** The grey numbers in an empty box (✓ takes them): the routine's preset for the set, else last time's same set, else the set above. */
+function holder(rows, i, last, pl) {
+  const pre = planFor(rows[i], rows, pl), out = { w: pre ? pre.w : null, r: pre ? pre.r : null };
+  if (out.w != null && out.r != null) return out;
   for (let j = i; j >= 0; j--) {
     const s = rows[j];
     if (j < i && (rows[i].t === 'w') !== (s.t === 'w')) continue; // (warm-ups and working sets don't copy each other)
-    if (j < i && (s.w != null || s.r != null)) return { w: s.w, r: s.r };
-    const p = prevFor(s, rows, last);
-    if (p) return { w: p.w, r: p.r };
+    const p = j < i && (s.w != null || s.r != null) ? s : prevFor(s, rows, last);
+    if (p) return { w: out.w != null ? out.w : p.w, r: out.r != null ? out.r : p.r };
   }
-  return { w: null, r: null };
+  return out;
 }
 
 function summaryHtml(w) {
@@ -606,14 +711,18 @@ function routineHtml(id) {
   const r = D.routines.find(x => x.id === id);
   let h = '<div class="top"><button class="back" data-home>‹ QuickGym</button><span class="sp"></span><span class="st" id="st"></span></div>';
   h += '<input class="wname" id="rname" value="' + esc(r.name) + '" enterkeyhint="done" autocomplete="off" aria-label="Routine name">';
-  h += '<p class="muted hint" style="margin-top:6px">Drag ≡ to change the order. Reps can be a range (8-10): when you hit the top on every set, it suggests more weight.</p>';
-  h += '<div id="rlist">' + r.items.map(it => '<div class="srow tall" data-name="' + esc(it.ex) + '"><span class="grip" aria-label="Drag">≡</span><div class="sm"><span class="nm">' + esc(it.ex) + '</span><div class="ctl">' +
-    '<span class="step"><button data-rsets="-1" data-rex="' + esc(it.ex) + '" aria-label="Fewer sets">−</button><span>' + (it.sets || 3) + ' sets</span><button data-rsets="1" data-rex="' + esc(it.ex) + '" aria-label="More sets">+</button></span>' +
-    '<input class="reps" data-rreps="' + esc(it.ex) + '" value="' + esc(it.reps) + '" placeholder="8-10" inputmode="text" autocomplete="off" aria-label="Reps"><span class="muted" style="font-size:13px">reps</span></div></div>' +
-    '<button class="rm" data-rrm="' + esc(it.ex) + '" aria-label="Remove">×</button></div>').join('') + '</div>';
+  h += '<p class="muted hint" style="margin-top:6px">Drag ≡ to change the order. Reps can be a range (8-10). ••• presets each set (kind, reps, weight) and the exercise\'s own settings.</p>';
+  h += '<div id="rlist">' + r.items.map(it => {
+    const m = exMeta(it.ex), sub = it.plan ? 'Preset: ' + planText(it.plan) : m.type ? TYPES[m.type] + ' sets' : '';
+    return '<div class="srow tall" data-name="' + esc(it.ex) + '"><span class="grip" aria-label="Drag">≡</span><div class="sm"><span class="nm">' + (m.fav ? '<span style="color:var(--yellow)">★</span> ' : '') + esc(it.ex) + '</span>' +
+      (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '<div class="ctl">' +
+      '<span class="step"><button data-rsets="-1" data-rex="' + esc(it.ex) + '" aria-label="Fewer sets">−</button><span>' + (it.sets || 3) + ' sets</span><button data-rsets="1" data-rex="' + esc(it.ex) + '" aria-label="More sets">+</button></span>' +
+      '<input class="reps" data-rreps="' + esc(it.ex) + '" value="' + esc(it.reps) + '" placeholder="8-10" inputmode="text" autocomplete="off" aria-label="Reps"><span class="muted" style="font-size:13px">reps</span></div></div>' +
+      '<button class="dots" data-rmenu="' + esc(it.ex) + '" aria-label="Options for ' + esc(it.ex) + '">•••</button></div>';
+  }).join('') + '</div>';
   h += '<button class="btn alt" data-pick style="margin-top:12px">+ Add exercises</button>';
   if (!CUR && r.items.length) h += '<button class="btn" data-startr="' + esc(r.id) + '">Start this routine</button>';
-  h += '<button class="btn red" data-delr="' + esc(r.id) + '">Delete routine</button>';
+  h += '<button class="danger" data-delr="' + esc(r.id) + '">Delete routine</button>';
   return h;
 }
 
@@ -622,8 +731,8 @@ function exerciseHtml(ex) {
   const meta = exMeta(ex), bw = !all.some(s => s.w);
   const best = all.reduce((b, s) => e1rm(s) > e1rm(b || {}) ? s : b, null), heavy = all.reduce((b, s) => (s.w || 0) > ((b && b.w) || 0) ? s : b, null);
   const most = all.reduce((b, s) => (s.r || 0) > ((b && b.r) || 0) ? s : b, null), bestVol = all.reduce((b, s) => (s.w || 0) * (s.r || 0) > ((b && b.w) || 0) * ((b && b.r) || 0) ? s : b, null);
-  let h = '<div class="top"><button class="back" data-back>‹ Back</button><span class="sp"></span><span class="st" id="st"></span></div><h1 style="white-space:normal">' + esc(ex) + '</h1>';
-  h += '<div class="muted" style="margin:0 2px">' + esc(meta.group) + ' · rest ' + (restFor(ex) ? secs(restFor(ex)) : 'off') + '</div>';
+  let h = '<div class="top"><button class="back" data-back>‹ Back</button><span class="sp"></span><span class="st" id="st"></span>' + starHtml(ex) + '<button class="pill" data-exedit="' + esc(ex) + '">Edit</button></div><h1 style="white-space:normal">' + esc(ex) + '</h1>';
+  h += '<div class="muted" style="margin:0 2px">' + esc(meta.group + (meta.also.length ? ' + ' + meta.also.join(', ') : '')) + (meta.type ? ' · ' + TYPES[meta.type].toLowerCase() : '') + ' · rest ' + (restFor(ex) ? secs(restFor(ex)) : 'off') + '</div>';
   h += '<div class="pin" data-exnote="' + esc(ex) + '" style="margin:8px 2px">' + (meta.note ? '📌 ' + esc(meta.note) : '<span class="muted">📌 Add a note (seat height, grip…)</span>') + '</div>';
   h += '<div class="stats">' + (bw ? '' : '<div class="stat"><b>' + (best ? Math.round(e1rm(best)) : '—') + '</b><small>est. 1RM</small></div><div class="stat"><b>' + (heavy ? fmtSet(heavy) : '—') + '</b><small>heaviest</small></div>' +
     '<div class="stat"><b>' + (bestVol && bestVol.w ? fmtSet(bestVol) : '—') + '</b><small>best set</small></div>') +
@@ -634,7 +743,9 @@ function exerciseHtml(ex) {
   h += '<div class="seg" style="margin:14px 0 8px">' + metrics.map(([k, l]) => '<button data-metric="' + k + '"' + (METRIC === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
   const pts = ses.map(x0 => ({ date: x0.date, sets: x0.sets.filter(s => s.t !== 'a' || bw) })).map(x => ({ d: x.date, y: METRIC === 'max' ? Math.max(...x.sets.map(e1rm)) : METRIC === 'top' ? Math.max(0, ...x.sets.map(s => s.w || 0))
     : METRIC === 'reps' ? Math.max(0, ...x.sets.map(s => s.r || 0)) : x.sets.reduce((t, s) => t + (bw ? (s.r || 0) : (s.w || 0) * (s.r || 0)), 0) })).filter(p => p.y > 0);
-  h += '<div class="chart">' + chart(pts) + '</div>';
+  const cut = { '1m': addDays(localYmd(), -31), '3m': addDays(localYmd(), -92), '1y': addDays(localYmd(), -365) }[EXR] || '';
+  h += '<div class="chart">' + chart(pts.filter(p => p.d >= cut), cut && pts.length ? 'Not done in this stretch.' : '') + '</div>';
+  h += '<div class="seg small" style="margin-top:8px;justify-content:center">' + [['1m', 'Month'], ['3m', '3 months'], ['1y', 'Year'], ['all', 'All']].map(([k, l]) => '<button data-exr="' + k + '"' + (EXR === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
   if (!bw && all.length) {
     const byReps = {};
     all.forEach(s => { if (s.w && s.r && s.r <= 15 && (!byReps[s.r] || s.w > byReps[s.r].w)) byReps[s.r] = s; });
@@ -664,38 +775,75 @@ function chart(pts, label) {
   if (pts.length > 1) s += '<text x="' + (W - R) + '" y="' + (H - 6) + '" fill="#9aa0a6" font-size="11" text-anchor="end">' + shortDay(pts[pts.length - 1].d) + '</text>';
   return s + '</svg>';
 }
-/** Columns, one per week (oldest left), the last one labelled. */
-function weekBars(vals, labels, fmt) {
-  const W = 340, H = 130, T = 18, B = 20, n = vals.length, gap = 6, bw = (W - 20 - gap * (n - 1)) / n, mx = Math.max(1, ...vals);
-  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chart">';
+/** Columns (oldest left): a label under each one that has one; the biggest and the highlighted one (now) get their number. */
+function bars(vals, labs, fmt, hi) {
+  const W = 340, H = 140, T = 18, B = 22, n = vals.length, gap = n > 20 ? 2 : n > 10 ? 4 : 6, bw = (W - 20 - gap * (n - 1)) / n, mx = Math.max(1e-9, ...vals);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chart">', shown = false;
   vals.forEach((v, i) => {
-    const h = v ? Math.max(3, v / mx * (H - T - B)) : 0, x = 10 + i * (bw + gap), last = i === n - 1;
-    s += '<rect x="' + x + '" y="' + (H - B - h) + '" width="' + bw + '" height="' + h + '" rx="4" fill="' + (last ? '#a8c7fa' : '#4a5d80') + '"/>';
-    if (v && (last || v === mx)) s += '<text x="' + (x + bw / 2) + '" y="' + (H - B - h - 5) + '" fill="#e3e3e3" font-size="11" font-weight="700" text-anchor="middle">' + fmt(v) + '</text>';
+    const h = v ? Math.max(3, v / mx * (H - T - B)) : 0, x = 10 + i * (bw + gap), me = i === hi;
+    s += '<rect x="' + x + '" y="' + (H - B - h) + '" width="' + bw + '" height="' + h + '" rx="' + Math.min(4, bw / 3) + '" fill="' + (me ? '#a8c7fa' : '#4a5d80') + '"/>';
+    if (v && (me || (v === mx && !shown))) { if (v === mx) shown = true; s += '<text x="' + Math.min(W - 12, Math.max(12, x + bw / 2)) + '" y="' + (H - B - h - 5) + '" fill="#e3e3e3" font-size="11" font-weight="700" text-anchor="middle">' + fmt(v) + '</text>'; }
+    if (labs[i]) s += '<text x="' + (x + bw / 2) + '" y="' + (H - 6) + '" fill="' + (me ? '#a8c7fa' : '#9aa0a6') + '" font-size="11" text-anchor="middle">' + esc(labs[i]) + '</text>';
   });
-  s += '<text x="10" y="' + (H - 5) + '" fill="#9aa0a6" font-size="11">' + labels[0] + '</text><text x="' + (W - 10) + '" y="' + (H - 5) + '" fill="#9aa0a6" font-size="11" text-anchor="end">This week</text>';
   return s + '</svg>';
 }
+const kfmt = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1000) + 'k' : big(v);
+/** A stretch of time for Stats: this week / month / year (off: how many back), or all of it; split into columns. */
+function periodOf(r, off) {
+  const today = localYmd(), t = dateOf(today), cols = [];
+  let from, to, label, sub = '';
+  if (r === 'week') {
+    from = addDays(weekOf(today), off * 7); to = addDays(from, 6);
+    label = off === 0 ? 'This week' : off === -1 ? 'Last week' : 'Week of ' + shortDay(from); sub = shortDay(from) + ' – ' + shortDay(to);
+    for (let i = 0; i < 7; i++) { const y = addDays(from, i); cols.push({ from: y, to: y, lab: dateOf(y).toLocaleDateString('en-US', { weekday: 'narrow' }) }); }
+  } else if (r === 'month') {
+    const f = new Date(t.getFullYear(), t.getMonth() + off, 1), n = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+    from = localYmd(f); to = addDays(from, n - 1); label = f.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    for (let i = 0; i < n; i++) { const y = addDays(from, i); cols.push({ from: y, to: y, lab: i % 7 === 0 ? String(i + 1) : '' }); }
+  } else if (r === 'year') {
+    const yr = t.getFullYear() + off; from = yr + '-01-01'; to = yr + '-12-31'; label = String(yr);
+    for (let m = 0; m < 12; m++) { const f = localYmd(new Date(yr, m, 1)); cols.push({ from: f, to: localYmd(new Date(yr, m + 1, 0)), lab: 'JFMAMJJASOND'[m] }); }
+  } else {
+    const first = D.workouts.reduce((a, w) => w.date && w.date < a ? w.date : a, today); from = first; to = today; label = 'All time'; sub = 'Since ' + dateOf(first).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    const f0 = dateOf(first), months = Math.min(24, (t.getFullYear() - f0.getFullYear()) * 12 + t.getMonth() - f0.getMonth() + 1);
+    for (let m = months - 1; m >= 0; m--) { const f = new Date(t.getFullYear(), t.getMonth() - m, 1); cols.push({ from: localYmd(f), to: localYmd(new Date(f.getFullYear(), f.getMonth() + 1, 0)), lab: f.getMonth() === 0 || m === months - 1 || m === 0 ? f.toLocaleDateString('en-US', { month: 'short' }) : '' }); }
+  }
+  return { from, to, label, sub, cols, now: cols.findIndex(c => c.from <= today && today <= c.to) };
+}
+let STATR = { r: 'week', off: 0 }, STATM = 'workouts', EXR = 'all';
 
 function statsHtml() {
-  const ws = finished(), today = localYmd(), month = today.slice(0, 7), mon = weekOf(today);
-  const sets = D.sets.filter(counts), vol = volOf(sets), timed = ws.filter(w => w.end && w.start);
+  const today = localYmd(), month = today.slice(0, 7), P = periodOf(STATR.r, STATR.off), inP = y => y >= P.from && y <= P.to;
+  const allWs = finished(), ws = allWs.filter(w => inP(w.date)), sets = D.sets.filter(s => counts(s) && inP(s.date)), vol = volOf(sets), timed = ws.filter(w => w.end && w.start);
+  const time = timed.reduce((t, w) => t + w.end - w.start, 0);
   let h = '<div class="top"><button class="back" data-home>‹ QuickGym</button><span class="sp"></span><span class="st" id="st"></span></div><h1>Stats</h1>';
-  h += '<div class="stats"><div class="stat"><b>' + ws.length + '</b><small>workouts</small></div><div class="stat"><b>' + ws.filter(w => w.date.slice(0, 7) === month).length + '</b><small>this month</small></div>' +
-    '<div class="stat"><b>' + (streak() ? '🔥' + streak() : '0') + '</b><small>week streak</small></div><div class="stat"><b>' + (vol >= 1e6 ? (vol / 1e6).toFixed(1) + 'M' : vol >= 1e4 ? Math.round(vol / 1000) + 'k' : big(vol)) + '</b><small>' + UNIT + ' lifted</small></div>' +
-    '<div class="stat"><b>' + sets.length + '</b><small>sets</small></div><div class="stat"><b>' + (timed.length ? dur(timed.reduce((t, w) => t + w.end - w.start, 0) / timed.length) : '—') + '</b><small>average</small></div></div>';
-  const weeks = Array.from({ length: 12 }, (_, i) => addDays(mon, (i - 11) * 7));
-  h += '<h2>Workouts per week</h2><div class="chart">' + weekBars(weeks.map(wk => ws.filter(w => weekOf(w.date) === wk).length), weeks.map(shortDay), String) + '</div>';
-  h += '<h2>Volume per week</h2><div class="chart">' + weekBars(weeks.map(wk => volOf(sets.filter(s => weekOf(s.date) === wk))), weeks.map(shortDay), v => v >= 1e4 ? Math.round(v / 1000) + 'k' : big(v)) + '</div>';
-  const from = addDays(today, -29), byG = {};
-  sets.filter(s => s.date >= from).forEach(s => { const g = exMeta(s.ex).group; byG[g] = (byG[g] || 0) + 1; });
-  const gs = Object.keys(byG).sort((a, b) => byG[b] - byG[a]), gmax = Math.max(1, ...Object.values(byG));
-  h += '<h2>Sets per muscle · last 30 days</h2>' + (gs.length ? '<div class="bars">' + gs.map(g => '<div class="bar"><span>' + esc(g) + '</span><i style="width:' + (byG[g] / gmax * 100) + '%"></i><span>' + byG[g] + '</span></div>').join('') + '</div>' : '<p class="muted hint">Log a few workouts to see which muscles get the work.</p>');
+  // the stretch of time: week, month, year, all; ‹ › or a swipe for the ones before
+  h += '<div class="seg" style="margin-top:10px">' + [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All time']].map(([k, l]) => '<button data-stat="' + k + '"' + (STATR.r === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
+  h += '<div class="period" data-pswipe>' + (STATR.r === 'all' ? '<span></span>' : '<button data-stoff="-1" aria-label="Earlier">‹</button>') + '<b>' + esc(P.label) + (P.sub ? '<small>' + esc(P.sub) + '</small>' : '') + '</b>' +
+    (STATR.r === 'all' ? '<span></span>' : '<button data-stoff="1" aria-label="Later"' + (STATR.off >= 0 ? ' disabled' : '') + '>›</button>') + '</div>';
+  h += '<div class="stats" style="margin-top:6px"><div class="stat"><b>' + ws.length + '</b><small>workouts</small></div><div class="stat"><b>' + sets.length + '</b><small>sets</small></div>' +
+    '<div class="stat"><b>' + kfmt(vol) + '</b><small>' + UNIT + ' lifted</small></div><div class="stat"><b>' + (timed.length ? dur(time / timed.length) : '—') + '</b><small>average</small></div>' +
+    '<div class="stat"><b>' + (time ? dur(time) : '—') + '</b><small>in the gym</small></div>' +
+    (STATR.r === 'all' || STATR.off === 0 ? '<div class="stat"><b>' + (streak() ? '🔥' + streak() : '0') + '</b><small>week streak</small></div>' : '<div class="stat"><b>' + new Set(ws.map(w => w.date)).size + '</b><small>days</small></div>') + '</div>';
+  // its columns: workouts, sets, volume or time in each day (week, month) or month (year, all)
+  const MM = { workouts: ['Workouts', c => ws.filter(w => w.date >= c.from && w.date <= c.to).length, String], sets: ['Sets', c => sets.filter(s => s.date >= c.from && s.date <= c.to).length, String],
+    vol: ['Volume', c => volOf(sets.filter(s => s.date >= c.from && s.date <= c.to)), kfmt], time: ['Time', c => mins(timed.filter(w => w.date >= c.from && w.date <= c.to).reduce((t, w) => t + w.end - w.start, 0)), v => v >= 60 ? Math.floor(v / 60) + 'h' + (v % 60 ? pad2(v % 60) : '') : v + 'm'] };
+  const M = MM[STATM] ? STATM : 'workouts';
+  h += '<div class="seg small" style="margin:12px 0 8px">' + Object.keys(MM).map(k => '<button data-stm="' + k + '"' + (M === k ? ' class="on"' : '') + '>' + MM[k][0] + '</button>').join('') + '</div>';
+  h += '<div class="chart" data-pswipe>' + bars(P.cols.map(MM[M][1]), P.cols.map(c => c.lab), MM[M][2], P.now) + '</div>';
+  // muscles: the main one counts a set, each other one it works half
+  const byG = {};
+  sets.forEach(s => { const m = exMeta(s.ex); byG[m.group] = (byG[m.group] || 0) + 1; m.also.forEach(g => { byG[g] = (byG[g] || 0) + 0.5; }); });
+  const gs = Object.keys(byG).sort((a, b) => byG[b] - byG[a]), gmax = Math.max(1, ...Object.values(byG)), half = v => v % 1 ? Math.floor(v) + '½' : String(v);
+  h += '<h2>Sets per muscle · ' + esc(P.label.toLowerCase()) + '</h2>' + (gs.length ? '<div class="bars">' + gs.map(g => '<div class="bar"><span>' + esc(g) + '</span><i style="width:' + (byG[g] / gmax * 100) + '%"></i><span>' + half(byG[g]) + '</span></div>').join('') + '</div>' +
+    (D.exercises.some(e => e.muscles && e.muscles.length > 1) ? '<p class="muted hint" style="margin-top:6px;font-size:13px">Other muscles an exercise works count half a set.</p>' : '')
+    : '<p class="muted hint">No sets in this stretch. Set the muscles each exercise works in Exercises.</p>');
+  const ws0 = allWs;
   // the month
-  const m = CALM || month, first = dateOf(m + '-01'), lead = (first.getDay() + 6) % 7, days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const on = {}; ws.forEach(w => { if (w.date.slice(0, 7) === m) (on[w.date] = on[w.date] || []).push(w); });
+  const m = CALM || month, first = dateOf(m + '-01'), lead = first.getDay(), days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const on = {}; ws0.forEach(w => { if (w.date.slice(0, 7) === m) (on[w.date] = on[w.date] || []).push(w); });
   h += '<h2>Calendar</h2><div class="cal"><div class="calh"><button data-calm="-1" aria-label="Previous month">‹</button><span>' + first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + ' · ' + Object.keys(on).length + (Object.keys(on).length === 1 ? ' day' : ' days') + '</span><button data-calm="1" aria-label="Next month">›</button></div><div class="calg">' +
-    'MTWTFSS'.split('').map(c => '<i>' + c + '</i>').join('') + '<span></span>'.repeat(lead) +
+    'SMTWTFS'.split('').map(c => '<i>' + c + '</i>').join('') + '<span></span>'.repeat(lead) +
     Array.from({ length: days }, (_, i) => { const y = m + '-' + pad2(i + 1), w = on[y]; return w ? '<button class="c on' + (y === today ? ' today' : '') + '" data-open="' + esc(w[0].id) + '">' + (i + 1) + '</button>' : '<span class="c' + (y === today ? ' today' : '') + '">' + (i + 1) + '</span>'; }).join('') + '</div></div>';
   // body weight
   const body = D.body.slice().sort((a, b) => a.date < b.date ? -1 : 1), lastB = body[body.length - 1], monthAgo = body.filter(b => b.date <= addDays(today, -28)).pop();
@@ -704,10 +852,10 @@ function statsHtml() {
   const todayB = body.find(b => b.date === today);
   h += '<div class="bw"><input id="bwIn" inputmode="decimal" placeholder="Today\'s weight (' + UNIT + ')" value="' + (todayB ? fmtW(todayB.w) : '') + '" enterkeyhint="done"><button data-bw>Save</button></div>';
   // exercises, best first
-  const exs = [...new Set(sets.map(s => s.ex))].map(ex => ({ ex, s: sessionsOf(ex) })).filter(x => x.s.length).sort((a, b) => a.s[0].key < b.s[0].key ? 1 : -1);
-  if (exs.length) h += '<h2>Exercises</h2><div class="list">' + exs.map(({ ex, s }) => {
+  const exs = [...new Set(D.sets.filter(counts).map(s => s.ex))].map(ex => ({ ex, s: sessionsOf(ex), fav: isFav(ex) })).filter(x => x.s.length).sort((a, b) => b.fav - a.fav || (a.s[0].key < b.s[0].key ? 1 : -1)); // (favorites first)
+  if (exs.length) h += '<div class="h2row"><h2>Exercises</h2><button class="pill" data-exlist>Edit ›</button></div><div class="list">' + exs.map(({ ex, s, fav }) => {
     const best = Math.max(0, ...D.sets.filter(x => x.ex === ex && counts(x)).map(e1rm));
-    return '<button class="li" data-ex="' + esc(ex) + '"><span class="m"><b>' + esc(ex) + '</b><small>' + dayLabel(s[0].date) + ': ' + esc(compact(s[0].sets).join(', ')) + '</small></span>' +
+    return '<button class="li" data-ex="' + esc(ex) + '"><span class="m"><b>' + (fav ? '<span style="color:var(--yellow)">★</span> ' : '') + esc(ex) + '</b><small>' + dayLabel(s[0].date) + ': ' + esc(compact(s[0].sets).join(', ')) + '</small></span>' +
       (best ? '<span class="val">' + Math.round(best) + '<small style="display:inline;margin-left:2px">1RM</small></span>' : '') + '<span class="chev">›</span></button>';
   }).join('') + '</div>';
   return h;
@@ -729,22 +877,115 @@ function gridHtml() {
   return h;
 }
 
-// ---------- overlays: menus, the exercise finder, reorder, settings ----------
-let MENU = [], ASK = null, PK = null, PREVX = {}, SYNCING = false;
-document.addEventListener('scroll', e => {
-  const p = e.target; if (SYNCING || !p.matches || !p.matches('.prevs[data-sync]')) return;
-  const box = p.closest('[data-exbox]'); if (!box) return;
-  SYNCING = true; PREVX[box.dataset.exbox] = p.scrollLeft;
-  box.querySelectorAll('.prevs').forEach(o => { if (o !== p) o.scrollLeft = p.scrollLeft; });
-  SYNCING = false;
-}, true);
+/// ---------- overlays: menus, the exercise finder, reorder, settings ----------
+let MENU = [], ASK = null, PK = null, PREVX = {}, EDIT = null;
+/** Past columns: a sideways swipe on any row moves every row of that exercise together, then settles on a column. */
+let PV = null;
+document.addEventListener('pointerdown', e => {
+  const p = e.target.closest && e.target.closest('.prevs[data-sync]'), box = p && p.closest('[data-exbox]');
+  if (!box || +p.dataset.n < 3) { PV = null; return; }
+  PV = { box, ex: box.dataset.exbox, x0: e.clientX, y0: e.clientY, at: PREVX[box.dataset.exbox] || 0, col: p.clientWidth / 2, max: +p.dataset.n - 2, on: false, id: e.pointerId, p, last: [[e.clientX, e.timeStamp]] };
+});
+document.addEventListener('pointermove', e => {
+  if (!PV || e.pointerId !== PV.id) return;
+  const dx = e.clientX - PV.x0, dy = e.clientY - PV.y0;
+  if (!PV.on) {
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { PV = null; return; }
+    if (Math.abs(dx) < 8) return;
+    PV.on = true; try { PV.p.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+    PV.trks = [...PV.box.querySelectorAll('.trk')]; PV.trks.forEach(t => { t.style.transition = 'none'; });
+  }
+  let x = -PV.at * PV.col + dx; const lo = -PV.max * PV.col;
+  if (x > 0) x = x / 3; else if (x < lo) x = lo + (x - lo) / 3; // (a little give past the ends)
+  PV.trks.forEach(t => { t.style.transform = 'translateX(' + x + 'px)'; });
+  PV.x = x; PV.last.push([e.clientX, e.timeStamp]); if (PV.last.length > 5) PV.last.shift();
+});
+function prevsEnd(e) {
+  if (!PV || e.pointerId !== PV.id) return;
+  const v = PV; PV = null; if (!v.on) return;
+  NOCLICK = Date.now();
+  const a = v.last[0], b = v.last[v.last.length - 1], vel = (b[0] - a[0]) / Math.max(1, b[1] - a[1]); // px per ms
+  let to = Math.round(-v.x / v.col); if (Math.abs(vel) > 0.3) to = v.at + (vel < 0 ? 1 : -1) * Math.max(1, Math.abs(to - v.at));
+  to = Math.max(0, Math.min(v.max, to)); PREVX[v.ex] = to;
+  v.trks.forEach(t => { t.style.transition = ''; t.style.transform = 'translateX(' + (-50 * to) + '%)'; });
+}
+document.addEventListener('pointerup', prevsEnd); document.addEventListener('pointercancel', prevsEnd);
+let NOCLICK = 0; // (a swipe isn't a tap)
+document.addEventListener('click', e => { if (Date.now() - NOCLICK < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+/** Stats: swipe the week (month, year) sideways for the one before or after. */
+let PS = null;
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('[data-pswipe]'); PS = el && STATR.r !== 'all' ? { x0: e.clientX, y0: e.clientY, id: e.pointerId } : null; });
+document.addEventListener('pointerup', e => {
+  if (!PS || e.pointerId !== PS.id) return;
+  const dx = e.clientX - PS.x0, dy = e.clientY - PS.y0; PS = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const off = Math.min(0, STATR.off + (dx < 0 ? 1 : -1)); if (off === STATR.off) return;
+  NOCLICK = Date.now(); STATR.off = off; redraw();
+  const c = document.querySelector('.chart[data-pswipe]'); if (c) c.animate([{ opacity: 0, transform: 'translateX(' + (dx < 0 ? 24 : -24) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+});
+/** History: swipe a workout right to delete it (Undo for a few seconds), left to start it again. */
+let SW = null;
+document.addEventListener('pointerdown', e => {
+  const li = e.target.closest && e.target.closest('.sw > .li'); if (!li) { SW = null; return; }
+  SW = { li, sw: li.parentNode, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId, dx: 0 };
+});
+document.addEventListener('pointermove', e => {
+  if (!SW || e.pointerId !== SW.id) return;
+  const dx = e.clientX - SW.x0, dy = e.clientY - SW.y0;
+  if (!SW.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { SW = null; return; }
+    if (Math.abs(dx) < 10) return;
+    SW.on = true; SW.li.style.transition = 'none'; try { SW.li.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+  }
+  SW.dx = dx; const far = Math.abs(dx) > Math.min(110, SW.sw.clientWidth * .33);
+  SW.li.style.transform = 'translateX(' + dx + 'px)';
+  SW.sw.classList.toggle('r', dx > 0); SW.sw.classList.toggle('l', dx < 0);
+  if (far !== SW.sw.classList.contains('armed')) { SW.sw.classList.toggle('armed', far); if (far && navigator.vibrate) try { navigator.vibrate(8); } catch (x) { /* fine */ } }
+});
+function swipeEnd(e) {
+  if (!SW || e.pointerId !== SW.id) return;
+  const s = SW; SW = null; if (!s.on) return;
+  NOCLICK = Date.now();
+  const far = s.sw.classList.contains('armed'), wid = s.sw.dataset.swipe;
+  s.li.style.transition = '';
+  if (far && s.dx > 0) { // delete: slides off, the row closes up
+    store.set('gym-swiped', true);
+    s.li.style.transform = 'translateX(110%)';
+    setTimeout(() => { s.sw.style.height = s.sw.offsetHeight + 'px'; void s.sw.offsetHeight; s.sw.style.height = '0px'; s.sw.style.opacity = '0'; }, 160);
+    setTimeout(() => softDelete(wid), 400);
+  } else if (far && CUR) { back(); toast('Finish the workout going on first.'); }
+  else if (far) { store.set('gym-swiped', true); s.li.style.transform = 'translateX(-30%)'; setTimeout(() => again(wid), 140); }
+  else back();
+  function back() { s.li.style.transform = ''; setTimeout(() => s.sw.classList.remove('r', 'l', 'armed'), 260); }
+}
+document.addEventListener('pointerup', swipeEnd); document.addEventListener('pointercancel', swipeEnd);
+/** Deleted from the list at once; it really goes after the Undo has gone (or when you leave the app). */
+let HIDE = {};
+function softDelete(wid) {
+  Object.keys(HIDE).forEach(commitDelete);
+  HIDE[wid] = setTimeout(() => commitDelete(wid), 5200);
+  redraw();
+  toast('Workout deleted', () => { clearTimeout(HIDE[wid]); delete HIDE[wid]; redraw(); });
+}
+function commitDelete(wid) { if (!(wid in HIDE)) return; clearTimeout(HIDE[wid]); delete HIDE[wid]; change({ op: 'delWorkout', id: wid }); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(HIDE).forEach(commitDelete); });
+
 function overlay(html, cls) {
   closeOverlay();
-  const o = document.createElement('div'); o.id = 'ov';
+  const o = document.createElement('div'); o.id = 'ov'; o.className = 'ovl';
   o.innerHTML = '<div class="scrim" data-ovclose></div><div class="sheet2 ' + (cls || '') + '">' + html + '</div>';
   document.body.appendChild(o); return o;
 }
-function closeOverlay() { const o = $('ov'); if (o) o.remove(); }
+/** Put away: slides down (or up) and fades, quickly; gone from the page after. */
+function closeOverlay() {
+  const o = $('ov'); if (!o) return;
+  const a = document.activeElement; if (a && o.contains(a) && a.blur) a.blur();
+  o.removeAttribute('id'); o.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); // (a new one can open at once)
+  o.classList.add('bye'); setTimeout(() => o.remove(), 210);
+}
+/** Anything else that goes: a fade and a small drop, then gone. */
+function fadeOut(el) { if (!el || el.classList.contains('bye-fade')) return; el.classList.add('bye-fade'); setTimeout(() => el.remove(), 230); }
 /** A list of choices from the bottom: [{label, sub, act, red, on}]. */
 function menu(title, items) {
   MENU = items;
@@ -758,54 +999,120 @@ function ask(title, value, ph, onSave, many) {
   setTimeout(() => { const a = $('ask'); if (a) { a.focus(); if (a.setSelectionRange) a.setSelectionRange(a.value.length, a.value.length); } }, 60);
 }
 function toast(t, undo) {
-  document.querySelectorAll('.toast').forEach(x => x.remove());
+  document.querySelectorAll('.toast').forEach(fadeOut);
   const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = '<span>' + esc(t) + '</span>' + (undo ? '<button>Undo</button>' : '');
-  if (undo) d.querySelector('button').onclick = () => { d.remove(); undo(); };
+  if (undo) d.querySelector('button').onclick = () => { fadeOut(d); undo(); };
   document.body.appendChild(d);
-  setTimeout(() => { d.style.transition = 'opacity .3s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 320); }, undo ? 5000 : 2800);
+  setTimeout(() => fadeOut(d), undo ? 5000 : 2800);
 }
 
-/** Find exercises: tap a few, then Add. mode: add (to the workout), routine (to it), replace (swap one). */
+/** Find exercises: tap a few, then Add. mode: add (to the workout), routine (to it), replace (swap one), edit (your exercises: tap one to change it). */
 function openPicker(mode, target) {
-  PK = { mode, target, sel: [] };
-  overlay('<div class="prow"><input id="q" placeholder="Search, or type a new one" autocomplete="off" enterkeyhint="search"><button class="lnk" data-pkdone id="pkdone">Cancel</button></div><div class="plist" id="plist"></div>', 'tall');
+  PK = { mode, target, sel: [] }; EDIT = null;
+  overlay('<div class="prow"><input id="q" placeholder="' + (mode === 'edit' ? 'Search your exercises, or make one' : 'Search, or type a new one') + '" autocomplete="off" enterkeyhint="search"><button class="lnk" data-pkdone id="pkdone">' + (mode === 'edit' ? 'Done' : 'Cancel') + '</button></div><div class="plist" id="plist"></div>', 'tall');
   drawPick();
 }
 function drawPick() {
   const box = $('plist'); if (!box || !PK) return;
+  if (PK.make) { box.innerHTML = newExHtml(PK.make); return; }
   const q = ($('q') && $('q').value || '').trim(), ql = q.toLowerCase(), names = allNames();
   const lastDone = {}; D.sets.filter(counts).forEach(s => { if (!lastDone[s.ex] || lastDone[s.ex] < s.date) lastDone[s.ex] = s.date; });
   const item = n => {
     const meta = exMeta(n), ls = lastSession(n, '__none'), on = PK.sel.includes(n);
-    return '<button class="li pk' + (on ? ' sel' : '') + '" data-pk="' + esc(n) + '"><span class="m"><b>' + esc(n) + '</b><small>' + esc(meta.group) + (ls ? ' · last: ' + esc(compact(ls.sets.filter(s => s.t !== 'w')).join(', ')) : '') + '</small></span>' + (PK.mode === 'replace' ? '' : '<span class="tick">✓</span>') + '</button>';
+    const what = meta.group + (meta.also.length ? ' + ' + meta.also.join(', ') : '') + (meta.type ? ' · ' + TYPES[meta.type].toLowerCase() : '');
+    return '<div class="li pk' + (on ? ' sel' : '') + '" data-pk="' + esc(n) + '" role="button">' + starHtml(n) + '<span class="m"><b>' + esc(n) + '</b><small>' + esc(what) + (ls ? ' · last: ' + esc(compact(ls.sets.filter(s => s.t !== 'w')).join(', ')) : '') + '</small></span>' +
+      (PK.mode === 'replace' ? '' : PK.mode === 'edit' ? '<span class="chev">›</span>' : '<span class="tick">✓</span>') + '</div>';
   };
   let h = '';
   if (ql) {
-    const hits = names.filter(n => n.toLowerCase().includes(ql)).sort((a, b) => a.toLowerCase().indexOf(ql) - b.toLowerCase().indexOf(ql) || (lastDone[b] || '').localeCompare(lastDone[a] || ''));
+    const hits = favFirst(names.filter(n => n.toLowerCase().includes(ql)).sort((a, b) => a.toLowerCase().indexOf(ql) - b.toLowerCase().indexOf(ql) || (lastDone[b] || '').localeCompare(lastDone[a] || '')));
     h = hits.map(item).join('');
-    if (!hits.some(n => n.toLowerCase() === ql)) h += '<button class="li pk add" data-pk="' + esc(q) + '" data-new="1"><span class="m"><b>+ Create “' + esc(q) + '”</b><small>a new exercise</small></span></button>';
+    if (!hits.some(n => n.toLowerCase() === ql)) h += '<div class="li pk add" data-pk="' + esc(q) + '" data-new="1" role="button"><span class="m"><b>+ Create “' + esc(q) + '”</b><small>a new exercise: pick the muscles it works next</small></span></div>';
   } else {
-    const recent = Object.keys(lastDone).sort((a, b) => lastDone[a] < lastDone[b] ? 1 : -1).slice(0, 8);
+    const favs = names.filter(isFav), recent = Object.keys(lastDone).sort((a, b) => lastDone[a] < lastDone[b] ? 1 : -1).filter(n => !isFav(n)).slice(0, 8);
     if (PK.sel.length) h += '<div class="grp">Picked</div>' + PK.sel.map(item).join('');
-    if (recent.length) h += '<div class="grp">Recent</div>' + recent.map(item).join('');
+    if (favs.length) h += '<div class="grp">★ Favorites</div>' + favs.sort((a, b) => a.localeCompare(b)).map(item).join('');
+    if (recent.length && PK.mode !== 'edit') h += '<div class="grp">Recent</div>' + recent.map(item).join('');
     const groups = {}; names.forEach(n => { const g = exMeta(n).group; (groups[g] = groups[g] || []).push(n); });
-    Object.keys(groups).sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b)).forEach(g => { h += '<div class="grp">' + esc(g) + '</div>' + groups[g].sort((a, b) => a.localeCompare(b)).map(item).join(''); });
+    Object.keys(groups).sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b)).forEach(g => { h += '<div class="grp">' + esc(g) + '</div>' + favFirst(groups[g].sort((a, b) => a.localeCompare(b))).map(item).join(''); });
+    if (PK.mode === 'edit') h = '<p class="muted hint" style="padding:12px 14px 0">Tap one to set the muscles it works, ★ it, or what its sets start as. Type a name above to make your own.</p>' + h;
   }
   box.innerHTML = h;
-  const b = $('pkdone'); if (b) { b.textContent = PK.sel.length ? 'Add ' + PK.sel.length : 'Cancel'; b.classList.toggle('go', !!PK.sel.length); }
+  const b = $('pkdone'); if (b && PK.mode !== 'edit') { b.textContent = PK.sel.length ? 'Add ' + PK.sel.length : 'Cancel'; b.classList.toggle('go', !!PK.sel.length); }
+}
+/** A new exercise of your own: its name, the muscles it works, body weight or not. */
+function newExHtml(f) {
+  return '<div class="newex"><h3>' + esc(f.name) + '</h3><p class="muted hint" style="margin:0 0 6px">What does it work?</p>' + musclesHtml(f.main, f.also) +
+    '<div class="ff ffrow"><span style="margin:0">Done with your body weight<br><small class="muted">The weight box is extra weight (+' + UNIT + ')</small></span><button class="tog' + (f.bw ? ' on' : '') + '" data-fbw aria-label="Body weight"></button></div>' +
+    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn alt" data-fcancel style="margin:0">Back</button><button class="btn" data-fmake style="margin:0">Create</button></div></div>';
+}
+/** Main muscle (one) and the others it works (any). */
+function musclesHtml(main, also) {
+  const all = allMuscles(); also.concat(main ? [main] : []).forEach(m => { if (!all.includes(m)) all.push(m); });
+  return '<div class="ff"><span>Main muscle</span><div class="seg small">' + all.map(m => '<button data-fmain="' + esc(m) + '"' + (m === main ? ' class="on"' : '') + '>' + esc(m) + '</button>').join('') + '</div></div>' +
+    '<div class="ff"><span>Also works <small>(counts half a set each in your stats)</small></span><div class="seg small">' + all.filter(m => m !== main).map(m => '<button data-falso="' + esc(m) + '"' + (also.includes(m) ? ' class="also"' : '') + '>' + esc(m) + '</button>').join('') + '</div>' +
+    '<div class="addm"><input id="fm" placeholder="Another muscle (Lats, Rear delts…)" autocomplete="off" enterkeyhint="done"><button data-fmadd>Add</button></div></div>';
 }
 function pickTap(name, isNew) {
-  if (isNew) { name = name.replace(/\s+/g, ' ').trim().slice(0, 60); if (!name) return; name = name[0].toUpperCase() + name.slice(1); change({ op: 'exercise', name, group: '' }); }
+  if (isNew) { name = name.replace(/\s+/g, ' ').trim().slice(0, 60); if (!name) return; name = name[0].toUpperCase() + name.slice(1); PK.make = { name, main: '', also: [], bw: false }; drawPick(); if ($('q')) $('q').blur(); return; }
+  if (PK.mode === 'edit') { exEditor(name, () => openPicker('edit')); return; }
   if (PK.mode === 'replace') { closeOverlay(); replaceExercise(PK.target, name); return; }
   const i = PK.sel.indexOf(name); if (i >= 0) PK.sel.splice(i, 1); else PK.sel.push(name);
-  if (isNew && $('q')) $('q').value = '';
   drawPick();
 }
+/** Create: into your list with its muscles, then picked (or swapped in). */
+function makeEx() {
+  const f = PK && PK.make; if (!f) return;
+  const name = f.name, mus =f.main ? [f.main].concat(f.also.filter(m => m !== f.main)) : f.also.slice();
+  change({ op: 'exInfo', name, group: mus[0] || '', rest: null, note: '', muscles: mus, fav: false, type: '', bw: f.bw });
+  PK.make = null; if ($('q')) $('q').value = '';
+  if (PK.mode === 'edit') { drawPick(); toast(name + ' made.'); return; }
+  pickTap(name);
+}
+/** A muscle tapped (main, also, a new one) or body weight: in the new-exercise form, or the exercise editor. */
+function musTap(kind, v) {
+  const f = PK && PK.make && $('plist') ? PK.make : null;
+  if (kind === 'add') { v = (($('fm') || {}).value || '').replace(/[,\s]+/g, ' ').trim().slice(0, 30); if (!v) return; v = v[0].toUpperCase() + v.slice(1); kind = 'also'; }
+  if (f) {
+    if (kind === 'main') { f.main = f.main === v ? '' : v; f.also = f.also.filter(m => m !== v); }
+    else if (kind === 'also') f.also = f.also.includes(v) ? f.also.filter(m => m !== v) : f.also.concat(v);
+    else if (kind === 'bw') f.bw = !f.bw;
+    drawPick(); return;
+  }
+  if (!EDIT) return;
+  const m = exMeta(EDIT.name); let mus = [m.group].concat(m.also);
+  if (kind === 'main') mus = [v].concat(mus.slice(1).filter(x => x !== v));
+  else if (kind === 'also') mus = mus.slice(1).includes(v) ? mus.filter((x, i) => i === 0 || x !== v) : mus.concat(v);
+  if (kind === 'bw') exSave(EDIT.name, { bw: !m.bw }); else exSave(EDIT.name, { muscles: mus });
+  drawEditor();
+}
+
+/** An exercise's own settings (built in or yours): muscles, favorite, body weight, the set type it starts as, rest, note. */
+function exEditor(name, back) {
+  EDIT = { name, back: back || null }; PK = null;
+  overlay('<div class="shead"><span></span><div class="mt" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(name) + '</div><button class="x" data-ovclose aria-label="Close">✕</button></div><div id="exed"></div>' +
+    '<button class="btn" data-edone style="margin-top:14px">Done</button>');
+  drawEditor();
+}
+function drawEditor() {
+  const box = $('exed'); if (!box || !EDIT) return;
+  const ex = EDIT.name, m = exMeta(ex);
+  box.innerHTML = '<div class="ff ffrow" style="border:0"><span style="margin:0">Favorite<br><small class="muted">First in every list of exercises</small></span>' + starHtml(ex) + '</div>' +
+    musclesHtml(m.group, m.also) +
+    '<div class="ff ffrow"><span style="margin:0">Done with your body weight<br><small class="muted">The weight box is extra weight (+' + UNIT + ')</small></span><button class="tog' + (m.bw ? ' on' : '') + '" data-fbw aria-label="Body weight"></button></div>' +
+    '<div class="ff"><span>Its sets start as <small>(in new workouts and routines)</small></span><div class="seg small">' + [['', 'Working sets'], ['a', 'Assisted'], ['f', 'To failure']].map(([k, l]) => '<button data-ftype="' + k + '"' + (m.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
+    '<div class="ff ffrow"><span style="margin:0">Rest timer</span><button class="lnk" data-frest>' + (restFor(ex) ? secs(restFor(ex)) : 'Off') + (m.rest == null ? ' (default)' : '') + ' ›</button></div>' +
+    '<div class="ff ffrow"><span style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Note<br><small class="muted">' + esc(m.note || 'Seat height, grip…') + '</small></span><button class="lnk" data-fnote>' + (m.note ? 'Change' : 'Add') + ' ›</button></div>' +
+    (VIEW.v !== 'exercise' || VIEW.ex !== ex ? '<div class="ff ffrow"><span style="margin:0">History and charts</span><button class="lnk" data-fstats>Open ›</button></div>' : '') +
+    (m.custom && m.lib ? '<div class="ff ffrow"><span style="margin:0">Back to QuickGym\'s muscles<br><small class="muted">' + esc(LIBMAP[ex.toLowerCase()][1]) + '</small></span><button class="lnk" data-freset>Reset</button></div>' : '');
+}
+function editorDone() { const e = EDIT; EDIT = null; closeOverlay(); if (e && e.back) setTimeout(e.back, 60); else redraw(); }
 function pickDone() {
-  const sel = PK ? PK.sel.slice() : []; closeOverlay();
+  const sel = PK ? PK.sel.slice() : [], mode = PK && PK.mode, target = PK && PK.target; closeOverlay(); PK = null;
+  if (mode === 'edit') { redraw(); return; }
   if (!sel.length) return;
   sel.forEach(n => { if (!exRow(n)) change({ op: 'exercise', name: n, group: exMeta(n).group }); }); // (into your Sheet's list)
-  if (PK.mode === 'routine') { const r = D.routines.find(x => x.id === PK.target); sel.forEach(n => { if (!r.items.some(i => i.ex === n)) r.items.push({ ex: n, sets: workingCount(n) || 3, reps: '' }); }); routineOp(r); redraw(); }
+  if (mode === 'routine') { const r = D.routines.find(x => x.id === target); sel.forEach(n => { if (!r.items.some(i => i.ex === n)) r.items.push({ ex: n, sets: workingCount(n) || 3, reps: '', plan: null }); }); routineOp(r); redraw(); }
   else addExercises(sel);
 }
 const workingCount = ex => { const l = lastSession(ex, '__none'); return l ? l.sets.filter(s => s.t !== 'w').length : 0; };
@@ -855,6 +1162,7 @@ function settingsSheet() {
     '<div class="srow2"><span>Alert when rest is over, even in another app<br><small>Through Bark, up to 5 minutes of rest</small></span><button class="tog' + (SET.notify ? ' on' : '') + '" data-notify aria-label="Alert"></button></div>' +
     '<div class="srow2"><span>Sound when rest is over<br><small>While QuickGym is open</small></span><button class="tog' + (SET.sound ? ' on' : '') + '" data-sound aria-label="Sound"></button></div>' +
     '<div class="srow2 col"><span>Bar weight (plate calculator)</span><div class="seg">' + [45, 35, 25, 15].map(v => '<button data-setbar="' + v + '"' + (SET.bar === v ? ' class="on"' : '') + '>' + v + ' ' + UNIT + '</button>').join('') + '</div></div>' +
+    '<div class="srow2"><span>Your exercises<br><small>Muscles they work, favorites, what their sets start as</small></span><button class="lnk" data-exlist>Open ›</button></div>' +
     '<div class="srow2"><span>Plate calculator</span><button class="lnk" data-plates>Open ›</button></div>' +
     (D.sheet ? '<div class="srow2"><span>Every set, in your Google Drive</span><a class="lnk" href="' + esc(D.sheet) + '" target="_blank" rel="noopener">Open the Sheet ›</a></div>' : '') +
     (KEY ? '<div class="srow2"><span>Another phone, or the Home Screen</span><button class="lnk" data-hslink>Copy link ›</button></div>' : ''));
@@ -909,7 +1217,7 @@ function restAlert(on) {
 function restLoop() { clearInterval(RT); drawRest(); if (REST) RT = setInterval(drawRest, 250); }
 function drawRest() {
   let bar = $('rest');
-  if (!REST) { if (bar && !bar.classList.contains('over')) bar.remove(); clearInterval(RT); return; }
+  if (!REST) { if (bar && !bar.classList.contains('over')) { bar.removeAttribute('id'); bar.classList.add('bye'); setTimeout(() => bar.remove(), 260); } clearInterval(RT); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'rest'; bar.className = 'rest';
     bar.innerHTML = '<div class="fill"></div><button data-rest="-15">−15</button><button class="t" data-restpick></button><button data-rest="15">+15</button><button data-rest="skip">Skip</button>';
@@ -956,7 +1264,7 @@ function ticker() {
 // ---------- doing things ----------
 function workoutOp(w) { change({ op: 'workout', id: w.id, date: w.date, name: w.name, start: w.start, end: w.end, notes: w.notes, routine: w.routine || '', order: w.order || [] }); }
 function setOp(s) { change({ op: 'set', id: s.id, wid: s.wid, date: s.date, ex: s.ex, n: s.n, weight: s.w, reps: s.r, note: s.note || '', type: s.t || '', done: !!s.done }); }
-function routineOp(r) { change({ op: 'routine', id: r.id, name: r.name, items: r.items.map(i => ({ ex: i.ex, sets: i.sets || 3, reps: i.reps || '' })), pos: r.pos }); }
+function routineOp(r) { change({ op: 'routine', id: r.id, name: r.name, items: r.items.map(i => ({ ex: i.ex, sets: i.sets || 3, reps: i.reps || '', plan: i.plan && i.plan.length ? i.plan.map(p => ({ t: p.t || '', r: p.r, w: p.w })) : null })), pos: r.pos }); }
 function newSet(w, ex, t, n) { const s = { id: 's' + uid(), wid: w.id, date: w.date, ex, n, w: null, r: null, note: '', t: t || '', done: false }; setOp(s); return s; }
 function partOfDay() { const h = new Date().getHours(); return h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening'; }
 /** A new workout going on; sets: {exercise: [types]} ready to fill in. */
@@ -970,7 +1278,11 @@ function begin(name, routine, order, sets) {
 }
 /** The sets an exercise starts with: last time's kinds (warm-ups, assisted…), as many as the routine says, else as last time, else 3. */
 function plan(ex, n) {
-  const l = lastSession(ex, '__none');
+  const l = lastSession(ex, '__none'), def = exMeta(ex).type;
+  if (def) return plan0(ex, n, l).map(t => t === '' ? def : t); // (your default for it: working sets start as that, e.g. assisted)
+  return plan0(ex, n, l);
+}
+function plan0(ex, n, l) {
   if (!l) return Array(n || 3).fill('');
   const kinds = l.sets.map(s => s.t === 'f' ? '' : s.t), warm = kinds.filter(t => t === 'w'), work = kinds.filter(t => t !== 'w');
   if (!n) return warm.concat(work.length ? work : ['']);
@@ -981,7 +1293,7 @@ function plan(ex, n) {
 function startEmpty() { begin(partOfDay() + ' workout', '', [], {}); openPicker('add'); }
 function startRoutine(id) {
   const r = D.routines.find(x => x.id === id); if (!r) return;
-  const sets = {}; r.items.forEach(i => { sets[i.ex] = plan(i.ex, i.sets); });
+  const sets = {}; r.items.forEach(i => { sets[i.ex] = i.plan && i.plan.length ? i.plan.map(p => p.t || '') : plan(i.ex, i.sets); }); // (each set as you preset it)
   begin(r.name, r.id, r.items.map(i => i.ex), sets);
 }
 function again(wid) {
@@ -1052,8 +1364,8 @@ function setFromRow(row) {
 }
 function addSet(ex) {
   const w = workout(VIEW.id); if (!w) return;
-  const rows = setsOf(w.id, ex);
-  newSet(w, ex, '', rows.length ? rows[rows.length - 1].n + 1 : 1); redraw();
+  const rows = setsOf(w.id, ex), last = rows[rows.length - 1];
+  newSet(w, ex, exMeta(ex).type || (last && last.t === 'a' ? 'a' : ''), last ? last.n + 1 : 1); redraw(); // (as the exercise's sets start, or assisted after an assisted one)
 }
 function typeMenu(sid) {
   const s = D.sets.find(x => x.id === sid); if (!s) return;
@@ -1074,15 +1386,72 @@ function exMenu(ex) {
     { label: meta.note ? 'Change the note' : 'Add a note', sub: meta.note || 'Seat height, grip… (shows every time)', act: () => noteFor(ex) },
     { label: 'Rest timer', sub: restFor(ex) ? secs(restFor(ex)) + (meta.rest == null ? ' (your default)' : '') : 'Off', act: () => restMenu(ex) },
     { label: 'Add a warm-up set', act: () => { const rows = setsOf(w.id, ex); newSet(w, ex, 'w', rows.length ? rows[0].n - 1 : 1); redraw(); } },
+    { label: 'Edit exercise', sub: 'Muscles it works, body weight, what its sets start as', act: () => exEditor(ex) },
+    { label: meta.fav ? '★ Unfavorite' : '☆ Favorite', sub: 'Favorites come first in every list', act: () => { toggleFav(ex); redraw(); toast(ex + (isFav(ex) ? ' ★ favorite' : ' unfavorited')); } },
     { label: 'Plate calculator', act: () => plates(top || null) },
     { label: 'Reorder exercises', act: () => reorderSheet(w.id) },
     { label: 'Replace exercise', act: () => openPicker('replace', ex) },
     { label: 'Remove exercise', red: true, act: () => removeExercise(ex) }
   ]);
 }
-function noteFor(ex) {
+/** ••• on an exercise in a routine: its sets one by one, and the exercise's own settings. */
+function routineExMenu(ex) {
+  const r = D.routines.find(x => x.id === VIEW.id), it = r && r.items.find(i => i.ex === ex); if (!it) return;
   const m = exMeta(ex);
-  ask('Note for ' + ex, m.note, 'Seat height, grip, form cue…', v => { change({ op: 'exInfo', name: ex, group: m.group, rest: m.rest, note: v.trim() }); redraw(); }, true);
+  menu(ex, [
+    { label: 'Preset each set', sub: it.plan ? planText(it.plan) : 'Kind, reps and weight for every set (now: last time\'s numbers)', act: () => planSheet(ex) },
+    { label: 'Its sets start as', sub: (m.type ? TYPES[m.type] : 'Working sets') + ' (everywhere you do it)', act: () => menu('Sets of ' + ex + ' start as', [['', 'Working sets'], ['a', 'Assisted'], ['f', 'To failure']].map(([k, l]) => ({ label: l, on: m.type === k, act: () => { exSave(ex, { type: k }); redraw(); } }))) },
+    { label: 'Rest timer', sub: restFor(ex) ? secs(restFor(ex)) + (m.rest == null ? ' (your default)' : '') : 'Off', act: () => restMenu(ex) },
+    { label: m.note ? 'Change the note' : 'Add a note', sub: m.note || 'Seat height, grip… (shows every time)', act: () => noteFor(ex) },
+    { label: 'Edit exercise', sub: 'Muscles: ' + m.group + (m.also.length ? ' + ' + m.also.join(', ') : ''), act: () => exEditor(ex) },
+    { label: m.fav ? '★ Unfavorite' : '☆ Favorite', act: () => { toggleFav(ex); redraw(); } },
+    { label: 'Remove from this routine', red: true, act: () => { const before = r.items.slice(); r.items = r.items.filter(i => i.ex !== ex); routineOp(r); redraw(); toast(ex + ' removed', () => { r.items = before; routineOp(r); redraw(); }); } }
+  ]);
+}
+/** Each set of an exercise in a routine: its kind (tap the number), reps, weight. Blank: last time's numbers. */
+let PLAN = null;
+function planSheet(ex) {
+  const r = D.routines.find(x => x.id === VIEW.id), it = r && r.items.find(i => i.ex === ex); if (!it) return;
+  const last = lastSession(ex, '__none');
+  PLAN = { ex, last, rows: it.plan ? it.plan.map(p => Object.assign({}, p)) : plan(ex, it.sets).map(t => ({ t, r: null, w: null })) };
+  overlay('<div class="shead"><span></span><div class="mt">' + esc(ex) + '</div><button class="x" data-ovclose aria-label="Close">✕</button></div>' +
+    '<p class="muted hint" style="margin:0 0 4px;font-size:13px">Tap a number to change its kind (W warm-up, D drop, F failure, A assisted). A blank box takes last time\'s number, shown in grey.</p>' +
+    '<div class="planh"><span>Set</span><span>Reps</span><span>' + (exMeta(ex).type === 'a' ? 'Assist' : UNIT) + '</span><span></span></div><div id="plan"></div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="addset" data-pladd="" style="margin:0">+ Set</button><button class="addset" data-pladd="w" style="margin:0">+ Warm-up</button></div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px">' + (it.plan ? '<button class="btn alt" data-plclear style="margin:0">Clear presets</button>' : '') + '<button class="btn" data-plsave style="margin:0">Save</button></div>');
+  drawPlan();
+}
+function planRead() { document.querySelectorAll('#plan .plan').forEach((row, i) => { const p = PLAN.rows[i]; if (!p) return; p.r = num(row.querySelector('.pr').value); p.w = num(String(row.querySelector('.pw').value).replace(',', '.')); }); }
+function drawPlan() {
+  const box = $('plan'); if (!box || !PLAN) return;
+  let k = 0;
+  const lastRows = PLAN.rows.map(p => ({ t: p.t })); // (to match last time's sets: warm-ups to warm-ups)
+  box.innerHTML = PLAN.rows.map((p, i) => {
+    if (p.t !== 'w') k++;
+    const ph = PLAN.last ? prevFor(lastRows[i], lastRows, PLAN.last) : null;
+    return '<div class="plan"><button class="sn t-' + (p.t || 'n') + '" data-pltype="' + i + '">' + ({ w: 'W', d: 'D', f: 'F', a: 'A' }[p.t] || k) + '</button>' +
+      '<input class="pr" inputmode="numeric" value="' + (p.r == null ? '' : p.r) + '" placeholder="' + (ph && ph.r != null ? ph.r : 'reps') + '" aria-label="Reps">' +
+      '<input class="pw" inputmode="decimal" value="' + (p.w == null ? '' : fmtW(p.w)) + '" placeholder="' + (ph && ph.w != null ? fmtW(ph.w) : p.t === 'a' ? '−' + UNIT : UNIT) + '" aria-label="Weight">' +
+      '<button class="rm" data-plrm="' + i + '" aria-label="Remove">×</button></div>';
+  }).join('');
+}
+function planTap(d) {
+  planRead();
+  if ('pltype' in d) { const p = PLAN.rows[+d.pltype], order = ['', 'w', 'd', 'f', 'a']; p.t = order[(order.indexOf(p.t) + 1) % order.length]; }
+  else if ('pladd' in d) { if (d.pladd === 'w') PLAN.rows.unshift({ t: 'w', r: null, w: null }); else { const l = PLAN.rows.filter(p => p.t !== 'w').pop(); PLAN.rows.push(l ? Object.assign({}, l) : { t: exMeta(PLAN.ex).type, r: null, w: null }); } }
+  else if ('plrm' in d) { if (PLAN.rows.length > 1) PLAN.rows.splice(+d.plrm, 1); }
+  drawPlan();
+}
+function planSave(clear) {
+  if (!clear) planRead();
+  const r = D.routines.find(x => x.id === VIEW.id), it = r && r.items.find(i => i.ex === PLAN.ex); closeOverlay(); if (!it) return;
+  it.plan = clear ? null : PLAN.rows.map(p => ({ t: p.t || '', r: p.r, w: p.w }));
+  if (it.plan) it.sets = Math.max(1, it.plan.filter(p => p.t !== 'w').length);
+  routineOp(r); redraw(); toast(clear ? 'Presets cleared: last time\'s numbers.' : PLAN.ex + ': ' + it.plan.length + ' sets preset.'); PLAN = null;
+}
+function noteFor(ex, after) {
+  const m = exMeta(ex);
+  ask('Note for ' + ex, m.note, 'Seat height, grip, form cue…', v => { exSave(ex, { note: v.trim() }); redraw(); if (after) setTimeout(after, 60); }, true);
 }
 /** Rest times on the wheel: off, 15 s to 2 min by 5 s, to 5 min by 15 s, to 10 min by 30 s. */
 const STEPS = [0];
@@ -1098,13 +1467,13 @@ function wheel(el, cur, onPick) {
   el.addEventListener('scroll', () => { const i = mark(); clearTimeout(t); t = setTimeout(() => { if (i !== at) { at = i; onPick(STEPS[i]); } }, 140); });
   items.forEach((x, j) => x.addEventListener('click', () => el.scrollTo({ top: j * H, behavior: 'smooth' })));
 }
-function restMenu(ex) {
+function restMenu(ex, after) {
   const m = exMeta(ex);
   let pick = m.rest != null ? m.rest : SET.rest;
   overlay('<div class="mt">Rest after a set of ' + esc(ex) + '</div>' + wheelHtml('exWheel') +
     '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn alt" data-restdef style="margin:0">Your default (' + (SET.rest ? secs(SET.rest) : 'off') + ')</button><button class="btn" data-restok style="margin:0">Done</button></div>');
   wheel($('exWheel'), pick, v => { pick = v; });
-  RESTPICK = (useDefault) => { closeOverlay(); change({ op: 'exInfo', name: ex, group: m.group, rest: useDefault ? null : pick, note: m.note }); redraw(); };
+  RESTPICK = (useDefault) => { closeOverlay(); exSave(ex, { rest: useDefault ? null : pick }); redraw(); if (after) setTimeout(after, 60); };
 }
 let RESTPICK = null;
 /** Finish: sets with numbers but no ✓ are asked about; empty ones go. */
@@ -1126,14 +1495,23 @@ function finish(how) {
   CUR = null; REST = null; store.set('gym-rest', null); restAlert(false); drawRest(); wake(false);
   go({ v: 'summary', id: w.id });
 }
+/** A button that asks twice: the first tap turns it red with a bar running out (4 s); true on the second tap. */
+function arm(b, text) {
+  if (b.dataset.armed) return true;
+  const t0 = b.textContent; b.dataset.armed = '1'; b.textContent = text; b.classList.add('armed');
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* fine */ }
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.classList.remove('armed'); b.textContent = t0; } }, 4000);
+  return false;
+}
 function deleteWorkout(id) {
+  if (CUR !== id) { go({ v: 'home' }); softDelete(id); return; } // (Undo for a few seconds)
   change({ op: 'delWorkout', id });
   if (CUR === id) { CUR = null; REST = null; store.set('gym-rest', null); restAlert(false); drawRest(); }
   go({ v: 'home' });
 }
 function saveRoutine(wid, into) {
   const items = itemsOf(wid), w = workout(wid);
-  if (into) { const r = D.routines.find(x => x.id === into); r.items = items.map(i => ({ ex: i.ex, sets: i.sets, reps: (r.items.find(x => x.ex === i.ex) || {}).reps || '' })); routineOp(r); toast('“' + r.name + '” updated.'); go({ v: 'home' }); return; }
+  if (into) { const r = D.routines.find(x => x.id === into); r.items = items.map(i => { const o = r.items.find(x => x.ex === i.ex) || {}; return { ex: i.ex, sets: i.sets, reps: o.reps || '', plan: o.plan && o.plan.filter(p => p.t !== 'w').length === i.sets ? o.plan : null }; }); routineOp(r); toast('“' + r.name + '” updated.'); go({ v: 'home' }); return; }
   const r = { id: 'r' + uid(), name: w.name.replace(/^(Morning|Afternoon|Evening|Night) workout$/, 'My routine'), items: items.map(i => ({ ex: i.ex, sets: i.sets, reps: '' })), pos: Math.max(0, ...D.routines.map(x => x.pos)) + 1 };
   routineOp(r);
   if (!w.routine) { w.routine = r.id; workoutOp(w); }
@@ -1146,17 +1524,39 @@ function newRoutine() {
 }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('button, [data-ovclose], [data-exnote]'); if (!b) return;
+  const b = e.target.closest('button, [data-ovclose], [data-exnote], [data-pk]'); if (!b) return;
   const d = b.dataset;
+  if (d.fav) { const on = toggleFav(d.fav, b); if (PK && $('plist')) setTimeout(drawPick, 300); else if (!EDIT) setTimeout(redraw, 300); if (!$('ov')) toast(d.fav + (on ? ' ★ favorite' : ' unfavorited')); return; }
+  if ('fmain' in d) { musTap('main', d.fmain); return; }
+  if ('falso' in d) { musTap('also', d.falso); return; }
+  if ('fmadd' in d) { musTap('add'); return; }
+  if ('fbw' in d) { musTap('bw'); return; }
+  if ('fmake' in d) { makeEx(); return; }
+  if ('fcancel' in d) { if (PK) { PK.make = null; drawPick(); } return; }
+  if ('ftype' in d) { if (EDIT) { exSave(EDIT.name, { type: d.ftype }); drawEditor(); } return; }
+  if ('frest' in d) { if (EDIT) { const e2 = EDIT; EDIT = null; restMenu(e2.name, () => exEditor(e2.name, e2.back)); } return; }
+  if ('fnote' in d) { if (EDIT) { const e2 = EDIT; EDIT = null; noteFor(e2.name, () => exEditor(e2.name, e2.back)); } return; }
+  if ('fstats' in d) { const n = EDIT && EDIT.name; EDIT = null; closeOverlay(); if (n) go({ v: 'exercise', ex: n, from: VIEW }); return; }
+  if ('freset' in d) { if (EDIT) { exSave(EDIT.name, { muscles: [] }); drawEditor(); } return; }
+  if ('edone' in d) { editorDone(); return; }
+  if ('exlist' in d) { openPicker('edit'); return; }
+  if ('exedit' in d) { exEditor(d.exedit); return; }
+  if ('pltype' in d || 'pladd' in d || 'plrm' in d) { planTap(d); return; }
+  if ('plsave' in d) { planSave(false); return; }
+  if ('plclear' in d) { planSave(true); return; }
+  if ('stat' in d) { STATR = { r: d.stat, off: 0 }; redraw(); return; }
+  if ('stoff' in d) { STATR.off = Math.min(0, STATR.off + +d.stoff); redraw(); return; }
+  if ('stm' in d) { STATM = d.stm; redraw(); return; }
+  if ('exr' in d) { EXR = d.exr; redraw(); return; }
   if ('mi' in d) { const it = MENU[+d.mi]; closeOverlay(); if (it && it.act) it.act(); return; }
-  if ('ovclose' in d) { closeOverlay(); PK = null; return; }
+  if ('ovclose' in d) { if (EDIT) { editorDone(); return; } closeOverlay(); PK = null; PLAN = null; return; }
   if ('asksave' in d) { const v = ($('ask') || {}).value || ''; closeOverlay(); if (ASK) ASK(v); return; }
   if ('pk' in d) { pickTap(d.pk, !!d.new); return; }
   if ('pkdone' in d) { pickDone(); return; }
   if ('pbar' in d) { SET.bar = +d.pbar; store.set('gym-set', SET); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawPlates(); return; }
   if ('rest' in d) {
     if (!REST) return;
-    if (d.rest === 'skip') { REST = null; store.set('gym-rest', null); restAlert(false); const bar = $('rest'); if (bar) bar.remove(); clearInterval(RT); return; }
+    if (d.rest === 'skip') { REST = null; store.set('gym-rest', null); restAlert(false); const bar = $('rest'); if (bar) { bar.removeAttribute('id'); bar.classList.add('bye'); setTimeout(() => bar.remove(), 260); } clearInterval(RT); return; }
     REST.end += +d.rest * 1000; REST.total = Math.max(REST.total + Math.max(0, +d.rest), 1); REST.id = uid(); store.set('gym-rest', REST); drawRest(); restAlert(true); return;
   }
   if ('restpick' in d) { if (REST) restMenu(REST.ex); return; }
@@ -1185,8 +1585,8 @@ document.addEventListener('click', e => {
   else if (d.exmenu) exMenu(d.exmenu);
   else if ('finish' in d) finish();
   else if ('delw' in d) {
-    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to delete it and its sets'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = CUR === VIEW.id ? 'Discard workout' : 'Delete workout'; } }, 4000); return; }
-    deleteWorkout(VIEW.id); toast('Workout deleted.');
+    if (!arm(b, CUR === VIEW.id ? 'Tap again to discard it' : 'Tap again to delete it')) return;
+    const live = CUR === VIEW.id; deleteWorkout(VIEW.id); if (live) toast('Workout discarded.');
   }
   else if (d.again) again(d.again);
   else if (d.saveroutine) saveRoutine(d.saveroutine);
@@ -1194,10 +1594,15 @@ document.addEventListener('click', e => {
   else if ('newroutine' in d) newRoutine();
   else if ('rorder' in d) reorderRoutines();
   else if (d.routine) go({ v: 'routine', id: d.routine });
-  else if (d.rsets) { const r = D.routines.find(x => x.id === VIEW.id), it = r.items.find(i => i.ex === d.rex); it.sets = Math.max(1, Math.min(20, (it.sets || 3) + +d.rsets)); routineOp(r); redraw(); }
+  else if (d.rsets) {
+    const r = D.routines.find(x => x.id === VIEW.id), it = r.items.find(i => i.ex === d.rex); it.sets = Math.max(1, Math.min(20, (it.sets || 3) + +d.rsets));
+    if (it.plan) { const work = it.plan.filter(p => p.t !== 'w'); if (+d.rsets > 0 && work.length < it.sets) it.plan.push(Object.assign({}, work[work.length - 1] || { t: '', r: null, w: null })); else if (+d.rsets < 0 && work.length > it.sets) it.plan.splice(it.plan.lastIndexOf(work[work.length - 1]), 1); }
+    routineOp(r); redraw();
+  }
+  else if (d.rmenu) routineExMenu(d.rmenu);
   else if (d.rrm) { const r = D.routines.find(x => x.id === VIEW.id), before = r.items.slice(); r.items = r.items.filter(i => i.ex !== d.rrm); routineOp(r); redraw(); toast(d.rrm + ' removed', () => { r.items = before; routineOp(r); redraw(); }); }
   else if (d.delr) {
-    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to delete this routine'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete routine'; } }, 4000); return; }
+    if (!arm(b, 'Tap again to delete this routine')) return;
     change({ op: 'delRoutine', id: d.delr }); go({ v: 'home' }); toast('Routine deleted. Its workouts stay in your history.');
   }
   else if ('more' in d) { HISTN += 20; redraw(); }
@@ -1227,6 +1632,7 @@ document.addEventListener('keydown', e => {
   else if (t.classList.contains('w') || t.id === 'wname' || t.id === 'rname' || t.classList.contains('reps')) { e.preventDefault(); t.blur(); }
   else if (t.id === 'q') { e.preventDefault(); const f = document.querySelector('#plist [data-pk]'); if (f) { pickTap(f.dataset.pk, !!f.dataset.new); t.value = ''; drawPick(); t.blur(); } }
   else if (t.id === 'ask' && t.tagName === 'INPUT') { e.preventDefault(); const v = t.value; closeOverlay(); if (ASK) ASK(v); }
+  else if (t.id === 'fm') { e.preventDefault(); musTap('add'); }
   else if (t.id === 'bwIn') { e.preventDefault(); document.querySelector('[data-bw]').click(); }
 });
 document.addEventListener('input', e => {
