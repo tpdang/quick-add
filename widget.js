@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.21'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.22'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -420,7 +420,8 @@ function dayColumns(w, d, key, o) {
     // heights: rows in the same long event join through the space between them; the last one gets its bottom edge
     out.forEach((e, j) => {
       const next = out[j + 1];
-      e.join = e.par && next && next.par === e.par ? G : 0;
+      // (overlapping the one above, with the next row inside that one: its strip runs on through the space too)
+      e.join = next && ((e.par && next.par === e.par) || (e.nub && next.par === e.nub)) ? G : 0;
       e.foot = e.par && !(next && next.par === e.par) ? FOOT : 0;
       e.h = e.card + e.join + e.foot;
       e.gap = e.join || e.kids || e.joinNub ? 0 : G;
@@ -457,7 +458,7 @@ function dayColumns(w, d, key, o) {
     }
   }
 
-  const tint = tintOf, solid = c => new Color(c || '#a8c7fa');
+  const tint = tintOf;
   /** The time now in red, then a red line across the rest (its width worked out from the time's, so "5:03p" fits). */
   const nowLine = (parent, W, h) => {
     const r = parent.addStack(); r.size = new Size(W, h); r.centerAlignContent();
@@ -465,35 +466,6 @@ function dayColumns(w, d, key, o) {
     r.addSpacer(2); const tx = text(r, t, o.time, C.red, 'bold'); tx.lineLimit = 1; r.addSpacer(3);
     const ln = r.addStack(); ln.size = new Size(Math.max(8, W - tw - 6), 1.5); ln.backgroundColor = C.now;
     r.addSpacer();
-  };
-  /** A long event's edge: its strip and tint, `w` wide and `h` tall (left side: with the strip). */
-  /** A long event's side inside its row (the row has its tint): its strip on the left side, or just room. */
-  const side = (parent, c, wdt, h, strip) => {
-    const s = parent.addStack(); s.size = new Size(wdt, h);
-    if (strip) { const st = s.addStack(); st.size = new Size(3, h); st.backgroundColor = solid(c); }
-    s.addSpacer();
-  };
-  /**
-   * The one above, carrying on down beside an event it overlaps: its tint and strip run as far as they overlap,
-   * then fade away (no step where it stops).
-   */
-  const nubEdge = (parent, above, it, h) => {
-    const f = Math.max(0.2, Math.min(1, (Math.min(above.end, it.end) - it.st) / Math.max(1, it.end - it.st)));
-    const fade = (c, a, tinted) => {
-      const g = new LinearGradient(), on = tinted ? tintOf(c) : new Color(c || '#a8c7fa', a), off = new Color(c || '#a8c7fa', 0);
-      g.colors = [on, on, off, off]; g.locations = [0, Math.max(0, f - 0.15), Math.min(1, f + 0.15), 1];
-      g.startPoint = new Point(0, 0); g.endPoint = new Point(0, 1);
-      return g;
-    };
-    const s = parent.addStack(); s.size = new Size(RAIL, h); s.backgroundGradient = fade(above.color, 0.22, true);
-    const st = s.addStack(); st.size = new Size(3, h); st.backgroundGradient = fade(above.color, 1);
-    s.addSpacer();
-  };
-  const edge = (parent, c, wdt, h, strip) => {
-    const s = parent.addStack(); s.size = new Size(wdt, h); s.backgroundColor = tint(c);
-    if (strip) { const st = s.addStack(); st.size = new Size(3, h); st.backgroundColor = solid(c); }
-    s.addSpacer();
-    return s;
   };
   const row = w.addStack(); row.topAlignContent();
   cols.forEach((segs, ci2) => {
@@ -515,14 +487,15 @@ function dayColumns(w, d, key, o) {
         } else {
           const r = col.addStack(); r.topAlignContent();
           let W = colW;
-          // inside a long event: the whole row in its color (the space between rows too), its strip on the left
-          if (e.par) { r.size = new Size(colW, H); r.backgroundColor = tint(e.par.color); side(r, e.par.color, RAIL, H, true); W -= RAIL + RIGHT; }
-          else if (e.nub) { nubEdge(r, e.nub, e.i, e.card); W -= RAIL; }                     // overlaps the one above: it carries on beside
+          // Inside a long event: the whole row in its color (the space between rows too), its strip down the left,
+          // the same width all the way. Overlapping the one above: that one's strip and color carry on beside it.
+          if (e.par) { r.size = new Size(colW, H); r.backgroundGradient = stripBg(e.par.color, colW); r.addSpacer(RAIL); W -= RAIL + RIGHT; }
+          else if (e.nub) { r.size = new Size(colW, H); r.backgroundGradient = stripBg(e.nub.color, colW, RAIL); r.addSpacer(RAIL); W -= RAIL; }
           if (e.kind === 'card') block(r, e.i, sg.ymd, key, o, W, e.card, e);
           else if (e.kind === 'now') nowLine(r, W, e.card);
           else taskLine(r, e.i, key, o, W, null);
-          if (e.par) side(r, e.par.color, RIGHT, H, false);
-          if (foot) edge(col, e.par.color, colW, foot, true);                                  // the long event's bottom edge
+          if (e.par) r.addSpacer(RIGHT);
+          if (foot) { const ft = col.addStack(); ft.size = new Size(colW, foot); ft.backgroundGradient = stripBg(e.par.color, colW); ft.addSpacer(); } // its bottom edge
         }
         const gp = last ? G : e.gap;
         if (gp) col.addSpacer(gp);
@@ -543,6 +516,18 @@ function tintOf(hex) {
   const v = [0, 2, 4].map((k, j) => Math.round(parseInt(h.slice(k, k + 2), 16) * 0.22 + bg[j] * 0.78));
   return new Color('#' + v.map(x => x.toString(16).padStart(2, '0')).join(''));
 }
+/**
+ * A card's background with its color strip down the left: one gradient with hard edges, 3 points of the color, then
+ * its tint (to `upto` points, clear after, when given). Drawn this way the strip is the same width everywhere: as a
+ * stack of its own, iOS squeezed it thinner in a tight row.
+ */
+function stripBg(hex, W, upto) {
+  const g = new LinearGradient(), c = new Color(hex || '#a8c7fa'), t = tintOf(hex), a = 3 / W;
+  g.startPoint = new Point(0, 0.5); g.endPoint = new Point(1, 0.5);
+  if (upto == null) { g.colors = [c, c, t, t]; g.locations = [0, a, a, 1]; }
+  else { const b = upto / W, clear = new Color(hex || '#a8c7fa', 0); g.colors = [c, c, t, t, clear, clear]; g.locations = [0, a, a, b, b, 1]; }
+  return g;
+}
 /** A task: a circle (red when urgent), its time if it has one, its name. `bg`: the long event it's in. */
 function taskLine(parent, it, key, o, W, bg) {
   const r = parent.addStack(); r.size = new Size(W, Math.ceil(o.name * 1.22) + 2); r.centerAlignContent(); r.url = itemUrl(it, key);
@@ -558,10 +543,9 @@ function taskLine(parent, it, key, o, W, bg) {
 /** One event as a block: tinted card, color strip, name, time (or NOW · til 11a). Square when joined to others. */
 function block(parent, it, ymd, key, o, W, H, e) {
   const c = parent.addStack(); c.size = new Size(W, H); c.cornerRadius = e.square ? 0 : 4; c.topAlignContent(); c.url = itemUrl(it, key);
-  c.backgroundColor = tintOf(it.color);
+  c.backgroundGradient = stripBg(it.color, W);
   if (e.now) { c.borderWidth = 1.5; c.borderColor = C.red; }
-  const strip = c.addStack(); strip.size = new Size(3, H); strip.backgroundColor = new Color(it.color || '#a8c7fa');
-  c.addSpacer(5);
+  c.addSpacer(8);
   const tx = c.addStack(); tx.layoutVertically();
   tx.addSpacer(3);
   // each line in its own row with a spacer after it, so it sits on the left

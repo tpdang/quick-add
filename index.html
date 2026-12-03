@@ -312,6 +312,9 @@
   /* The edges fade with two gradient covers, not a mask: a mask made the first opening of "When" stall for a frame
      (about 100ms on a phone) while every chip was painted through it. */
   .slw { position: relative; margin: 0 -18px; }
+  /* length: hours and minutes side by side, each its own strip */
+  .slpair { display: flex; gap: 6px; margin: 0 -18px; } .slpair .slw { margin: 0; flex: 1 1 0; min-width: 0; }
+  .slpair .slide .si { min-width: 58px; }
   .slw::before, .slw::after { content: ''; position: absolute; top: 0; bottom: 0; width: 18%; z-index: 1; pointer-events: none; }
   .slw::before { left: 0; background: linear-gradient(90deg, var(--card), transparent); }
   .slw::after { right: 0; background: linear-gradient(270deg, var(--card), transparent); }
@@ -408,6 +411,9 @@
   .pop { animation: pop .2s cubic-bezier(.2,.8,.2,1); }
   @keyframes pop { from { opacity: 0; translate: 0 10px; scale: .98; } }
   #toast { transition: opacity .2s ease, translate .2s ease; } #toast.out { opacity: 0; translate: 0 8px; }
+  /* the keyboard going away: the bar and what's above it come down with it */
+  body.lowering #bar, body.lowering #answer { transition: transform .3s cubic-bezier(.2, .8, .2, 1), padding .3s cubic-bezier(.2, .8, .2, 1); }
+  body.lowering #toast { transition: opacity .2s ease, translate .2s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
   .fadein { animation: fadein .2s ease; } @keyframes fadein { from { opacity: 0; } }
   .cardin { animation: cardin .22s cubic-bezier(.2,.8,.2,1); } @keyframes cardin { from { opacity: 0; translate: 18px 0; } }
   .vanish { opacity: 0 !important; scale: .97; height: 0 !important; min-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important;
@@ -590,7 +596,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.21';
+const APP_VERSION = 'v1.1.22';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -684,8 +690,16 @@ function toast(text, onUndo, bad) {
   t.hidden = false;
   if (!was) slideIn(t, 'pop');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.classList.add('out'); toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 200); }, onUndo ? 7000 : 4000);
+  toastTimer = setTimeout(hideToast, onUndo ? 7000 : 4000);
 }
+/** Puts the message away (it slides down and fades). */
+function hideToast() {
+  const t = $('toast'); if (t.hidden) return;
+  clearTimeout(toastTimer);
+  t.classList.add('out'); toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 200);
+}
+// a tap anywhere on the message puts it away; Undo undoes (and the message then says so)
+$('toast').addEventListener('click', e => { if (!e.target.closest('#toastBtn')) hideToast(); });
 async function serverUndo() {
   toast('Undoing…');
   try { toast((await api('undo')).message); } catch (e) { toast(e.message, null, true); }
@@ -1521,7 +1535,7 @@ function openSheet(it) {
   SH = task
     ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
-        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false };
+        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false, endMode: store.get('qa-endmode', false) };
   renderSheet();
   openPanel();
 }
@@ -1559,10 +1573,23 @@ function renderSheet() {
     f += '<div class="slhd"><span class="lab">Time</span>' + halves + opt('No time', SH.time == null, 'data-time=""', 'mini') + '</div>' + timeSlider;
   } else {
     if (!SH.allDay) f += '<div class="slhd"><span class="lab">Starts</span>' + halves + '</div>' + timeSlider;
-    const lens = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600, 720];
-    if (!lens.includes(SH.len)) { lens.push(SH.len); lens.sort((a, b) => a - b); }
-    f += '<div class="slhd"><span class="lab">Length</span>' + opt('All day', SH.allDay, 'data-len="allday"', 'mini') + '</div>' +
-      slider('len', lens.map(m => ({ v: m, html: esc(fmtDur(m)) })), SH.allDay ? null : SH.len, 60);
+    // Length: hours and minutes, each a strip (1h + 20m). Or Ends: the end time, every 5 minutes after the start.
+    const endMode = !!SH.endMode, len = SH.len || 60;
+    f += '<div class="slhd"><span class="ampm">' + opt('Length', !endMode, 'data-lmode="len"', 'mini') + opt('Ends', endMode, 'data-lmode="end"', 'mini') +
+      '</span><span class="lab"></span>' + opt('All day', SH.allDay, 'data-len="allday"', 'mini') + '</div>';
+    if (endMode) {
+      const st = SH.time == null ? 9 * 60 : SH.time, ends = [];
+      for (let m = 5; m <= 16 * 60; m += 5) ends.push(m);
+      if (!ends.includes(len)) { ends.push(len); ends.sort((a, b) => a - b); }
+      f += slider('len', ends.map(m => ({ v: m, html: esc(fmtMin((st + m) % 1440)) + '<small>' + esc(fmtDur(m)) + '</small>' })), SH.allDay ? null : len, 60);
+    } else {
+      const hs = []; for (let h = 0; h <= 16; h++) hs.push(h);
+      const ms = []; for (let m = 0; m < 60; m += 5) ms.push(m);
+      if (!ms.includes(len % 60)) { ms.push(len % 60); ms.sort((a, b) => a - b); }
+      const hrsOf = Math.min(16, Math.floor(len / 60));
+      f += '<div class="slpair">' + slider('lenh', hs.map(h => ({ v: h, html: h + ' hr' })), SH.allDay ? null : hrsOf, 1) +
+        slider('lenm', ms.map(m => ({ v: m, html: m + ' min' })), SH.allDay ? null : len % 60, 0) + '</div>';
+    }
   }
   h += '<button class="whenbtn' + (SH.when ? ' open' : '') + '" id="shWhen"><span class="wl">When</span><span id="shWhenTx">' + esc(whenText()) + '</span><span class="chev" aria-hidden="true">›</span></button>' +
     '<div class="fold' + (SH.when ? ' open' : '') + '" id="shFold"><div class="foldin">' + f + '</div></div>';
@@ -1626,12 +1653,23 @@ function initSlide(s) {
 function slideChose(s) {
   const on = s.querySelector('.si.on'); if (!on || !SH) return;
   readSheetInputs();
-  const v = on.dataset.sv, k = s.dataset.k, redraw = SH.allDay && k === 'len';
+  const v = on.dataset.sv, k = s.dataset.k, redraw = SH.allDay && /^len/.test(k);
   s.classList.remove('none');
   if (k === 'date') SH.date = v;
   else if (k === 'time') { SH.time = +v; if (CUR.k === 'event') SH.allDay = false; }
-  else if (k === 'len') { SH.len = +v; SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; }
+  else if (/^len/.test(k)) {
+    const was = SH.len || 60;
+    SH.len = k === 'lenh' ? +v * 60 + was % 60 : k === 'lenm' ? Math.floor(was / 60) * 60 + +v : +v;
+    if (SH.len < 5) { // 0 hr 0 min: at least 5 minutes (the minutes strip slides to it)
+      SH.len = 5;
+      const m = $('sheet').querySelector('.slide[data-k="lenm"]'), five = m && m.querySelector('.si[data-sv="5"]');
+      if (five) m.scrollTo({ left: centerOf(m, five), behavior: 'smooth' });
+    }
+    SH.allDay = false; if (SH.time == null) SH.time = 9 * 60;
+  }
   if (redraw) { renderSheet(); return; } // the Starts strip comes back
+  // the end times follow the start (the length stays)
+  if (k === 'time' && SH.endMode && !SH.allDay) { renderSheet(); return; }
   $('shWhenTx').textContent = whenText();
   $('sheet').querySelectorAll('.mini[data-date=""], .mini[data-time=""], .mini[data-len="allday"]').forEach(b => b.classList.toggle('on',
     b.dataset.date === '' ? !SH.date : b.dataset.time === '' ? SH.time == null : !!SH.allDay));
@@ -1677,6 +1715,7 @@ function sheetClick(e) {
   const d = b.dataset;
   if ('date' in d) SH.date = d.date;
   else if ('time' in d) SH.time = d.time === '' ? null : +d.time;
+  else if (d.lmode) { SH.endMode = d.lmode === 'end'; store.set('qa-endmode', SH.endMode); }
   else if (d.len) { if (d.len === 'allday') SH.allDay = true; else { SH.len = +d.len; if (SH.allDay) { SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; } } }
   else if (d.cal) SH.cal = d.cal;
   else if (d.list) SH.list = d.list;
@@ -1704,10 +1743,13 @@ function findLocal(it) { for (const y of Object.keys(DAYS)) { const f = DAYS[y].
 function removeLocal(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => i !== it); }); }
 function insertLocal(it, y) { if (y && DAYS[y]) DAYS[y] = DAYS[y].concat(it).sort((a, b) => a.sort - b.sort); }
 /** Runs a change in the background; toast when done (the script's message unless one is given), then reload. */
+let OPS = 0; // changes still on their way to Google
 function background(p, okText, onUndo) {
-  OP_AT = Date.now();
-  p.then(r => { if (okText !== false) toast(okText || r.message, onUndo || null); load(); })
-   .catch(e => { toast(e.message, null, true); load(); });
+  OP_AT = Date.now(); OPS++;
+  // reload once the last of them is in (not between two, which would show the first for a moment)
+  const done = () => { OPS--; if (OPS) OP_AT = Date.now(); else load(); };
+  p.then(r => { if (okText !== false) toast(okText || r.message, onUndo || null); done(); })
+   .catch(e => { toast(e.message, null, true); done(); });
   return p;
 }
 /** Fades an item out where it shows, then runs `then`. */
@@ -1752,16 +1794,25 @@ function saveSheet() {
   if (!name) { say('shMsg', 'It needs a name.', true); return; }
   // a description is sent only when you changed it (the quick first load doesn't have them)
   const descChanged = !task && S.desc !== (it.notes || '') && (it.notes !== undefined || S.desc.trim() !== '');
-  const args = task
-    ? Object.assign(itemArgs(it), { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, toList: S.list !== it.l ? S.list : '' })
-    : Object.assign(itemArgs(it), { title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
+  const fields = task
+    ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, toList: S.list !== it.l ? S.list : '' }
+    : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
   const fromLink = it.fromLink;
   closeSheet();
   if (fromLink) goHome();
-  const local = fromLink ? findLocal(it) : it;
+  const local = fromLink ? findLocal(it) : it, item = local || it;
+  // Where it is at Google's end, before the screen shows the change. You can open it again at once and save again:
+  // that save waits for this one, then goes to where this one left it (a new time, or another calendar).
+  if (!item._srv) item._srv = itemArgs(item);
   if (local) applyLocal(local, S, descChanged);
-  background(api(task ? 'editTask' : 'editEvent', args), 'Saved: ' + name);
+  const p = (item._saving || Promise.resolve()).catch(() => {})
+    .then(() => api(task ? 'editTask' : 'editEvent', Object.assign({}, item._srv, fields)))
+    .then(r => { if (r && r.item) item._srv = itemArgs(r.item); return r; });
+  item._saving = p;
+  const settle = () => { if (item._saving === p) { item._saving = null; item._srv = null; } };
+  p.then(settle, settle);
+  background(p, 'Saved: ' + name);
 }
 function sheetAction(what, arg, btn) {
   const it = CUR;
@@ -2116,7 +2167,7 @@ $('days').addEventListener('click', e => {
     return;
   }
   const r = e.target.closest('[data-r]');
-  if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it && !it.pending && !it.busy) openSheet(it); }
+  if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it && !it.pending) openSheet(it); } // (saving: it opens all the same)
 });
 // The next time of a repeating task: Google Tasks only lets anything see it (and tick it off) on its day.
 /** Until when a task is snoozed, or 0: "7pm" today, else "Thu 9am". */
@@ -2201,13 +2252,32 @@ document.addEventListener('visibilitychange', () => {
 
 // The add bar sits on top of the keyboard, even when you scroll the page while typing (iOS leaves fixed
 // things at the bottom of the whole page, behind the keyboard; this lifts them to the visible part).
+let BAR_LIFT = 0, lowerT = 0, LET_GO = 0;
 function placeBar() {
   const vv = window.visualViewport; if (!vv) return;
-  const lift = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  const lift = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)), a = document.activeElement;
+  // just let go of the box: the keyboard is on its way down even if iOS still reports it (no bounce back up)
+  if (lift > BAR_LIFT && Date.now() - LET_GO < 700 && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;
+  liftBar(lift);
+}
+/**
+ * Lifts the bar (and the answer and message above it) over the keyboard. Going up it follows at once; coming down it
+ * glides, with the keyboard (iOS says the keyboard is gone only once it is: the bar would drop in one jump).
+ */
+function liftBar(lift) {
+  if (lift === BAR_LIFT) return;
+  const down = lift < BAR_LIFT; BAR_LIFT = lift;
+  document.body.classList.toggle('lowering', down);
+  clearTimeout(lowerT); if (down) lowerT = setTimeout(() => document.body.classList.remove('lowering'), 400);
   document.body.classList.toggle('kb', lift > 80);
   const tr = lift ? 'translateY(' + -lift + 'px)' : '';
   ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
 }
+// The keyboard starts going away when the box lets go: the bar starts down with it (unless another box took over).
+$('ask').addEventListener('blur', () => setTimeout(() => {
+  const a = document.activeElement;
+  if (BAR_LIFT && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { LET_GO = Date.now(); liftBar(0); }
+}, 0));
 if (window.visualViewport) { visualViewport.addEventListener('resize', placeBar); visualViewport.addEventListener('scroll', placeBar); }
 window.addEventListener('resize', () => { placeBar(); if (VIEW === 'home') { jumpTo(SEL); const tc = [...$('days').children].find(c => c.dataset.col === localYmd()); if (tc) placeNow(tc); } });
 setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !document.hidden && document.activeElement !== $('ask')) render(); }, 60000);
