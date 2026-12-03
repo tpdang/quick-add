@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.5.4'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.5.5'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -196,14 +196,14 @@ function header(w, d, sizeBig, key) {
   if (st.work) { const c = h.addStack(); c.backgroundColor = new Color('#81c995', 0.18); c.cornerRadius = 8; c.setPadding(2, 7, 2, 7); text(c, 'Work ' + hrs(st.work), 11, new Color('#b7f0c6'), 'semi'); }
 }
 function strip(w, d, key) {
-  const s = w.addStack(), today = ymdOf(new Date()), mon = addDays(today, 1 - ((new Date().getDay()) || 7));
+  const s = w.addStack(), today = ymdOf(new Date()), mon = addDays(today, -new Date().getDay()); // (its Sunday)
   for (let i = 0; i < 7; i++) {
     const y = addDays(mon, i), st = stats(d, y), col = s.addStack();
     col.layoutVertically(); col.centerAlignContent(); col.size = new Size(44, 66); col.cornerRadius = 10; col.setPadding(3, 0, 3, 0);
     col.url = appUrl(key) + '&d=' + y; // that day in QuickCal
     // today: an outline and a see-through fill (a solid fill turns into a blob in tinted mode, hiding the day)
     if (y === today) { col.backgroundColor = new Color('#a8c7fa', 0.12); col.borderWidth = 1; col.borderColor = new Color('#a8c7fa', 0.45); }
-    const top = col.addStack(); top.addSpacer(); const dayLab = text(top, 'MTWTFSS'[i] + '\u2009|\u2009' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); dayLab.minimumScaleFactor = 0.6; top.addSpacer();
+    const top = col.addStack(); top.addSpacer(); const dayLab = text(top, 'SMTWTFS'[i] + '\u2009|\u2009' + +y.slice(8), 11, y === today ? C.blue : (y < today ? C.muted : C.text), 'semi'); dayLab.minimumScaleFactor = 0.6; top.addSpacer();
     col.addSpacer(3);
     const barRow = col.addStack(); barRow.addSpacer();
     const bar = barRow.addStack(); bar.layoutVertically(); bar.size = new Size(16, 28); bar.cornerRadius = 3; bar.backgroundColor = C.track;

@@ -542,43 +542,55 @@
   /* ---------- week and month (W and M in the top bar) ---------- */
   /* five buttons up top: a little tighter on a small phone */
   @media (max-width: 385px) { .top h1 { font-size: 21px; } .mseg button, .mseg .ind { width: 27px; } .top #todayBtn, .top #gear { min-width: 32px; padding: 0 6px; } }
-  #wv { display: none; --ph: 30px; }
+  #wv { display: none; position: relative; -webkit-touch-callout: none; }
   #vHome.gmode #wv { display: block; }
-  #vHome.gmode #strip, #vHome.gmode #days { display: none; }
-  #vHome:not(.mmode) #mStyle, #vHome:not(.mmode) #mHd, #vHome:not(.mmode) #mAgenda { display: none; }
+  #vHome.gmode #strip, #vHome.gmode #days, #vHome.gmode #status { display: none; }
+  #vHome:not(.mmode) #mStyle, #vHome:not(.mmode) #mHd, #vHome:not(.mdmode) #wtrack, #vHome:not(.mdmode) #mAgenda, #vHome:not(.wkmode) #wsc, #vHome:not(.mlmode) #mlist { display: none; }
+  /* the week and the month list fill the screen: the page itself doesn't scroll */
+  body:has(#vHome.fill:not([hidden])) { padding-bottom: 0; }
   .mstyle { display: inline-flex; background: var(--chip); border-radius: 16px; padding: 2px; }
   .mstyle button { width: 38px; height: 28px; border-radius: 14px; color: #c4c7c5; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
   .mstyle button.on { background: #5f6368; color: var(--text); }
-  #wtrack { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 6px -14px 0;
-    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-  #wtrack::-webkit-scrollbar { display: none; }
-  .wpane { position: relative; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 8px 0 4px; }
-  .wpane.mpane { padding: 0 10px; }
   .wload { position: absolute; left: 0; right: 0; top: 120px; text-align: center; color: var(--muted); font-size: 14px; pointer-events: none; }
-  /* the week: the days, then all-day events and tasks with no time, then the hours */
-  .whd { display: grid; grid-template-columns: 30px repeat(7, minmax(0, 1fr)); }
-  .whd button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0 6px; color: var(--text); }
-  .whd .w { font-size: 11px; font-weight: 600; color: var(--muted); }
-  .whd .n { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; transition: transform .12s; }
-  .whd button:active .n { transform: scale(.9); }
-  .whd .past .n { color: var(--muted); }
-  .whd .today .w { color: var(--blue); } .whd .today .n { background: var(--blue); color: var(--onblue); }
-  .whd .sel:not(.today) .n { box-shadow: inset 0 0 0 2px var(--blue); }
-  .whd .hb { width: 26px; height: 3px; border-radius: 2px; background: var(--card); overflow: hidden; display: flex; }
-  .whd .hb i { display: block; flex: 0 0 auto; height: 100%; }
-  .wad { position: relative; margin-left: 30px; }
-  .wab { position: absolute; height: 18px; border-radius: 5px; padding: 0 5px; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px;
+  #wLoad { top: 150px; z-index: 9; }
+  /* the week: one long row of days, scrolled sideways (it stops on a day) and down; the days and the hours stay put */
+  #wsc { position: relative; margin: 6px -14px 0; overflow: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--gw, 30px); overscroll-behavior: contain;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; --ph: 30px; }
+  #wsc::-webkit-scrollbar { display: none; }
+  #wbox { width: calc(var(--gw) + var(--cw) * var(--n)); }
+  .whead { position: sticky; top: 0; z-index: 6; display: flex; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .wcorner { position: sticky; left: 0; z-index: 2; flex: 0 0 var(--gw); background: var(--bg); }
+  .wtop { flex: 0 0 auto; width: calc(var(--cw) * var(--n)); }
+  .wdays { display: grid; grid-template-columns: repeat(var(--n), var(--cw)); }
+  .wdays button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0 6px; color: var(--text); }
+  .wdays .w { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .wdays .n { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; transition: transform .12s; }
+  .wdays button:active .n { transform: scale(.9); }
+  .wdays .past .n { color: var(--muted); }
+  .wdays .today .w { color: var(--blue); } .wdays .today .n { background: var(--blue); color: var(--onblue); }
+  .wdays .sel:not(.today) .n { box-shadow: inset 0 0 0 2px var(--blue); }
+  .wdays .hb { width: 26px; height: 3px; border-radius: 2px; background: var(--card); overflow: hidden; display: flex; }
+  .wdays .hb i { display: block; flex: 0 0 auto; height: 100%; }
+  .wad { position: relative; }
+  .wab { position: absolute; height: 19px; border-radius: 5px; padding: 0 5px; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 19px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .wab.past { opacity: .55; }
-  .wtk { position: absolute; height: 17px; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px 0 5px; border-radius: 9px; background: var(--card); font-size: 10.5px; font-weight: 700; }
-  .wtk i, .wt i, .mch.tk i { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); }
-  .wtk.star i, .wt.star i, .mch.tk.star i { border-color: #fdd663; }
-  .wtk.urgent i, .wt.urgent i, .mch.tk.urgent i { border-color: var(--red); }
-  .wg { position: relative; margin-top: 2px; border-top: 1px solid var(--line); }
-  .wg .hl { position: absolute; left: 30px; right: 0; height: 1px; background: #2c2c2c; }
-  .wg .hlab { position: absolute; left: 0; width: 26px; text-align: right; font-size: 9.5px; line-height: 1; color: var(--muted); transform: translateY(-50%); font-variant-numeric: tabular-nums; }
-  .wcols { position: absolute; left: 30px; right: 0; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .wcol { position: relative; border-left: 1px solid #2a2a2a; }
+  /* tasks with no time, by name (a ring: red urgent, gold starred) */
+  .wtp { position: absolute; width: calc(var(--cw) - 4px); height: 19px; display: flex; align-items: center; gap: 3px; padding: 0 4px; border-radius: 10px; background: var(--card);
+    font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; color: var(--text); }
+  .wtp.more { justify-content: center; color: var(--muted); }
+  .wtp.ghost { opacity: .6; }
+  .wtp i, .wt i, .mch.tk i { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); }
+  .wtp.star i, .wt.star i, .mch.tk.star i { border-color: #fdd663; }
+  .wtp.urgent i, .wt.urgent i, .mch.tk.urgent i { border-color: var(--red); }
+  .wbody { position: relative; display: flex; height: calc(var(--ph) * 24 + 96px); }
+  .wgut { position: sticky; left: 0; z-index: 4; flex: 0 0 var(--gw); height: calc(var(--ph) * 24); background: var(--bg); }
+  .wgut span { position: absolute; right: 4px; font-size: 9.5px; line-height: 1; color: var(--muted); transform: translateY(-50%); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wgrid { position: relative; flex: 0 0 auto; width: calc(var(--cw) * var(--n)); height: calc(var(--ph) * 24); display: grid; grid-template-columns: repeat(var(--n), var(--cw));
+    grid-template-rows: calc(var(--ph) * 24); background: linear-gradient(#2c2c2c 1px, transparent 1px) 0 0 / 100% var(--ph); }
+  #wsc.fine .wgrid { background: linear-gradient(#2c2c2c 1px, transparent 1px) 0 0 / 100% var(--ph), linear-gradient(#262626 1px, transparent 1px) 0 calc(var(--ph) / 2) / 100% var(--ph); }
+  .wcol { position: relative; border-left: 1px solid #2a2a2a; scroll-snap-align: start; }
+  .wcol.wst { border-left-color: #3a3a3a; }
   .wcol.today { background: rgba(168,199,250,.05); }
   .we { position: absolute; right: 1px; min-height: 13px; border-radius: 5px; padding: 1px 2px 1px 3px; overflow: hidden; cursor: pointer;
     background: color-mix(in srgb, var(--c) 34%, var(--bg)); border-left: 3px solid var(--c); }
@@ -594,40 +606,64 @@
     font-size: 9.5px; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
   .wt.done { text-decoration: line-through; } .wt.done i { background: var(--green); border-color: var(--green); }
   .wt.ghost { opacity: .6; }
-  .wnow { position: absolute; left: 30px; right: 0; height: 1px; background: rgba(234,67,53,.35); z-index: 7; pointer-events: none; }
-  .wnow b { position: absolute; top: -1px; height: 2px; background: var(--now); }
-  .wnow b::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--now); }
+  .wnowl { position: absolute; left: -1px; right: 0; height: 2px; margin-top: -1px; background: var(--now); z-index: 7; pointer-events: none; }
+  .wnowl::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--now); }
   .wghost { position: absolute; left: 1px; right: 1px; z-index: 8; border-radius: 5px; border: 2px solid var(--blue); background: rgba(168,199,250,.22); pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
   .wslot { position: absolute; left: 1px; right: 1px; z-index: 5; border-radius: 5px; border: 1.5px dashed var(--blue); background: rgba(168,199,250,.12); color: var(--blue);
     font-size: 10px; font-weight: 700; padding: 0 4px; pointer-events: none; animation: fadein .15s ease; }
+  /* held empty time: the new event, drawn as you drag */
+  .wnew { position: absolute; left: 1px; right: 1px; z-index: 8; border-radius: 6px; border: 1.5px solid var(--blue); background: color-mix(in srgb, var(--blue) 32%, var(--bg));
+    padding: 2px 3px; overflow: hidden; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45); animation: wnew .18s cubic-bezier(.2,.8,.2,1); }
+  @keyframes wnew { from { opacity: 0; transform: scale(.92); } }
+  .wnew b { display: block; font-size: 10px; font-weight: 700; line-height: 12px; color: #fff; }
+  .wnew small { display: block; font-size: 9px; line-height: 11px; color: #d3e3fd; font-variant-numeric: tabular-nums; }
   /* the month */
   .mhd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 10px -4px 0; font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; }
+  #vHome.mlmode .mhd { margin: 8px -10px 0; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+  /* as a grid: one long list of months, scrolled up and down; each day outlined, its number at the top */
+  #mlist { position: relative; margin: 0 -10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; overflow-anchor: none; padding-bottom: 96px; }
+  #mlist::-webkit-scrollbar { display: none; }
+  .mtitle { margin: 0; padding: 14px 6px 8px; font-size: 18px; font-weight: 700; }
+  .mtitle.now { color: var(--blue); }
+  .mld { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
   .mgrid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .mc { position: relative; min-width: 0; overflow: hidden; border-top: 1px solid var(--line); padding-top: 2px; cursor: pointer; }
-  .mc .n { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 0 2px 2px; border-radius: 11px; font-size: 12.5px; font-weight: 700; }
-  .mc.wkend { background: rgba(255,255,255,.02); } .mc.wkend .n { color: var(--muted); }
+  .mblk .mgrid { gap: 1px; background: #3d3f42; border: 1px solid #3d3f42; border-radius: 8px; overflow: hidden; }
+  .mc { position: relative; min-width: 0; overflow: hidden; padding-top: 2px; cursor: pointer; background: var(--bg); }
+  .mc.blank { cursor: default; background: #1a1a1a; }
+  .mc .n { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 auto 2px; border-radius: 11px; font-size: 12.5px; font-weight: 700; }
+  .mc.wkend { background: #232323; } .mc.wkend .n { color: var(--muted); }
   .mc.out { opacity: .4; }
   .mc.today .n { background: var(--blue); color: var(--onblue); }
   .mpad { display: block; }
-  .mch { display: block; height: 15px; margin: 0 1px 2px; padding: 0 3px; border-radius: 4px; overflow: hidden; white-space: nowrap; font-size: 9.5px; font-weight: 600; line-height: 15px;
+  .mch { display: block; height: 14px; margin: 0 1px 1px; padding: 0 3px; border-radius: 4px; overflow: hidden; white-space: nowrap; font-size: 9.5px; font-weight: 600; line-height: 14px;
     color: #f1f3f4; background: color-mix(in srgb, var(--c) 40%, var(--bg)); }
   .mch.past { opacity: .6; }
   .mch.tk { display: flex; align-items: center; gap: 3px; background: var(--card); padding-left: 2px; }
   .mch.ghost { opacity: .55; }
-  .mmore { display: block; padding-left: 4px; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 13px; }
+  .mmore { display: block; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 13px; }
   .mbar { position: absolute; z-index: 1; height: 15px; padding: 0 4px; border-radius: 4px; background: var(--c); color: #fff; font-size: 9.5px; font-weight: 700; line-height: 15px;
     white-space: nowrap; overflow: hidden; cursor: pointer; }
-  /* the month as dots: a dot per calendar (a ring for tasks), the day you pick below */
-  .mgrid.dots .mc { border-top: 0; padding-top: 3px; display: flex; flex-direction: column; align-items: center; }
-  .mgrid.dots .mc.wkend { background: none; }
-  .mgrid.dots .n { width: 30px; height: 30px; border-radius: 15px; margin: 0; font-size: 15px; transition: background .15s, color .15s; }
+  /* as dots: a page a month, sideways; a dot per calendar (a ring for tasks), the day you pick below */
+  #wtrack { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 6px -14px 0;
+    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  #wtrack::-webkit-scrollbar { display: none; }
+  .wpane { position: relative; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 10px; }
+  .mgrid.dots .mc { padding-top: 3px; display: flex; flex-direction: column; align-items: center; background: none; }
+  .mgrid.dots .n { width: 30px; height: 30px; border-radius: 15px; margin: 0; font-size: 15px; transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
   .mgrid.dots .mc.today .n { background: none; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
-  .mgrid.dots .mc.sel .n { background: var(--blue); color: var(--onblue); box-shadow: none; }
+  .mgrid.dots .mc.sel .n { background: var(--blue); color: var(--onblue); box-shadow: none; animation: selpop .24s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes selpop { from { transform: scale(.78); } }
   .dts { display: flex; gap: 3px; height: 7px; margin-top: 4px; }
   .dts i { width: 6px; height: 6px; border-radius: 3px; background: var(--c); }
   .dts i.tk { width: 7px; height: 7px; background: none; border: 1.5px solid var(--muted); } .dts i.tk.star { border-color: #fdd663; } .dts i.tk.urgent { border-color: var(--red); }
   .mdbar { position: absolute; height: 3px; border-radius: 2px; background: var(--c); pointer-events: none; }
-  #mAgenda { margin: 4px -14px 0; }
+  #mAgenda { margin: 4px -14px 0; overflow: hidden; }
+  .agin { animation: agin .2s cubic-bezier(.2,.8,.2,1); } @keyframes agin { from { opacity: 0; translate: 26px 0; } }
+  .agback { animation: agback .2s cubic-bezier(.2,.8,.2,1); } @keyframes agback { from { opacity: 0; translate: -26px 0; } }
+  /* + : a new one can be an event or a task */
+  .nkind { display: flex; gap: 6px; margin-top: 10px; }
+  .nkind button { font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 15px; background: var(--chip); color: var(--text); transition: background-color .15s, color .15s; }
+  .nkind button.on { background: var(--blue); color: var(--onblue); }
 </style>
 </head>
 <body>
@@ -653,7 +689,7 @@
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
   <div id="days"></div>
-  <div id="wv"><div class="mhd" id="mHd" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div id="wtrack"></div><div id="mAgenda"></div></div>
+  <div id="wv"><div class="mhd" id="mHd" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div id="wsc"><div id="wbox"></div></div><div id="mlist"></div><div id="wtrack"></div><div id="mAgenda"></div><div class="wload" id="wLoad" hidden>Loading…</div></div>
   <div id="tasks"></div>
   <p class="muted" id="status"></p>
 </section>
@@ -798,7 +834,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.5.4';
+const APP_VERSION = 'v1.5.5';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -848,7 +884,8 @@ function localYmd(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(
 function addDays(ymd, n) { const p = ymd.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
 function dateOf(ymd, min) { const p = ymd.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 0, min || 0); }
 function dow(ymd) { return dateOf(ymd).getDay() || 7; } // 1 Mon .. 7 Sun
-function mondayOf(ymd) { return addDays(ymd, 1 - dow(ymd)); }
+function mondayOf(ymd) { return addDays(ymd, 1 - dow(ymd)); } // (repeats count weeks from Mondays, as Google does)
+function weekStart(ymd) { return addDays(ymd, -(dow(ymd) % 7)); } // its Sunday: weeks start on Sunday
 function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 function fmtMin(m) { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + (mm ? ':' + pad2(mm) : '') + (h < 12 ? 'am' : 'pm'); }
 function hhmm(min) { return min == null ? '' : pad2(Math.floor(min / 60) % 24) + ':' + pad2(min % 60); }
@@ -924,7 +961,7 @@ async function load(from, wipe, nDays) {
   if (!KEY) return;
   if (MODE === 'tasks' && !from) loadTasks();
   // (the month view: its six weeks at once)
-  const month = !from && MODE === 'month', want = from || (month ? gridStart(monthOf(SEL)) : mondayOf(SEL));
+  const month = !from && MODE === 'month', want = from || (month ? gridStart(monthOf(SEL)) : weekStart(SEL));
   const n = Math.max(1, Math.min(42, nDays || (month ? 42 : 14))), id = want + '/' + n;
   // already loading: ask again afterwards only if something changed since that load began
   if (INFLIGHT[id]) { if (wipe || OP_AT > INFLIGHT[id]) AGAIN[id] = AGAIN[id] || !!wipe || 'yes'; return; }
@@ -1041,7 +1078,7 @@ function idxOf(y) { return Math.round((dateOf(y) - dateOf(RANGE.start)) / 864e5)
 /** Keeps about ten weeks of columns around the selected day; true when it had to move them. */
 function ensureRange() {
   if (RANGE.start) { const i = idxOf(SEL); if (i >= 7 && i < RANGE.n - 14) return false; }
-  RANGE.start = addDays(mondayOf(SEL), -28);
+  RANGE.start = addDays(weekStart(SEL), -28);
   return true;
 }
 function buildCols() {
@@ -1056,7 +1093,8 @@ function render() {
   $('mDay').classList.toggle('on', MODE === 'day'); mm.classList.toggle('on', multi); $('mWeek').classList.toggle('on', MODE === 'week'); $('mMonth').classList.toggle('on', MODE === 'month'); $('mTasks').classList.toggle('on', MODE === 'tasks');
   mm.textContent = mn; mm.setAttribute('aria-label', (mn === '2' ? 'Two days' : 'Three days') + (multi ? ', tap again for ' + (mn === '2' ? 'three' : 'two') : ''));
   $('segInd').style.transform = 'translateX(' + ({ day: 0, two: 1, three: 1, week: 2, month: 3, tasks: 4 }[MODE] || 0) * 100 + '%)';
-  $('vHome').classList.toggle('tmode', MODE === 'tasks'); $('vHome').classList.toggle('gmode', isGrid()); $('vHome').classList.toggle('mmode', MODE === 'month');
+  const vh = $('vHome').classList; vh.toggle('tmode', MODE === 'tasks'); vh.toggle('gmode', isGrid()); vh.toggle('mmode', MODE === 'month');
+  vh.toggle('wkmode', MODE === 'week'); vh.toggle('mlmode', isMList()); vh.toggle('mdmode', MODE === 'month' && !isMList()); vh.toggle('fill', MODE === 'week' || isMList());
   $('todayNum').textContent = +localYmd().slice(8);
   if (MODE === 'tasks') {
     if (SW.el || SW.drag) { SW.held = true; return; } // drawn when the finger lifts
@@ -1221,13 +1259,13 @@ function weekHead() {
   const stats = []; for (let i = 0; i < 7; i++) stats.push(dayStats(addDays(first, i)));
   $('hrs').innerHTML = hourChips(calHours(stats));
 }
-function stripFirst() { const s = $('strip'), w = s.firstElementChild ? s.firstElementChild.offsetWidth : 0; return w ? Math.max(0, Math.min(RANGE.n - 7, Math.round(s.scrollLeft / w))) : idxOf(mondayOf(SEL)); }
+function stripFirst() { const s = $('strip'), w = s.firstElementChild ? s.firstElementChild.offsetWidth : 0; return w ? Math.max(0, Math.min(RANGE.n - 7, Math.round(s.scrollLeft / w))) : idxOf(weekStart(SEL)); }
 /** Asks for any of the days on screen that aren't here yet. */
 function needData() {
   const first = addDays(RANGE.start, stripFirst());
   [SEL, addDays(SEL, nDays()), first, addDays(first, 6)].forEach(y => {
     if (DAYS[y]) return;
-    const mon = mondayOf(y);
+    const mon = weekStart(y);
     if (!(Date.now() - (FAILED[mon] || 0) < 15000)) load(mon);
   });
 }
@@ -1239,7 +1277,7 @@ function stripTo(y, smooth) {
   const s = $('strip'), w = s.firstElementChild ? s.firstElementChild.offsetWidth : 0; if (!w) return;
   const i = idxOf(y), first = stripFirst(), end = i + nDays() - 1;
   if (i >= first && end <= first + 6 && smooth) return;
-  s.scrollTo({ left: idxOf(mondayOf(y)) * w, behavior: smooth ? 'smooth' : 'auto' });
+  s.scrollTo({ left: idxOf(weekStart(y)) * w, behavior: smooth ? 'smooth' : 'auto' });
 }
 function jumpTo(y) { $('days').scrollLeft = idxOf(y) * colW(); stripTo(y, false); }
 function scrollToDay(y) {
@@ -1858,6 +1896,7 @@ function whenBase() {
 function renderSheet() {
   const it = CUR, task = it.k === 'task', today = localYmd();
   let h = '<span class="handle"></span><div class="nmrow"><label for="shTitle" style="position:absolute;left:-9999px">Title</label><input id="shTitle" autocomplete="off" value="' + esc(SH.name) + '"' + (it.isNew ? ' placeholder="' + (task ? 'New task' : 'New event') + '"' : '') + '><button class="btn" id="shSave">' + (it.isNew ? 'Add' : 'Save') + '</button></div>';
+  if (it.isNew) h += '<div class="nkind" role="group" aria-label="Event or task">' + opt('Event', !task, 'data-kind="event"') + opt('Task', task, 'data-kind="task"') + '</div>';
   if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only; a change to Repeat applies to all of them.</div>';
 
   // when: one line; tap it for the day, time and length, each a strip you swipe sideways
@@ -2038,6 +2077,7 @@ function sheetClick(e) {
     return;
   }
   if ('rf' in b.dataset || b.dataset.riv || b.dataset.rday || 'rnth' in b.dataset || b.dataset.rend || b.dataset.rct) { repClick(b.dataset); return; }
+  if (b.dataset.kind) { newKind(b.dataset.kind); return; }
   readSheetInputs();
   const d = b.dataset;
   if ('date' in d) SH.date = d.date;
@@ -2305,22 +2345,40 @@ function sheetAction(what, arg, btn) {
 }
 /**
  * + next to the send arrow: a blank task in the list you're looking at (Tasks), or a blank event on the day you're
- * looking at, at the next hour (the days). Only a name is needed; Add puts it there at once.
+ * looking at, at the next hour (the days); Event / Task at the top switches. Only a name is needed; Add puts it there
+ * at once. From the week, a time you drew: at({ymd, min, len}).
  */
-function newItem() {
+function newItem(at) {
   if (document.activeElement === $('ask')) $('ask').blur();
   PANEL_STILL = true;
-  if (MODE === 'tasks') {
-    const lists = tLists(), d = (META && META.defaults) || {};
-    const l = lists.find(x => x.id === TLIST) || lists.find(x => x.id === d.list) || lists[0] || { id: '', name: '' };
-    openSheet({ k: 'task', isNew: true, id: '', l: l.id, cal: l.name, name: '', urgent: TLIST === 'urgent', star: TLIST === 'star', rule: null, notes: '', due: null, minutes: null, done: false });
-  } else {
-    const y = CTX ? CTX.ymd : SEL, m = CTX && CTX.min != null ? CTX.min : y === localYmd() ? Math.min(22 * 60, Math.ceil((nowMin() + 1) / 60) * 60) : 9 * 60;
-    const cals = (META && META.calendars) || [], d = (META && META.defaults) || {}, c = cals.find(x => x.id === d.cal) || cals[0] || { id: '', name: '', color: '#a8c7fa' };
-    openSheet({ k: 'event', isNew: true, id: '', c: c.id, cal: c.name, color: c.color, name: '', date: y, allDay: false, startMin: m, endMin: (m + 60) % 1440,
-      st: dateOf(y, m).getTime(), end: dateOf(y, m + 60).getTime(), location: '', notes: '' });
-  }
+  if (MODE === 'tasks' && !at) openSheet(newTask(null, null));
+  else openSheet(newEvent(at ? at.ymd : CTX ? CTX.ymd : SEL, at ? at.min : CTX && CTX.min != null ? CTX.min : null, at && at.len));
   const n = $('shTitle'); if (n) n.focus({ preventScroll: true });
+}
+/** A blank task: in the list you're looking at in Tasks, else your usual list; on a day (and a time) when given. */
+function newTask(y, m) {
+  const lists = tLists(), d = (META && META.defaults) || {}, inT = MODE === 'tasks';
+  const l = (inT && lists.find(x => x.id === TLIST)) || lists.find(x => x.id === d.list) || lists[0] || { id: '', name: '' };
+  return { k: 'task', isNew: true, id: '', l: l.id, cal: l.name, name: '', urgent: inT && TLIST === 'urgent', star: inT && TLIST === 'star', rule: null, notes: '', due: y || null, minutes: y && m != null ? m : null, done: false };
+}
+/** A blank event on a day: at a time when given, else the next hour (today) or 9am; an hour long unless given. */
+function newEvent(y, m, len) {
+  const auto = m == null;
+  if (auto) m = y === localYmd() ? Math.min(22 * 60, Math.ceil((nowMin() + 1) / 60) * 60) : 9 * 60;
+  len = len || 60;
+  const cals = (META && META.calendars) || [], d = (META && META.defaults) || {}, c = cals.find(x => x.id === d.cal) || cals[0] || { id: '', name: '', color: '#a8c7fa' };
+  return { k: 'event', isNew: true, autoTime: auto, id: '', c: c.id, cal: c.name, color: c.color, name: '', date: y, allDay: false, startMin: m, endMin: (m + len) % 1440,
+    st: dateOf(y, m).getTime(), end: dateOf(y, m + len).getTime(), location: '', notes: '' };
+}
+/** + : the blank one becomes a task or an event (its name and day stay; a time you picked stays too). */
+function newKind(k) {
+  if (!CUR || !CUR.isNew || CUR.k === k) return;
+  readSheetInputs();
+  const foc = document.activeElement && document.activeElement.id === 'shTitle', name = SH.name;
+  const y = SH.date || (CTX ? CTX.ymd : SEL), m = SH.allDay || (CUR.autoTime && SH.time === CUR.startMin) ? null : SH.time;
+  const it = k === 'task' ? newTask(y, m) : newEvent(y, m, null);
+  it.name = name; openSheet(it); // (in place: the sheet stays open)
+  if (foc && $('shTitle')) $('shTitle').focus({ preventScroll: true });
 }
 /** What the blank editor made: on the page at once (and the message), then at Google. */
 function createNew(stub, S) {
@@ -3103,7 +3161,7 @@ const DR = { t: 0, on: false };
 document.addEventListener('touchmove', e => { if (DR.on) e.preventDefault(); }, { passive: false });
 function holdStart(e) {
   if (DR.on || SW.drag || e.button > 0) return;
-  const el = e.target.closest('.it[data-r], .kid[data-r], .we[data-r], .wt[data-r], .wab[data-r], .mch[data-r], .mbar[data-r]');
+  const el = e.target.closest('.it[data-r], .kid[data-r], .we[data-r], .wt[data-r], .wab[data-r], .wtp[data-r], .mch[data-r], .mbar[data-r]');
   if (!el || e.target.closest('[data-ck]')) return;
   const it = rowItem(el.dataset.r);
   if (!it || it.ghost || (it.k === 'task' && it.done)) return;
@@ -3157,11 +3215,13 @@ function holdDrag(it, src, X, Y, pid) {
   let zoneAt = 0;
   const tick = () => { // scroll right at the top or bottom (after a moment there); hold at the left or right edge for the day before or after
     if (!DR.on) return;
-    const z = Y > innerHeight - 80 ? (Y - innerHeight + 80) / 80 : Y < 90 && scrollY > 0 ? -(90 - Y) / 90 : 0;
+    if (MODE === 'week') { if (wkAuto(X, Y, true)) move(); raf = requestAnimationFrame(tick); return; } // (the week scrolls itself, a day at a time sideways)
+    const L = isMList() ? $('mlist') : null, lt = L ? L.getBoundingClientRect().top : 0;
+    const z = Y > innerHeight - 80 ? (Y - innerHeight + 80) / 80 : L ? (Y < lt + 36 && Y > lt - 10 && L.scrollTop > 0 ? -Math.min(1, (lt + 36 - Y) / 36) : 0) : Y < 90 && scrollY > 0 ? -(90 - Y) / 90 : 0;
     if (!z) zoneAt = 0; else if (!zoneAt) zoneAt = Date.now();
-    if (z && Date.now() - zoneAt > 300) { scrollBy(0, Math.sign(z) * Math.max(2, Math.min(9, Math.abs(z) * 9))); move(); }
-    const edge = X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
-    if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (DR.on) { if (isGrid()) { gridGo(edge); [250, 450, 700].forEach(ms => setTimeout(() => { if (DR.on) move(); }, ms)); } else { selectDay(addDays(SEL, edge), true); setTimeout(move, 350); } } }, isGrid() ? 800 : 600); // (a week or month: a bit slower)
+    if (z && Date.now() - zoneAt > 300) { const d = Math.sign(z) * Math.max(2, Math.min(9, Math.abs(z) * 9)); if (L) L.scrollTop += d; else scrollBy(0, d); move(); }
+    const edge = L ? 0 : X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
+    if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (DR.on) { if (isGrid()) { gridGo(edge); [250, 450, 700].forEach(ms => setTimeout(() => { if (DR.on) move(); }, ms)); } else { selectDay(addDays(SEL, edge), true); setTimeout(move, 350); } } }, isGrid() ? 800 : 600); // (a month: a bit slower)
     else if (!edge && edgeT) { clearTimeout(edgeT); edgeT = 0; }
     raf = requestAnimationFrame(tick);
   };
@@ -3182,7 +3242,7 @@ function holdDrag(it, src, X, Y, pid) {
   };
   addEventListener('pointermove', onMove); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   DR.move = move; // (the week drawn again while you hold still: where it lands is drawn again too)
-  move(); raf = requestAnimationFrame(tick);
+  WK.lastK = ''; move(); raf = requestAnimationFrame(tick);
 }
 
 /** To another list; its subtasks go along. */
@@ -3236,28 +3296,32 @@ function chipDrag(c) {
 $('tasks').addEventListener('contextmenu', e => { if (e.target.closest('.tgrip')) e.preventDefault(); });
 
 // ---------- week and month (W and M in the top bar) ----------
-// Each is a sideways row of five pages: the week (or month) you're on in the middle, two on each side, drawn from the
-// days on this phone, so a swipe or a tap on ‹ › shows the next one at once. When the row settles it's lined up again
-// around the new one. Days not here yet load behind it (a month at a time: one call for its six weeks).
-const GRID = { t: 0, raf: 0, touch: false, avail: 600, asked: {} };
+// The week is one long row of days you scroll sideways (it stops on a day), the hours down; two fingers apart, up and
+// down, make the hours taller. The month (as a grid) is one long list of months you scroll up and down. Each fills the
+// screen down to the bottom. The month as dots is a row of pages, swiped sideways, with the day you pick below.
+// Days not here yet load behind them, six weeks a call.
+const GRID = { t: 0, raf: 0, touch: false, asked: {}, dir: 0 };
 function isGrid() { return MODE === 'week' || MODE === 'month'; }
+function isMList() { return MODE === 'month' && MSTYLE !== 'dots'; }
 function monthOf(y) { return y.slice(0, 7); }
 function addMonths(ym, n) { const p = ym.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)).toISOString().slice(0, 7); }
-function gridStart(ym) { return mondayOf(ym + '-01'); }
+function gridStart(ym) { return weekStart(ym + '-01'); }
 function gridRows(ym) { return Math.ceil((daysFrom(gridStart(ym), addDays(addMonths(ym, 1) + '-01', -1)) + 1) / 7); }
 function monthName(ym) { return dateOf(ym + '-01').toLocaleDateString('en-US', ym.slice(0, 4) === localYmd().slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' }); }
-function gridKeys() { const c = MODE === 'week' ? mondayOf(SEL) : monthOf(SEL); return [-2, -1, 0, 1, 2].map(k => MODE === 'week' ? addDays(c, 7 * k) : addMonths(c, k)); }
+function gridKeys() { const c = monthOf(SEL); return [-2, -1, 0, 1, 2].map(k => addMonths(c, k)); } // (the month as dots)
 function gridIdx() { const t = $('wtrack'); return Math.max(0, Math.min(t.children.length - 1, Math.round(t.scrollLeft / Math.max(1, t.clientWidth)))); }
 function openDay(y) { setMode('day'); selectDay(y, true); }
+/** The week and the month list reach the bottom of the screen (under the add bar, which floats over them). */
+function fitFill(el) { const h = Math.max(280, Math.round(innerHeight - (el.getBoundingClientRect().top + scrollY))) + 'px'; if (el.style.height !== h) el.style.height = h; }
 
-/** All-day events over some days: one bar each ({it, d0, d1, lane}, the days as indexes), in lanes. */
+/** All-day events over some days: one bar each ({it, d0, d1, lane}, the days as indexes), in lanes. A day may be empty (''). */
 function allDayBars(days) {
   const bars = [], at = new Map();
-  days.forEach((y, d) => (itemsOf(y) || []).forEach(it => {
+  days.forEach((y, d) => { if (y) (itemsOf(y) || []).forEach(it => {
     if (it.k !== 'event' || !it.allDay) return;
     const k = it.id + '|' + it.st, b = at.get(k);
     if (b && b.d1 === d - 1) b.d1 = d; else { const n = { it, d0: d, d1: d }; at.set(k, n); bars.push(n); }
-  }));
+  }); });
   const ends = [];
   bars.sort((a, b) => a.d0 - b.d0 || (b.d1 - b.d0) - (a.d1 - a.d0)).forEach(b => {
     let l = ends.findIndex(e => e < b.d0); if (l < 0) { l = ends.length; ends.push(0); }
@@ -3266,182 +3330,452 @@ function allDayBars(days) {
   return { bars, lanes: ends.length };
 }
 
-/**
- * One week: the days across the top (tap one to open it; the bar under it is its booked hours), all-day events as
- * bars across the days they cover, untimed tasks as a count per day, then the hours. A long Work event (a shift) is a
- * soft band behind the day, so what happens during it keeps the full width; events at the same time sit a step to
- * the right of each other. Timed tasks are small pills at their time (red circle urgent, gold starred).
- */
-function weekHtml(mon) {
-  const today = localYmd(), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(mon, i)), nm = nowMin();
-  const key = 'w' + mon, list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
-  let h = '<div class="whd"><span></span>' + days.map(y => {
-    const st = dayStats(y), bar = st ? st.segs.map(s => '<i style="width:' + Math.min(100, s.m / 6).toFixed(1) + '%;background:' + esc(s.c) + '"></i>').join('') : '';
-    const cls = [y === today ? 'today' : '', y === SEL ? 'sel' : '', y < today ? 'past' : ''].filter(Boolean).join(' ');
-    return '<button data-go="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + ' aria-label="' + esc(dayName(y, true)) + ', open the day"><span class="w">' + 'MTWTFSS'[dow(y) - 1] +
-      '</span><span class="n">' + +y.slice(8) + '</span><span class="hb">' + bar + '</span></button>';
-  }).join('') + '</div>';
-  // all day, and tasks with no time
-  const ad = allDayBars(days);
-  const loose = days.map(y => (itemsOf(y) || []).filter(i => i.k === 'task' && i.minutes == null && !i.done && !i.ghost && !(y === today && i.late)));
-  const anyT = loose.some(t => t.length);
-  h += '<div class="wad" style="height:' + (ad.lanes * 20 + (anyT ? 20 : 0) + 2) + 'px">';
-  ad.bars.forEach(b => {
-    h += '<div class="wab' + (b.it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';left:calc(100% / 7 * ' + b.d0 + ' + 1px);width:calc(100% / 7 * ' +
-      (b.d1 - b.d0 + 1) + ' - 2px);top:' + b.lane * 20 + 'px">' + esc(b.it.name) + '</div>';
-  });
-  loose.forEach((t, d) => {
-    if (!t.length) return;
-    const c = t.some(i => i.urgent) ? ' urgent' : t.some(i => i.star) ? ' star' : '';
-    h += '<button class="wtk' + c + '" data-go="' + days[d] + '" aria-label="' + t.length + (t.length === 1 ? ' task' : ' tasks') + ' with no time, open the day" style="left:calc(100% / 7 * ' + d + ' + 2px);top:' + ad.lanes * 20 + 'px"><i></i>' + t.length + '</button>';
-  });
-  h += '</div>';
-  // the hours: 7am to 11pm, wider when something's earlier or later
-  let h0 = 7 * 60, h1 = 23 * 60;
-  const per = days.map(y => {
-    const ev = [], tk = [];
-    (itemsOf(y) || []).forEach(it => {
-      if (HIDEDONE && it.done && !justDone(it)) return;
-      if (it.k === 'event' && !it.allDay) { const sp = spanIn(it, y); if (sp) ev.push({ it, s: sp.s, e: Math.max(sp.e, sp.s + 15) }); }
-      else if (it.k === 'task' && it.minutes != null && !(y === today && it.late)) tk.push({ it, s: it.minutes });
-    });
-    ev.concat(tk.map(x => ({ s: x.s, e: x.s + 30 }))).forEach(x => { h0 = Math.min(h0, Math.floor(x.s / 60) * 60); h1 = Math.max(h1, Math.min(1440, Math.ceil(x.e / 60) * 60)); });
-    return { ev, tk };
-  });
-  const at = m => ((m - h0) / 60).toFixed(3);
-  h += '<div class="wg" data-h0="' + h0 + '" data-h1="' + h1 + '" style="height:calc(var(--ph) * ' + (h1 - h0) / 60 + ')">';
-  for (let m = h0 + 60; m < h1; m += 60) h += '<i class="hl" style="top:calc(var(--ph) * ' + at(m) + ')"></i><span class="hlab" style="top:calc(var(--ph) * ' + at(m) + ')">' + fmtMin(m) + '</span>';
-  h += '<div class="wcols">';
-  per.forEach(({ ev, tk }, d) => {
-    const y = days[d];
-    h += '<div class="wcol' + (y === today ? ' today' : '') + '" data-col="' + y + '">';
-    const isBand = x => META && x.it.c === META.work && x.e - x.s >= 180;
-    const bands = ev.filter(isBand), rest = ev.filter(x => !isBand(x)).sort((a, b) => a.s - b.s || b.e - a.e);
-    // at the same time: each goes in the first column free at its start
-    let ends = [], clEnd = -1;
-    rest.forEach(x => {
-      if (x.s >= clEnd) ends = [];
-      let c = ends.findIndex(e => e <= x.s); if (c < 0) { c = ends.length; ends.push(0); }
-      ends[c] = x.e; x.col = c; clEnd = Math.max(clEnd, x.e);
-    });
-    const one = (x, band) => {
-      const it = x.it, inBand = !band && bands.some(b => b.s <= x.s && x.s < b.e), col = band ? 0 : x.col;
-      return '<div class="we' + (band ? ' band' : '') + (col ? ' ov' : '') + (it.end <= Date.now() ? ' past' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + row(it) + '" style="--c:' + esc(it.color || '#a8c7fa') +
-        ';top:calc(var(--ph) * ' + at(x.s) + ');height:calc(var(--ph) * ' + ((x.e - x.s) / 60).toFixed(3) + ' - 1px);left:' + (band ? 1 : (inBand ? 6 : 1) + col * 11) + 'px;z-index:' + (band ? 0 : 1 + col) + '"><b>' +
-        (it.urgent ? '<span class="u">! </span>' : '') + esc(it.name) + '</b>' + (!band && x.e - x.s >= 55 ? '<small>' + fmtMin(x.s) + '–' + (x.e >= 1440 ? '…' : fmtMin(x.e)) + '</small>' : '') + '</div>';
-    };
-    bands.forEach(x => { h += one(x, true); });
-    rest.forEach(x => { h += one(x, false); });
-    tk.forEach(x => {
-      const it = x.it;
-      h += '<div class="wt' + (it.done ? ' done' : '') + (it.star ? ' star' : '') + (it.urgent ? ' urgent' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '" style="top:calc(var(--ph) * ' + at(x.s) + ' - 1px)"><i></i>' + esc(it.name) + '</div>';
-    });
-    if (CTX && CTX.ymd === y && CTX.min != null && CTX.min >= h0 && CTX.min < h1) h += '<div class="wslot" style="top:calc(var(--ph) * ' + at(CTX.min) + ');height:calc(var(--ph) * .5 - 1px)">New</div>';
-    h += '</div>';
-  });
-  h += '</div>';
-  const ti = days.indexOf(today);
-  if (ti >= 0 && nm >= h0 && nm < h1) h += '<div class="wnow" style="top:calc(var(--ph) * ' + at(nm) + ')"><b style="left:calc(100% / 7 * ' + ti + ');width:calc(100% / 7)"></b></div>';
-  if (days.some(y => !DAYS[y])) h += '<div class="wload">Loading…</div>';
-  return h + '</div>';
+// ----- the week -----
+const WK = { start: '', n: 70, cw: 50, gw: 30, init: false, shiftTo: null, t: 0, raf: 0, touch: false, pz: null, ph: 0, top: null, zAt: 0, eAt: 0, lastK: '', ht: 0 };
+const WK_EPOCH = '2023-12-31'; // (a Sunday: days load in six-week blocks counted from it)
+function wkFirst() { return Math.max(0, Math.min(WK.n - 7, Math.round($('wsc').scrollLeft / WK.cw))); }
+function wkVisible() { const f = wkFirst(); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(WK.start, f + i)); }
+function wkHeadH() { const h = $('wsc').querySelector('.whead'); return h ? h.offsetHeight : 80; }
+/** Hours that fit what's under the days: 7am to 11pm at first (yours, once you've pinched); all 24 at the least. */
+function wkRoom() { return $('wsc').clientHeight - wkHeadH() - 96; }
+function wkMinPh() { return Math.max(14, wkRoom() / 24); }
+function wkPh() { const p = WK.ph || store.get('qa-wph', 0); return Math.max(wkMinPh(), Math.min(140, p || wkRoom() / 16)); }
+/** Seven days across in whole pixels (the hours on the left take what's over). */
+function wkSize() {
+  const S = $('wsc'), W = S.clientWidth || innerWidth, f = WK.cw ? Math.round(S.scrollLeft / WK.cw) : 0, cw = Math.max(30, Math.floor((W - 30) / 7));
+  fitFill(S);
+  if (cw === WK.cw && S.style.getPropertyValue('--cw')) return;
+  WK.cw = cw; WK.gw = W - 7 * cw;
+  S.style.setProperty('--cw', cw + 'px'); S.style.setProperty('--gw', WK.gw + 'px'); S.style.setProperty('--n', WK.n);
+  if (WK.init && WK.shiftTo == null) WK.shiftTo = f; // (turned sideways: the same first day)
 }
 
+/** One day's column: its events (a long Work event, a shift, is a soft band behind the day; at the same time, a step to the right), timed tasks as pills, the time you picked, the red line now. */
+function wkColHtml(y, today, nm) {
+  const key = 'w' + y, list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
+  const ev = [], tk = [];
+  (itemsOf(y) || []).forEach(it => {
+    if (HIDEDONE && it.done && !justDone(it)) return;
+    if (it.k === 'event' && !it.allDay) { const sp = spanIn(it, y); if (sp) ev.push({ it, s: sp.s, e: Math.max(sp.e, sp.s + 15) }); }
+    else if (it.k === 'task' && it.minutes != null && !(y === today && it.late)) tk.push({ it, s: it.minutes });
+  });
+  const at = m => (m / 60).toFixed(3);
+  const isBand = x => META && x.it.c === META.work && x.e - x.s >= 180;
+  const bands = ev.filter(isBand), rest = ev.filter(x => !isBand(x)).sort((a, b) => a.s - b.s || b.e - a.e);
+  let ends = [], clEnd = -1, h = '';
+  rest.forEach(x => {
+    if (x.s >= clEnd) ends = [];
+    let c = ends.findIndex(e => e <= x.s); if (c < 0) { c = ends.length; ends.push(0); }
+    ends[c] = x.e; x.col = c; clEnd = Math.max(clEnd, x.e);
+  });
+  const one = (x, band) => {
+    const it = x.it, inBand = !band && bands.some(b => b.s <= x.s && x.s < b.e), col = band ? 0 : x.col;
+    return '<div class="we' + (band ? ' band' : '') + (col ? ' ov' : '') + (it.end <= Date.now() ? ' past' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + row(it) + '" style="--c:' + esc(it.color || '#a8c7fa') +
+      ';top:calc(var(--ph) * ' + at(x.s) + ');height:calc(var(--ph) * ' + ((x.e - x.s) / 60).toFixed(3) + ' - 1px);left:' + (band ? 1 : (inBand ? 6 : 1) + col * 11) + 'px;z-index:' + (band ? 0 : 1 + col) + '"><b>' +
+      (it.urgent ? '<span class="u">! </span>' : '') + esc(it.name) + '</b>' + (!band && x.e - x.s >= 55 ? '<small>' + fmtMin(x.s) + '–' + (x.e >= 1440 ? '…' : fmtMin(x.e)) + '</small>' : '') + '</div>';
+  };
+  bands.forEach(x => { h += one(x, true); });
+  rest.forEach(x => { h += one(x, false); });
+  tk.forEach(x => {
+    const it = x.it;
+    h += '<div class="wt' + (it.done ? ' done' : '') + (it.star ? ' star' : '') + (it.urgent ? ' urgent' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '" style="top:calc(var(--ph) * ' + at(x.s) + ' - 1px)"><i></i>' + esc(it.name) + '</div>';
+  });
+  if (CTX && CTX.ymd === y && CTX.min != null) h += '<div class="wslot" style="top:calc(var(--ph) * ' + at(CTX.min) + ');height:calc(var(--ph) * .5 - 1px)">New</div>';
+  if (y === today) h += '<div class="wnowl" style="top:calc(var(--ph) * ' + at(nm) + ')"></div>';
+  return h;
+}
+
+/** Draws the week's days (kept where they are: only what changed is drawn again). */
+function renderWeek() {
+  const S = $('wsc'), B = $('wbox'), today = localYmd(), nm = nowMin();
+  if (!WK.init) { WK.start = addDays(weekStart(SEL), -28); WK.shiftTo = 28; WK.cw = 0; }
+  wkSize();
+  if (!B.firstChild) {
+    let gut = ''; for (let k = 1; k < 24; k++) gut += '<span style="top:calc(var(--ph) * ' + k + ')">' + fmtMin(k * 60) + '</span>';
+    B.innerHTML = '<div class="whead"><div class="wcorner"></div><div class="wtop"><div class="wdays"></div><div class="wad"></div></div></div><div class="wbody"><div class="wgut">' + gut + '</div><div class="wgrid"></div></div>';
+  }
+  const days = []; for (let i = 0; i < WK.n; i++) days.push(addDays(WK.start, i));
+  // the days across the top: tap one to open it (the bar under it is its booked hours)
+  const dh = days.map(y => {
+    const st = dayStats(y), bar = st ? st.segs.map(s => '<i style="width:' + Math.min(100, s.m / 6).toFixed(1) + '%;background:' + esc(s.c) + '"></i>').join('') : '';
+    const cls = [y === today ? 'today' : '', y === SEL ? 'sel' : '', y < today ? 'past' : '', dow(y) === 7 ? 'wst' : ''].filter(Boolean).join(' ');
+    return '<button data-go="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + ' aria-label="' + esc(dayName(y, true)) + ', open the day"><span class="w">' + 'MTWTFSS'[dow(y) - 1] +
+      '</span><span class="n">' + +y.slice(8) + '</span><span class="hb">' + bar + '</span></button>';
+  }).join('');
+  const wd = B.querySelector('.wdays'); if (wd._h !== dh) { wd.innerHTML = dh; wd._h = dh; }
+  // all-day events as bars across their days; tasks with no time by name (tap one to open it; "+2" opens the day)
+  const ad = allDayBars(days), key = 'wa', list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
+  const loose = days.map(y => (itemsOf(y) || []).filter(i => i.k === 'task' && i.minutes == null && !i.done && !(y === today && i.late)));
+  const tl = Math.max(0, ...loose.map(t => Math.min(2, t.length)));
+  let ah = '';
+  ad.bars.forEach(b => {
+    ah += '<div class="wab' + (b.it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';left:calc(var(--cw) * ' + b.d0 + ' + 1px);width:calc(var(--cw) * ' +
+      (b.d1 - b.d0 + 1) + ' - 2px);top:' + b.lane * 21 + 'px">' + esc(b.it.name) + '</div>';
+  });
+  loose.forEach((t, d) => {
+    t.slice(0, t.length > 2 ? 1 : 2).forEach((it, k) => {
+      ah += '<div class="wtp' + (it.urgent ? ' urgent' : it.star ? ' star' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (ad.lanes * 21 + k * 21) + 'px"><i></i>' + esc(it.name) + '</div>';
+    });
+    if (t.length > 2) ah += '<button class="wtp more" data-go="' + days[d] + '" aria-label="' + t.length + ' tasks with no time, open the day" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (ad.lanes * 21 + 21) + 'px">+' + (t.length - 1) + '</button>';
+  });
+  const wa = B.querySelector('.wad'), ahh = (ad.lanes + tl) * 21 + 2 + 'px';
+  if (wa._h !== ah) { wa.innerHTML = ah; wa._h = ah; }
+  if (wa.style.height !== ahh) wa.style.height = ahh;
+  // the hours: a column a day (the one you're holding stays as it is)
+  const g = B.querySelector('.wgrid');
+  if (g.children.length !== WK.n) { g.innerHTML = '<div class="wcol"></div>'.repeat(WK.n); }
+  [...g.children].forEach((c, i) => {
+    const y = days[i], h = wkColHtml(y, today, nm); // (first: it names the rows)
+    if (DR.on && c.querySelector('.dragsrc, .wnew')) return;
+    if (c.dataset.col !== y) { c.dataset.col = y; c._h = null; }
+    const cls = 'wcol' + (y === today ? ' today' : '') + (dow(y) === 7 ? ' wst' : ''); // (a week starts: a firmer line)
+    if (c.className !== cls) c.className = cls;
+    if (c._h !== h) { c.innerHTML = h; c._h = h; }
+  });
+  if (!WK.pz && !DR.on) { const ph = wkPh().toFixed(2) + 'px'; if (S.style.getPropertyValue('--ph') !== ph) { S.style.setProperty('--ph', ph); S.classList.toggle('fine', parseFloat(ph) >= 64); } }
+  if (WK.shiftTo != null) { S.scrollLeft = WK.shiftTo * WK.cw; WK.shiftTo = null; }
+  if (!WK.init) { WK.init = true; S.scrollTop = WK.top != null ? WK.top : 7 * wkPh(); }
+}
+/** Brings a day's week into view (from its Sunday), sliding there when it's near. */
+function wkShow(y, smooth) {
+  if (!WK.init) return;
+  if (wkVisible().includes(y)) return;
+  const mon = weekStart(y), i = daysFrom(WK.start, mon);
+  if (i < 0 || i > WK.n - 7) { WK.start = addDays(mon, -28); WK.shiftTo = 28; return; } // (drawn by the render that follows)
+  if (smooth) $('wsc').scrollTo({ left: i * WK.cw, behavior: 'smooth' }); else $('wsc').scrollLeft = i * WK.cw;
+}
+/** ‹ ›: a week back or on. */
+function wkGo(dir) {
+  const S = $('wsc'), f = wkFirst() + 7 * dir;
+  if (f < 0 || f > WK.n - 7) { const first = addDays(WK.start, wkFirst()); WK.start = addDays(weekStart(first), -28); WK.shiftTo = daysFrom(WK.start, first); render(); }
+  S.scrollTo({ left: (wkFirst() + 7 * dir) * WK.cw, behavior: 'smooth' });
+}
+/** Stopped scrolling: the day you're on is one you can see (today when it's there), and the row is lined up again around it when it's near an end. */
+function wkSettle() {
+  if (MODE !== 'week' || WK.touch || WK.pz) return;
+  if (DR.on) { WK.t = setTimeout(wkSettle, 300); return; }
+  const S = $('wsc'), x = S.scrollLeft / WK.cw;
+  if (Math.abs(x - Math.round(x)) * WK.cw > 2) { WK.t = setTimeout(wkSettle, 90); return; } // still moving
+  WK.top = S.scrollTop;
+  const f = wkFirst(), vis = wkVisible(), today = localYmd();
+  const sel = vis.includes(SEL) ? SEL : vis.includes(today) ? today : vis[0];
+  let again = false;
+  if (f < 10 || f > WK.n - 17) { const first = addDays(WK.start, f); WK.start = addDays(weekStart(first), -28); WK.shiftTo = daysFrom(WK.start, first); again = true; }
+  if (sel !== SEL || again || (CTX && !vis.includes(CTX.ymd))) { SEL = sel; if (CTX && !vis.includes(CTX.ymd)) CTX = null; renderPreview(); render(); }
+  else needGrid();
+}
 /**
- * One month. As a grid (the default): each day shows its events and tasks by name in time order ("+2" when they don't
- * fit), all-day events as bars across their days. As dots: a dot per calendar (a ring for tasks: red urgent, gold
- * starred), a thin bar under all-day events over several days, and the day you pick shown in full below.
+ * While you hold something in the week: near the bottom or the top of the hours they scroll; at the left or right
+ * edge, a day at a time. True when the week moved (so what's held is placed again).
  */
-function monthHtml(ym) {
-  const today = localYmd(), s0 = gridStart(ym), R = gridRows(ym), dots = MSTYLE === 'dots';
+function wkAuto(X, Y, sideways) {
+  const S = $('wsc'), R = S.getBoundingClientRect(), hb = S.querySelector('.whead').getBoundingClientRect().bottom;
+  const zb = innerHeight - 90, zt = hb + 34;
+  const z = Y > zb ? Math.min(1, (Y - zb) / 70) : Y < zt && Y >= hb - 4 && S.scrollTop > 0 ? -Math.min(1, (zt - Y) / 34) : 0;
+  if (!z) WK.zAt = 0; else if (!WK.zAt) WK.zAt = Date.now();
+  if (z && Date.now() - WK.zAt > 250) S.scrollTop += Math.sign(z) * Math.max(2, Math.abs(z) * 11);
+  const edge = sideways ? (X < R.left + WK.gw + 6 ? -1 : X > R.right - 26 ? 1 : 0) : 0;
+  if (!edge) WK.eAt = 0;
+  else if (!WK.eAt) WK.eAt = Date.now();
+  else if (Date.now() - WK.eAt > 480) { WK.eAt = Date.now(); S.scrollBy({ left: edge * WK.cw, behavior: 'smooth' }); }
+  const k = Math.round(S.scrollLeft) + ',' + Math.round(S.scrollTop), moved = k !== WK.lastK;
+  WK.lastK = k; return moved;
+}
+/** Where a finger is over the week, for dragging: {ymd, min} (the top of what you hold, to 15 minutes), {ymd, min: null} over the days at the top, {cancel} above the week. */
+function weekAt(X, Y, grabY) {
+  const S = $('wsc'), g = S.querySelector('.wgrid'); if (!g) return { cancel: true };
+  const R = S.getBoundingClientRect(), G = g.getBoundingClientRect();
+  if (Y < R.top - 8) return { cancel: true };
+  const f = wkFirst(), i = Math.max(f, Math.min(f + 6, Math.floor((Math.max(R.left + WK.gw, Math.min(R.right - 1, X)) - G.left) / WK.cw)));
+  const y = addDays(WK.start, i);
+  if (Y < S.querySelector('.whead').getBoundingClientRect().bottom) return { ymd: y, min: null, keep: true };
+  const ph = G.height / 24;
+  return { ymd: y, min: Math.max(0, Math.min(1425, Math.round((Y - grabY - G.top) / ph * 60 / 15) * 15)) };
+}
+/** While dragging in the week: where it would land, drawn in its day. */
+function wkGhost(a, len) {
+  let g = document.querySelector('.wghost');
+  const col = MODE === 'week' && a && !a.back && !a.cancel && a.min != null && document.querySelector('#wsc .wcol[data-col="' + a.ymd + '"]');
+  if (!col) { if (g) g.remove(); return; }
+  if (!g) { g = document.createElement('div'); g.className = 'wghost'; }
+  if (g.parentNode !== col) col.appendChild(g);
+  g.style.top = 'calc(var(--ph) * ' + (a.min / 60).toFixed(3) + ')'; g.style.height = 'calc(var(--ph) * ' + (Math.max(15, len) / 60).toFixed(3) + ' - 1px)';
+}
+/**
+ * Hold empty time in the week, then drag up or down: a new event from where you held to where you let go (to 15
+ * minutes; an hour if you don't move). Letting go opens it, ready for a name.
+ */
+function wkCreate(col, X, Y, pid) {
+  if (!col.isConnected || DR.on) return;
+  DR.on = true; SW.drag = true; LP.fired = Date.now(); clearTimeout(LP.t);
+  const y = col.dataset.col, Y0 = Y;
+  const minAt = yy => { const r = col.getBoundingClientRect(); return (yy - r.top) / (r.height / 24) * 60; };
+  const a = Math.max(0, Math.min(1425, Math.floor(minAt(Y) / 15) * 15));
+  let s = a, e = Math.min(1440, a + 60), moved = false, raf = 0;
+  const box = document.createElement('div'); box.className = 'wnew'; col.appendChild(box);
+  const draw = () => {
+    box.style.top = 'calc(var(--ph) * ' + (s / 60).toFixed(3) + ')'; box.style.height = 'calc(var(--ph) * ' + ((e - s) / 60).toFixed(3) + ' - 1px)';
+    box.innerHTML = '<b>New event</b><small>' + fmtMin(s) + '–' + fmtMin(e % 1440) + '</small>';
+  };
+  const upd = () => {
+    if (!moved) return;
+    const t = Math.max(0, Math.min(1440, Math.round(minAt(Y) / 15) * 15));
+    if (t > a) { s = a; e = Math.max(a + 15, t); } else { s = Math.min(t, a); e = a + 15; }
+    draw();
+  };
+  const onMove = ev => { if (ev.pointerId !== pid) return; X = ev.clientX; Y = ev.clientY; if (Math.abs(Y - Y0) > 6) moved = true; upd(); };
+  const tick = () => { if (!DR.on) return; if (wkAuto(X, Y, false)) upd(); raf = requestAnimationFrame(tick); };
+  const end = ev => {
+    if (ev.pointerId !== pid) return;
+    removeEventListener('pointermove', onMove); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    cancelAnimationFrame(raf);
+    DR.on = false; SW.drag = false; LP.fired = Date.now();
+    if (ev.type !== 'pointerup') { box.remove(); return; }
+    newItem({ ymd: y, min: s, len: e - s });
+    setTimeout(() => box.remove(), 350);
+  };
+  draw(); WK.lastK = '';
+  addEventListener('pointermove', onMove); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  raf = requestAnimationFrame(tick);
+}
+(() => {
+  const S = $('wsc');
+  S.addEventListener('scroll', () => {
+    if (MODE !== 'week' || !WK.cw) return;
+    cancelAnimationFrame(WK.raf); WK.raf = requestAnimationFrame(gridHead);
+    clearTimeout(WK.t); WK.t = setTimeout(wkSettle, 140);
+  }, { passive: true });
+  // two fingers apart, up and down: taller hours (the time between them stays between them)
+  S.addEventListener('touchstart', e => {
+    WK.touch = true;
+    if (e.touches.length !== 2) return;
+    clearTimeout(DR.t); clearTimeout(WK.ht); clearTimeout(LP.t);
+    const a = e.touches[0], b = e.touches[1], R = S.getBoundingClientRect(), my = (a.clientY + b.clientY) / 2, ph = wkPh();
+    const hh = wkHeadH(); WK.pz = { d: Math.max(40, Math.abs(a.clientY - b.clientY)), ph, hh, min: wkMinPh(), h: (S.scrollTop + my - R.top - hh) / ph };
+  }, { passive: true });
+  S.addEventListener('touchmove', e => {
+    if (!WK.pz || e.touches.length < 2) return;
+    e.preventDefault();
+    const a = e.touches[0], b = e.touches[1], R = S.getBoundingClientRect(), my = (a.clientY + b.clientY) / 2;
+    const ph = Math.max(WK.pz.min, Math.min(140, WK.pz.ph * Math.max(40, Math.abs(a.clientY - b.clientY)) / WK.pz.d));
+    WK.ph = ph; S.style.setProperty('--ph', ph.toFixed(2) + 'px'); S.classList.toggle('fine', ph >= 64);
+    S.scrollTop = WK.pz.h * ph + WK.pz.hh - (my - R.top);
+  }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(n => S.addEventListener(n, e => {
+    if (WK.pz && e.touches.length < 2) { store.set('qa-wph', WK.ph); WK.pz = null; }
+    WK.touch = e.touches.length > 0;
+    clearTimeout(WK.t); WK.t = setTimeout(wkSettle, 140);
+  }, { passive: true }));
+  document.addEventListener('gesturestart', e => { if (MODE === 'week' && e.target.closest && e.target.closest('#wsc')) e.preventDefault(); });
+  // hold empty time: a new event, drawn as you drag
+  S.addEventListener('pointerdown', e => {
+    if (DR.on || SW.drag || e.button > 0 || WK.pz) return;
+    const col = e.target.closest('.wcol'); if (!col || e.target.closest('[data-r]')) return;
+    const x0 = e.clientX, y0 = e.clientY, pid = e.pointerId;
+    const off = () => { clearTimeout(WK.ht); removeEventListener('pointermove', pre); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
+    const pre = ev => { if (ev.pointerId !== pid) off(); else if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) off(); }; // (a scroll, or a second finger)
+    addEventListener('pointermove', pre); addEventListener('pointerup', off); addEventListener('pointercancel', off);
+    clearTimeout(WK.ht); WK.ht = setTimeout(() => { off(); if (!WK.pz) wkCreate(col, x0, y0, pid); }, 420);
+  });
+})();
+
+// ----- the month, as a grid: one long list -----
+const ML = { start: '', n: 13, init: false, t: 0, raf: 0, mh: 90, touch: false };
+function mlBlocks() { return [...$('mlist').children]; }
+/** The month at the top of the list. */
+function mlTop() { const L = $('mlist'), y = L.scrollTop + 1; const b = mlBlocks().find(b => b.offsetTop + b.offsetHeight > y); return b ? b.dataset.ym : monthOf(SEL); }
+/**
+ * One month: its days only, outlined, the number at the top of each; each day's events and tasks by name in time
+ * order ("+2" when they don't fit), all-day events as bars across their days.
+ */
+function mlHtml(ym) {
+  const today = localYmd(), first = ym + '-01', off = dow(first) % 7, nd = +addDays(addMonths(ym, 1) + '-01', -1).slice(8), R = Math.ceil((off + nd) / 7), mh = ML.mh;
   const key = 'm' + ym, list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
-  const mh = dots ? 52 : Math.max(62, Math.min(150, Math.floor(GRID.avail / R)));
-  let h = '<div class="mgrid' + (dots ? ' dots' : '') + '" style="grid-auto-rows:' + mh + 'px">', bars = '';
+  const miss = !DAYS[first] || !DAYS[addDays(first, nd - 1)];
+  let h = '<h3 class="mtitle' + (ym === monthOf(today) ? ' now' : '') + '">' + esc(monthName(ym)) + (miss ? '<span class="mld">Loading…</span>' : '') + '</h3><div class="mgrid" style="grid-auto-rows:' + mh + 'px">', bars = '';
+  for (let r = 0; r < R; r++) {
+    const days = [0, 1, 2, 3, 4, 5, 6].map(d => { const i = r * 7 + d - off; return i >= 0 && i < nd ? addDays(first, i) : ''; }), ad = allDayBars(days);
+    days.forEach((y, d) => {
+      if (!y) { h += '<div class="mc blank"></div>'; return; }
+      const items = (itemsOf(y) || []).filter(i => !(i.k === 'task' && (i.done || (y === today && i.late))));
+      const cls = ['mc', y === today ? 'today' : '', d === 0 || d === 6 ? 'wkend' : ''].filter(Boolean).join(' ');
+      let c = '<div class="' + cls + '" data-day="' + y + '" role="button" aria-label="' + esc(dayName(y, true)) + '"><span class="n">' + +y.slice(8) + '</span>';
+      const all = items.filter(it => !(it.k === 'event' && it.allDay)).map(it => ({ it, s: it.k === 'task' ? (it.minutes == null ? 1500 : it.minutes) : (spanIn(it, y) || { s: 0 }).s })).sort((a, b) => a.s - b.s);
+      const pad = ad.bars.reduce((m, b) => b.d0 <= d && d <= b.d1 ? Math.max(m, b.lane + 1) : m, 0), room = mh - 26 - pad * 17; // (bars over this day only)
+      const show = all.length * 15 <= room ? all : all.slice(0, Math.max(0, Math.floor((room - 13) / 15)));
+      if (pad) c += '<span class="mpad" style="height:' + pad * 17 + 'px"></span>';
+      show.forEach(({ it }) => {
+        c += it.k === 'task'
+          ? '<span class="mch tk' + (it.urgent ? ' urgent' : it.star ? ' star' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '"><i></i>' + esc(it.name) + '</span>'
+          : '<span class="mch' + (it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(it) + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + esc(it.name) + '</span>';
+      });
+      if (all.length > show.length) c += '<span class="mmore">+' + (all.length - show.length) + '</span>';
+      h += c + '</div>';
+    });
+    ad.bars.forEach(b => {
+      bars += '<div class="mbar" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';top:' + (r * (mh + 1) + 27 + b.lane * 17) + 'px;left:calc((100% + 1px) / 7 * ' + b.d0 +
+        ' + 2px);width:calc((100% + 1px) / 7 * ' + (b.d1 - b.d0 + 1) + ' - 5px)">' + esc(b.it.name) + '</div>';
+    });
+  }
+  return h + bars + '</div>';
+}
+function renderMList() {
+  const L = $('mlist');
+  fitFill(L);
+  ML.mh = Math.max(72, Math.min(132, Math.floor((innerHeight - 340) / 5))); // (a month about a screen)
+  if (!ML.init) { ML.start = addMonths(monthOf(SEL), -6); ML.n = 13; }
+  const want = []; for (let k = 0; k < ML.n; k++) want.push(addMonths(ML.start, k));
+  const have = mlBlocks();
+  let keep = null;
+  if (have.length !== want.length || want.some((ym, i) => have[i].dataset.ym !== ym)) { // lined up again: what's at the top stays put
+    const top = have.find(b => b.offsetTop + b.offsetHeight > L.scrollTop + 1);
+    if (top && ML.init) keep = { ym: top.dataset.ym, d: top.offsetTop - L.scrollTop };
+    const old = {}; have.forEach(b => { old[b.dataset.ym] = b; });
+    L.replaceChildren(...want.map(ym => { if (old[ym]) return old[ym]; const b = document.createElement('section'); b.className = 'mblk'; b.dataset.ym = ym; return b; }));
+  }
+  mlBlocks().forEach(b => { const h = mlHtml(b.dataset.ym); if (b._h !== h && !(DR.on && b.querySelector('.dragsrc'))) { b.innerHTML = h; b._h = h; } });
+  if (keep) { const b = L.querySelector('[data-ym="' + keep.ym + '"]'); if (b) L.scrollTop = b.offsetTop - keep.d; }
+  if (!ML.init) { ML.init = true; const b = L.querySelector('[data-ym="' + monthOf(SEL) + '"]'); if (b) L.scrollTop = b.offsetTop; }
+}
+/** A day in the month list: left where it is when it's on screen, else its month at the top. */
+function mlShowDay(y, smooth) {
+  const L = $('mlist'), c = L.querySelector('.mc[data-day="' + y + '"]');
+  if (c) { const a = c.getBoundingClientRect(), b = L.getBoundingClientRect(); if (a.top >= b.top - 1 && a.bottom <= b.bottom - 90) return; }
+  mlShow(monthOf(y), smooth);
+}
+/** To a month in the list (sliding when it's near). */
+function mlShow(ym, smooth) {
+  if (!ML.init) return;
+  const L = $('mlist');
+  let b = L.querySelector('[data-ym="' + ym + '"]');
+  if (!b) { ML.start = addMonths(ym, -6); ML.n = 13; render(); b = L.querySelector('[data-ym="' + ym + '"]'); smooth = false; }
+  if (!b) return;
+  if (smooth) L.scrollTo({ top: b.offsetTop, behavior: 'smooth' }); else L.scrollTop = b.offsetTop;
+}
+function mlSettle() {
+  if (!isMList() || ML.touch) return;
+  if (DR.on) { ML.t = setTimeout(mlSettle, 300); return; }
+  const top = mlTop(), i = mlBlocks().findIndex(b => b.dataset.ym === top);
+  if (i < 3 || i > ML.n - 4) { ML.start = addMonths(top, -6); ML.n = 13; render(); } else needGrid();
+}
+$('mlist').addEventListener('scroll', () => {
+  if (!isMList()) return;
+  cancelAnimationFrame(ML.raf); ML.raf = requestAnimationFrame(gridHead);
+  clearTimeout(ML.t); ML.t = setTimeout(mlSettle, 160);
+}, { passive: true });
+$('mlist').addEventListener('touchstart', () => { ML.touch = true; }, { passive: true });
+['touchend', 'touchcancel'].forEach(n => $('mlist').addEventListener(n, e => { ML.touch = e.touches.length > 0; clearTimeout(ML.t); ML.t = setTimeout(mlSettle, 160); }, { passive: true }));
+
+// ----- the month, as dots: pages sideways, the day you pick below -----
+/** One month as dots: a dot per calendar (a ring for tasks: red urgent, gold starred), a thin bar under all-day events over several days. */
+function monthHtml(ym) {
+  const today = localYmd(), s0 = gridStart(ym), R = gridRows(ym), mh = 52;
+  let h = '<div class="mgrid dots" style="grid-auto-rows:' + mh + 'px">', bars = '';
   for (let r = 0; r < R; r++) {
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(s0, r * 7 + i)), ad = allDayBars(days);
     days.forEach((y, d) => {
       const items = (itemsOf(y) || []).filter(i => !(i.k === 'task' && (i.done || (y === today && i.late))));
-      const cls = ['mc', monthOf(y) !== ym ? 'out' : '', y === today ? 'today' : '', dots && y === SEL ? 'sel' : '', d > 4 ? 'wkend' : ''].filter(Boolean).join(' ');
-      let c = '<div class="' + cls + '" data-day="' + y + '" role="button" aria-label="' + esc(dayName(y, true)) + '"><span class="n">' + +y.slice(8) + '</span>';
-      if (dots) {
-        const cols = [];
-        items.forEach(it => { if (it.k === 'event' && !(it.allDay && ad.bars.some(b => b.it === it && b.d1 > b.d0))) { const col = it.color || '#a8c7fa'; if (!cols.includes(col)) cols.push(col); } });
-        const open = items.filter(i => i.k === 'task' && !i.ghost);
-        c += '<span class="dts" aria-hidden="true">' + cols.slice(0, 4).map(col => '<i style="--c:' + esc(col) + '"></i>').join('') +
-          (open.length ? '<i class="tk' + (open.some(i => i.urgent) ? ' urgent' : open.some(i => i.star) ? ' star' : '') + '"></i>' : '') + '</span>';
-      } else {
-        const all = items.filter(it => !(it.k === 'event' && it.allDay)).map(it => ({ it, s: it.k === 'task' ? (it.minutes == null ? 1500 : it.minutes) : (spanIn(it, y) || { s: 0 }).s })).sort((a, b) => a.s - b.s);
-        const cap = Math.max(1, Math.floor((mh - 26) / 17) - ad.lanes), show = all.length > cap ? all.slice(0, cap - 1) : all;
-        if (ad.lanes) c += '<span class="mpad" style="height:' + ad.lanes * 17 + 'px"></span>';
-        show.forEach(({ it }) => {
-          c += it.k === 'task'
-            ? '<span class="mch tk' + (it.urgent ? ' urgent' : it.star ? ' star' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '"><i></i>' + esc(it.name) + '</span>'
-            : '<span class="mch' + (it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(it) + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + esc(it.name) + '</span>';
-        });
-        if (all.length > show.length) c += '<span class="mmore">+' + (all.length - show.length) + '</span>';
-      }
-      h += c + '</div>';
+      const cls = ['mc', monthOf(y) !== ym ? 'out' : '', y === today ? 'today' : '', d === 0 || d === 6 ? 'wkend' : ''].filter(Boolean).join(' ');
+      const cols = [];
+      items.forEach(it => { if (it.k === 'event' && !(it.allDay && ad.bars.some(b => b.it === it && b.d1 > b.d0))) { const col = it.color || '#a8c7fa'; if (!cols.includes(col)) cols.push(col); } });
+      const open = items.filter(i => i.k === 'task' && !i.ghost);
+      h += '<div class="' + cls + '" data-day="' + y + '" role="button" aria-label="' + esc(dayName(y, true)) + '"><span class="n">' + +y.slice(8) + '</span><span class="dts" aria-hidden="true">' +
+        cols.slice(0, 4).map(col => '<i style="--c:' + esc(col) + '"></i>').join('') + (open.length ? '<i class="tk' + (open.some(i => i.urgent) ? ' urgent' : open.some(i => i.star) ? ' star' : '') + '"></i>' : '') + '</span></div>';
     });
     ad.bars.forEach(b => {
-      const lr = 'left:calc(100% / 7 * ' + b.d0 + ' + ' + (dots ? 9 : 1) + 'px);width:calc(100% / 7 * ' + (b.d1 - b.d0 + 1) + ' - ' + (dots ? 18 : 2) + 'px)';
-      if (dots) { if (b.d1 > b.d0) bars += '<i class="mdbar" style="--c:' + esc(b.it.color || '#a8c7fa') + ';top:' + (r * mh + mh - 6 - b.lane * 5) + 'px;' + lr + '"></i>'; }
-      else bars += '<div class="mbar" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';top:' + (r * mh + 27 + b.lane * 17) + 'px;' + lr + '">' + esc(b.it.name) + '</div>';
+      if (b.d1 > b.d0) bars += '<i class="mdbar" style="--c:' + esc(b.it.color || '#a8c7fa') + ';top:' + (r * mh + mh - 6 - b.lane * 5) + 'px;left:calc(100% / 7 * ' + b.d0 + ' + 9px);width:calc(100% / 7 * ' + (b.d1 - b.d0 + 1) + ' - 18px)"></i>';
     });
   }
   if (!DAYS[s0] || !DAYS[addDays(s0, R * 7 - 1)]) bars += '<div class="wload">Loading…</div>';
   return h + bars + '</div>';
 }
-
-function renderGrid() {
-  const wk = MODE === 'week', t = $('wtrack'), keys = gridKeys(), sig = MODE + ':' + keys.join(',');
-  document.querySelectorAll('#mStyle [data-ms]').forEach(b => b.classList.toggle('on', b.dataset.ms === MSTYLE));
+function renderDots() {
+  const t = $('wtrack'), keys = gridKeys(), sig = keys.join(',');
   let moved = false;
   if (t._sig !== sig) { // line the row up around the one you're on (the pages already drawn are kept)
     const old = {}; [...t.children].forEach(p => { old[p.dataset.pk] = p; });
-    t.replaceChildren(...keys.map(k => {
-      if (old[k] && old[k]._mode === MODE) return old[k];
-      const p = document.createElement('div'); p.className = 'wpane' + (wk ? '' : ' mpane'); p.dataset.pk = k; p._mode = MODE; return p;
-    }));
+    t.replaceChildren(...keys.map(k => { if (old[k]) return old[k]; const p = document.createElement('div'); p.className = 'wpane mpane'; p.dataset.pk = k; return p; }));
     t._sig = sig; moved = true;
   }
-  if (!wk) GRID.avail = Math.max(320, innerHeight - (t.getBoundingClientRect().top + scrollY) - 112);
-  ROWMAP = {};
-  [...t.children].forEach(p => {
-    const h = wk ? weekHtml(p.dataset.pk) : monthHtml(p.dataset.pk);
-    if (p._h !== h && !(DR.on && p.querySelector('.dragsrc'))) { p.innerHTML = h; p._h = h; }
-  });
+  [...t.children].forEach(p => { const h = monthHtml(p.dataset.pk); if (p._h !== h && !(DR.on && p.querySelector('.dragsrc'))) { p.innerHTML = h; p._h = h; } });
+  t.querySelectorAll('.mc').forEach(c => { const on = c.dataset.day === SEL; if (c.classList.contains('sel') !== on) c.classList.toggle('sel', on); });
   if (moved) t.scrollLeft = 2 * t.clientWidth;
   t.style.height = t.children[gridIdx()].offsetHeight + 'px'; // (as tall as the one on screen: a 6-week month next door leaves no gap)
-  if (wk && !DR.on) { // the hours fill the screen down to the add bar (at least 26px an hour; kept while you drag)
-    const g = t.children[2] && t.children[2].querySelector('.wg');
-    if (g) { const top = g.getBoundingClientRect().top + scrollY, H = (+g.dataset.h1 - +g.dataset.h0) / 60; $('wv').style.setProperty('--ph', Math.max(26, Math.min(60, (innerHeight - top - 108) / H)).toFixed(1) + 'px'); }
+  // the day you picked, below (sliding in from the side it's on)
+  const ag = $('mAgenda'), h = '<div class="col sel" data-col="' + SEL + '">' + colHtml(SEL, localYmd()) + '</div>';
+  if (ag._h !== h) {
+    ag.innerHTML = h; ag._h = h;
+    if (ag._day && ag._day !== SEL && ag.firstElementChild) ag.firstElementChild.classList.add(SEL > ag._day ? 'agin' : 'agback');
+    ag._day = SEL;
   }
-  const ag = $('mAgenda');
-  if (!wk && MSTYLE === 'dots') {
-    const h = '<div class="col sel" data-col="' + SEL + '">' + colHtml(SEL, localYmd()) + '</div>';
-    if (ag._h !== h) { ag.innerHTML = h; ag._h = h; }
-    if (SEL === localYmd()) placeNow(ag.firstElementChild);
-  } else if (ag._h) { ag.innerHTML = ''; ag._h = ''; }
+  if (SEL === localYmd()) placeNow(ag.firstElementChild);
+}
+/** Dots: a tap on a day picks it (its circle fills, its day slides in below). */
+function dotsPick(y) { SEL = y; CTX = null; renderPreview(); render(); }
+/** ‹ › and holding at the edge while dragging (dots): the month before or after, sliding. */
+function gridGo(dir) {
+  const t = $('wtrack'), i = gridIdx() + dir;
+  if (!t.children[i]) return;
+  t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' });
+}
+/** The row stopped on another month: it's now the one you're on (today when it's this month). */
+function gridSettle() {
+  if (MODE !== 'month' || isMList() || GRID.touch) return;
+  const t = $('wtrack'), i = gridIdx();
+  if (i === 2 || !t.children[i]) return;
+  if (Math.abs(t.scrollLeft - i * t.clientWidth) > 2) { GRID.t = setTimeout(gridSettle, 90); return; } // still moving
+  const k = t.children[i].dataset.pk, today = localYmd();
+  SEL = k === monthOf(today) ? today : k + '-01';
+  CTX = null; renderPreview(); render();
+}
+$('wtrack').addEventListener('scroll', () => {
+  if (MODE !== 'month' || isMList() || !$('wtrack').clientWidth) return;
+  cancelAnimationFrame(GRID.raf); GRID.raf = requestAnimationFrame(gridHead);
+  clearTimeout(GRID.t); GRID.t = setTimeout(gridSettle, 140);
+}, { passive: true });
+$('wtrack').addEventListener('touchstart', () => { GRID.touch = true; }, { passive: true });
+['touchend', 'touchcancel'].forEach(n => $('wtrack').addEventListener(n, () => { GRID.touch = false; clearTimeout(GRID.t); GRID.t = setTimeout(gridSettle, 140); }, { passive: true }));
+
+// ----- both -----
+function renderGrid() {
+  document.querySelectorAll('#mStyle [data-ms]').forEach(b => b.classList.toggle('on', b.dataset.ms === MSTYLE));
+  ROWMAP = {};
+  if (MODE === 'week') renderWeek(); else if (isMList()) renderMList(); else renderDots();
   gridHead();
   needGrid();
   if (DR.on && DR.move) DR.move();
 }
-/** The label (‹ Nov 30 – Dec 6 ›, ‹ December ›) and hours per calendar, for the page on screen (as you swipe). */
+/** The label (‹ Nov 30 – Dec 6 ›, ‹ December ›) and hours per calendar, for what's on screen (as you scroll). */
 function gridHead() {
   if (!isGrid()) return;
-  const p = $('wtrack').children[gridIdx()]; if (!p) return;
-  const k = p.dataset.pk, wk = MODE === 'week';
-  let days;
-  if (wk) { const last = addDays(k, 6); $('wkLabel').textContent = monthDay(k) + ' – ' + (k.slice(5, 7) === last.slice(5, 7) ? +last.slice(8) : monthDay(last)); days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(k, i)); }
-  else { $('wkLabel').textContent = monthName(k); days = []; for (let y = k + '-01'; monthOf(y) === k; y = addDays(y, 1)) days.push(y); }
+  let days, lab;
+  if (MODE === 'week') {
+    if (!WK.init) return;
+    days = wkVisible(); const a = days[0], z = days[6];
+    lab = monthDay(a) + ' – ' + (a.slice(5, 7) === z.slice(5, 7) ? +z.slice(8) : monthDay(z));
+    $('wLoad').hidden = days.every(y => DAYS[y]);
+  } else {
+    const k = isMList() ? mlTop() : ($('wtrack').children[gridIdx()] || { dataset: { pk: monthOf(SEL) } }).dataset.pk;
+    lab = monthName(k); days = []; for (let y = k + '-01'; monthOf(y) === k; y = addDays(y, 1)) days.push(y);
+    $('wLoad').hidden = true;
+  }
+  if ($('wkLabel').textContent !== lab) $('wkLabel').textContent = lab;
   const hc = hourChips(calHours(days.map(dayStats)));
-  if ($('hrs').innerHTML !== hc) $('hrs').innerHTML = hc;
+  if ($('hrs').innerHTML !== hc) { $('hrs').innerHTML = hc; if (MODE === 'week') fitFill($('wsc')); else if (isMList()) fitFill($('mlist')); }
+  const wk = MODE === 'week';
   $('prevW').setAttribute('aria-label', wk ? 'Previous week' : 'Previous month'); $('nextW').setAttribute('aria-label', wk ? 'Next week' : 'Next month');
 }
-/** Asks for the days of the pages around you that aren't here yet: weeks two at a time, a month (six weeks) at once. */
+/** Asks for the days around what's on screen that aren't here yet: the week in six-week blocks, a month (six weeks) at once. */
 function needGrid() {
-  const want = MODE === 'week'
-    ? [[addDays(mondayOf(SEL), -14), 42, [-14, -7, 0, 7, 14, 20].map(k => addDays(mondayOf(SEL), k))]]
-    : [0, 1, -1].map(k => { const m = addMonths(monthOf(SEL), k), s = gridStart(m), n = gridRows(m) * 7; return [s, 42, [0, 7, 14, 21, 28, n - 1].map(j => addDays(s, j))]; });
+  let want;
+  if (MODE === 'week') {
+    if (!WK.init) return;
+    const f = addDays(WK.start, wkFirst()), blk = y => addDays(WK_EPOCH, Math.floor(daysFrom(WK_EPOCH, y) / 42) * 42);
+    want = [...new Set([blk(addDays(f, -7)), blk(addDays(f, 13))])].map(s => [s, 42, [0, 7, 14, 21, 28, 35, 41].map(j => addDays(s, j))]);
+  } else {
+    const c = isMList() ? mlTop() : monthOf(SEL);
+    want = [0, 1, -1].map(k => { const m = addMonths(c, k), s = gridStart(m), n = gridRows(m) * 7; return [s, 42, [0, 7, 14, 21, 28, n - 1].map(j => addDays(s, j))]; });
+  }
   want.forEach(([from, n, check]) => {
     if (check.every(y => DAYS[y])) return;
     if (Date.now() - (FAILED[from] || 0) < 15000 || Date.now() - (GRID.asked[from] || 0) < 60000) return;
@@ -3449,83 +3783,42 @@ function needGrid() {
     load(from, false, n);
   });
 }
-/** ‹ › and holding at the edge while dragging: the page before or after, sliding. */
-function gridGo(dir) {
-  const t = $('wtrack'), i = gridIdx() + dir;
-  if (!t.children[i]) return;
-  t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' });
-}
-/** The row stopped on another page: it's now the one you're on (the same weekday; today when it's this week or month). */
-function gridSettle() {
-  if (!isGrid() || GRID.touch) return;
-  const t = $('wtrack'), i = gridIdx();
-  if (i === 2 || !t.children[i]) return;
-  if (Math.abs(t.scrollLeft - i * t.clientWidth) > 2) { GRID.t = setTimeout(gridSettle, 90); return; } // still moving
-  const k = t.children[i].dataset.pk, today = localYmd();
-  if (MODE === 'week') SEL = k === mondayOf(today) ? today : addDays(k, dow(SEL) - 1);
-  else SEL = k === monthOf(today) ? today : k + '-01';
-  CTX = null; renderPreview(); render();
-}
-/** Where a finger is over the week, for dragging: {ymd, min} (the top of what you hold, to 15 minutes), {ymd, min: null} at the top, {cancel} above. */
-function weekAt(X, Y, grabY) {
-  const p = $('wtrack').children[gridIdx()], g = p && p.querySelector('.wg'), cols = p && p.querySelector('.wcols');
-  if (!g || !cols) return { cancel: true };
-  const G = g.getBoundingClientRect(), C = cols.getBoundingClientRect();
-  const y = addDays(p.dataset.pk, Math.max(0, Math.min(6, Math.floor((X - C.left) / (C.width / 7)))));
-  if (Y < p.querySelector('.whd').getBoundingClientRect().top - 8) return { cancel: true };
-  if (Y < G.top) return { ymd: y, min: null, keep: true };
-  const h0 = +g.dataset.h0, ph = G.height / ((+g.dataset.h1 - h0) / 60);
-  return { ymd: y, min: Math.max(0, Math.min(1425, Math.round((h0 + (Y - grabY - G.top) / ph * 60) / 15) * 15)) };
-}
-/** Over the month: the day under the finger (it keeps its time); in the day shown below, a time as in the day view. */
+/** Over the month: the day under the finger (it keeps its time); in the day shown below the dots, a time as in the day view. */
 function monthAt(X, Y) {
-  const p = $('wtrack').children[gridIdx()];
-  const c = p && [...p.querySelectorAll('.mc')].find(m => { const b = m.getBoundingClientRect(); return X >= b.left && X < b.right && Y >= b.top && Y < b.bottom; });
+  const list = isMList(), root = list ? $('mlist') : $('wtrack').children[gridIdx()];
+  if (list && Y < root.getBoundingClientRect().top) return { cancel: true };
+  const x = Math.min(innerWidth - 2, Math.max(2, X));
+  const c = root && document.elementsFromPoint(x, Y).map(el => el.closest && el.closest('.mc[data-day]')).find(el => el && root.contains(el));
   if (c) return { ymd: c.dataset.day, min: null, keep: true };
-  const ag = $('mAgenda'), el = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, X)), Y);
+  if (list) return { back: true };
+  const ag = $('mAgenda'), el = document.elementFromPoint(x, Y);
   if (ag.firstElementChild && el && ag.contains(el)) return dayAt(X, Y, ag);
   if (Y < $('wtrack').getBoundingClientRect().top - 8) return { cancel: true };
   return { back: true };
 }
-/** While dragging in the week: where it would land, drawn in its day. */
-function wkGhost(a, len) {
-  let g = document.querySelector('.wghost');
-  const col = MODE === 'week' && a && !a.back && !a.cancel && a.min != null && document.querySelector('#wtrack .wcol[data-col="' + a.ymd + '"]');
-  if (!col) { if (g) g.remove(); return; }
-  if (!g) { g = document.createElement('div'); g.className = 'wghost'; }
-  if (g.parentNode !== col) col.appendChild(g);
-  const h0 = +col.closest('.wg').dataset.h0;
-  g.style.top = 'calc(var(--ph) * ' + ((a.min - h0) / 60).toFixed(3) + ')'; g.style.height = 'calc(var(--ph) * ' + (Math.max(15, len) / 60).toFixed(3) + ' - 1px)';
-}
-$('wtrack').addEventListener('scroll', () => {
-  if (!isGrid() || !$('wtrack').clientWidth) return;
-  cancelAnimationFrame(GRID.raf); GRID.raf = requestAnimationFrame(gridHead);
-  clearTimeout(GRID.t); GRID.t = setTimeout(gridSettle, 140);
-}, { passive: true });
-$('wtrack').addEventListener('touchstart', () => { GRID.touch = true; }, { passive: true });
-['touchend', 'touchcancel'].forEach(n => $('wtrack').addEventListener(n, () => { GRID.touch = false; clearTimeout(GRID.t); GRID.t = setTimeout(gridSettle, 140); }, { passive: true }));
 $('wv').addEventListener('click', e => {
   if (Date.now() - LP.fired < 600) return;
   if (e.target.closest('#mAgenda')) { dayClick(e); return; }
   const go = e.target.closest('[data-go]');
   if (go) { openDay(go.dataset.go); return; }
   const r = e.target.closest('[data-r]');
-  if (r && MODE === 'week') { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it) openSheet(it); return; }
+  if (r && MODE === 'week') { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it) openSheet(it); return; } // (all-day events and tasks at the top too)
   const mc = e.target.closest('.mc[data-day]');
   if (mc) { // grid: open the day; dots: pick it (and open it when it's already picked)
     const y = mc.dataset.day;
-    if (MSTYLE === 'dots' && y !== SEL) { SEL = y; CTX = null; renderPreview(); render(); } else openDay(y);
+    if (MSTYLE === 'dots' && y !== SEL) dotsPick(y); else openDay(y);
     return;
   }
   const col = e.target.closest('.wcol');
-  if (col && !e.target.closest('[data-r]')) { // empty time in the week: something new there, on the half hour
-    const g = col.closest('.wg'), G = g.getBoundingClientRect(), h0 = +g.dataset.h0, ph = G.height / ((+g.dataset.h1 - h0) / 60);
-    startAdd(col.dataset.col, Math.max(0, Math.min(1410, h0 + Math.floor((e.clientY - G.top) / ph * 2) * 30))); render();
+  if (col && !r) { // empty time in the week: something new there, on the half hour
+    const R = col.getBoundingClientRect();
+    startAdd(col.dataset.col, Math.max(0, Math.min(1410, Math.floor((e.clientY - R.top) / (R.height / 24) * 2) * 30))); render();
   }
 });
 $('mStyle').addEventListener('click', e => {
   const b = e.target.closest('[data-ms]'); if (!b || b.dataset.ms === MSTYLE) return;
-  MSTYLE = b.dataset.ms; store.set('qa-mstyle', MSTYLE); render(); slideIn($('wtrack'), 'fadein');
+  MSTYLE = b.dataset.ms; store.set('qa-mstyle', MSTYLE); ML.init = false; $('wtrack')._sig = '';
+  window.scrollTo(0, 0); render(); slideIn($('wv'), 'fadein');
 });
 $('wv').addEventListener('contextmenu', e => e.preventDefault());
 
@@ -3616,7 +3909,7 @@ function linkError(e) { if (!CUR || !CUR.stub) $('iName').textContent = 'Couldn�
 /** Shows a day: scrolls the columns (and the strip) to it. */
 function selectDay(y, instant) {
   SEL = y; CTX = null; renderPreview();
-  if (isGrid()) { render(); return; } // (its week or month)
+  if (isGrid()) { if (MODE === 'week') wkShow(y, !instant); else if (isMList()) mlShowDay(y, !instant); render(); return; } // (its week or month)
   if (ensureRange()) { render(); return; }
   markSel(); needData();
   if (instant) jumpTo(y); else scrollToDay(y);
@@ -3628,7 +3921,8 @@ function setMode(m) {
   const kind = x => x === 'tasks' ? 't' : x === 'week' || x === 'month' ? 'g' : 'd';
   if (kind(was) !== 'd' && kind(m) === 'd') NEEDJUMP = true; // the days were hidden: line them up again
   if (m === 'tasks' && was !== m) { TRAY = null; loadTasks(); }
-  if (kind(m) === 'g' && was !== m) $('wtrack')._sig = ''; // (lined up afresh around the day you're on)
+  if (kind(m) === 'g' && was !== m) { $('wtrack')._sig = ''; WK.init = false; ML.init = false; } // (lined up afresh around the day you're on)
+  if (kind(m) === 'g' && was !== m) window.scrollTo(0, 0);
   render(); renderPreview();
   if (was !== m) slideIn(m === 'tasks' ? $('tasks') : kind(m) === 'g' ? $('wv') : $('days'), 'fadein');
   if (kind(was) !== kind(m)) window.scrollTo(0, 0);
@@ -3644,8 +3938,8 @@ document.querySelector('.mseg').addEventListener('click', e => {
   else setMode({ mDay: 'day', mWeek: 'week', mMonth: 'month', mTasks: 'tasks' }[b.id]);
 });
 $('todayBtn').onclick = () => { if (MODE === 'tasks') setMode(DAYMODE); selectDay(localYmd()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-$('prevW').onclick = () => { if (isGrid()) gridGo(-1); else selectDay(addDays(SEL, -7)); };
-$('nextW').onclick = () => { if (isGrid()) gridGo(1); else selectDay(addDays(SEL, 7)); };
+$('prevW').onclick = () => { if (MODE === 'week') wkGo(-1); else if (isMList()) mlShow(addMonths(mlTop(), -1), true); else if (isGrid()) gridGo(-1); else selectDay(addDays(SEL, -7)); };
+$('nextW').onclick = () => { if (MODE === 'week') wkGo(1); else if (isMList()) mlShow(addMonths(mlTop(), 1), true); else if (isGrid()) gridGo(1); else selectDay(addDays(SEL, 7)); };
 $('gear').onclick = openSettings;
 $('strip').addEventListener('click', e => {
   const b = e.target.closest('[data-day]'); if (!b || Date.now() - LP.fired < 600) return;
@@ -3691,7 +3985,7 @@ function lpStart(e) {
   const col = e.target.closest('.col') || [...$('days').children].find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; });
   const tl = e.target.closest('.tl, .col .empty') || (e.target.closest('#days') && !e.target.closest('.sum, button, a, input'));
   if (!day && !tl) return;
-  if (e.target.closest('.it, .kid, .ck, .hidedone, .mch, .mbar, .we, .wt, .wab, .wtk') && !fr) return;
+  if (e.target.closest('.it, .kid, .ck, .hidedone, .mch, .mbar, .we, .wt, .wab, .wtp, .wcol') && !fr) return;
   LP.x = e.touches[0].clientX; LP.y = e.touches[0].clientY;
   clearTimeout(LP.t);
   LP.t = setTimeout(() => {
@@ -3710,7 +4004,7 @@ $('days').addEventListener('contextmenu', e => e.preventDefault());
 $('ask').addEventListener('input', renderPreview);
 $('ask').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
 $('send').onclick = send;
-$('newBtn').onclick = newItem;
+$('newBtn').onclick = () => newItem();
 $('ask').addEventListener('touchend', e => { if (document.activeElement !== $('ask')) { e.preventDefault(); focusAsk(); } }, { passive: false });
 $('ask').addEventListener('mousedown', e => { if (document.activeElement !== $('ask') && !('ontouchstart' in window)) { e.preventDefault(); focusAsk(); } });
 $('pv').addEventListener('click', e => { if (e.target.id === 'ctxX') { CTX = null; renderPreview(); if (isGrid()) render(); } });
@@ -3798,8 +4092,8 @@ setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !document.hidden && d
 
 // pull down to refresh
 let pullY = null;
-document.addEventListener('touchstart', e => { pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') ? e.touches[0].clientY : null; }, { passive: true });
-document.addEventListener('touchmove', e => { if (pullY == null) return; const d = e.touches[0].clientY - pullY; $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0'; }, { passive: true });
+document.addEventListener('touchstart', e => { const sc = e.target.closest('#wsc, #mlist'); pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') && !(sc && sc.scrollTop > 0) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+document.addEventListener('touchmove', e => { if (pullY == null) return; if (DR.on || e.touches.length > 1) { pullY = null; $('pull').style.height = '0'; return; } const d = e.touches[0].clientY - pullY; $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0'; }, { passive: true });
 document.addEventListener('touchend', e => { if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null; $('pull').style.height = '0'; if (d > 110) load(); });
 
 if ('serviceWorker' in navigator) {
