@@ -276,6 +276,22 @@
   #ask { flex: 1; min-width: 0; border-radius: 24px; padding: 13px 18px; background: #303134; box-shadow: 0 4px 18px rgba(0,0,0,.55); }
   #send { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 25px; box-shadow: 0 4px 18px rgba(0,0,0,.55); background: var(--blue); color: var(--onblue); display: flex; align-items: center; justify-content: center; }
   #send:disabled { opacity: .5; }
+  /* + : a blank task (Tasks) or event (the days), left of the send arrow */
+  #newBtn { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 25px; box-shadow: 0 4px 18px rgba(0,0,0,.55); background: #303134; color: var(--blue);
+    display: flex; align-items: center; justify-content: center; pointer-events: auto; transition: transform .12s, background-color .15s; }
+  #newBtn:active { transform: scale(.94); background: var(--chip); }
+  /* a star on each task (QuickCal's, separate from urgent) */
+  .tstar { flex: 0 0 auto; align-self: stretch; display: flex; align-items: center; padding: 0 4px 0 10px; margin: -9px 0; font-size: 19px; line-height: 1; color: #6f7378; }
+  .tstar.on { color: #fdd663; }
+  .tstar.pop { animation: starpop .32s cubic-bezier(.3, 1.6, .5, 1); } @keyframes starpop { 45% { scale: 1.35; } }
+  .tchips .s { color: #fdd663; } .tchips button.on .s { color: #7a5a00; }
+  /* a task dragged into the day: a card under your finger, saying where it goes; the free time under it opens up */
+  .dragpill.on.dcard { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; border-radius: 12px; background: #3c4a5c; }
+  .dragpill.dcard b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .dragpill.dcard small { font-size: 12px; font-weight: 600; color: var(--blue); }
+  .dragpill.on.dcard.cancel { background: #3c3c3f; } .dragpill.dcard.cancel small { color: var(--muted); }
+  .free { transition: min-height .22s cubic-bezier(.2,.8,.2,1), background-color .2s, border-color .2s; }
+  .free.dropgap { min-height: 170px; border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); }
   #answer { position: fixed; left: 14px; right: 14px; z-index: 19; bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pvh, 0px)); max-height: 50vh; overflow: auto;
             background: #303134; border: 1px solid #444746; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45; white-space: pre-wrap;
             box-shadow: 0 6px 20px rgba(0,0,0,.5); -webkit-user-select: text; user-select: text; }
@@ -577,7 +593,7 @@
       <p class="muted">To Siri ("Hey Siri, Add to Google") or in the box at the bottom. Hand-written rules, so say it about like these.</p>
       <h3>Add</h3><ul><li>“Dentist Friday at 2”</li><li>“Brother’s wedding tomorrow 3 to 6pm”</li><li>“Trip December 3rd through December 5th”, “Camping Friday to Sunday” <span class="muted">(all day, every day of it)</span></li><li>“Dinner with Casey at seven”</li><li>“Task call mom at 5”</li><li>“Remind me to pay rent tomorrow”</li><li>“Urgent pay card Friday at 9” <span class="muted">(urgent: rings even on silent)</span></li><li>“Lunch Friday at 1 on my Work calendar”</li><li>“Milk on my Groceries list”</li><li>“Roses to gift list” <span class="muted">(naming a list makes it a task)</span></li></ul>
 
-      <h3>Repeat</h3><ul><li>“Gym every Monday and Wednesday at 6pm”</li><li>“Standup weekdays at 9”</li><li>“Pay rent every month on the 1st”</li><li>“Call mom every other Sunday at 5”</li><li>“Meds every day at 8am for 2 weeks”</li><li>“Delete all gym” or “Stop repeating gym”</li></ul>
+      <h3>Repeat</h3><ul><li>“Gym every Monday and Wednesday at 6pm”</li><li>“Standup weekdays at 9”</li><li>“Pay rent every month on the 1st”</li><li>“Call mom every other Sunday at 5”</li><li>“Task water plants every day” <span class="muted">(a task that comes back: tick it off and the next one is there)</span></li><li>“Meds every day at 8am for 2 weeks”</li><li>“Delete all gym” or “Stop repeating gym”</li></ul>
 
       <h3>Ask</h3><ul><li>“What’s left today?” “What’s on Friday?” “This week”</li><li>“What’s next?” “What’s coming up?” “What’s the first thing tomorrow?”</li><li>“What’s overdue?” “Am I free at 3?” “When is the dentist?”</li><li>“What tasks do I have today?” “What events do I have Friday?”</li><li>“What’s urgent today?” “What urgent tasks are there?”</li><li>“What’s on my Work calendar tomorrow?” “What’s on my Groceries list?”</li><li>“Summary for tomorrow”</li></ul>
 
@@ -653,6 +669,7 @@
   <div class="barrow">
     <label for="ask" style="position:absolute;left:-9999px">Add or ask</label>
     <input id="ask" placeholder="Add or ask…" autocomplete="off" enterkeyhint="send">
+    <button id="newBtn" aria-label="New"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="send" aria-label="Send"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
 </div>
@@ -665,7 +682,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.3.8';
+const APP_VERSION = 'v1.3.9';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1403,6 +1420,16 @@ function markJust() {
 async function setDone(it, done) {
   it.done = done; smooth();
   if (done) it.doneAt = Date.now();
+  // a repeating task: its next one, at once (Google gets it when Google has the tick)
+  let nx = null;
+  if (done && it.k === 'task' && it.every && !it._nextLocal) {
+    const nd = nextDue(it.every, it.due);
+    nx = it._nextLocal = { k: 'task', pending: true, id: 'pending' + (++PN), l: it.l, cal: it.cal, name: it.name, urgent: it.urgent, star: it.star, every: it.every, notes: it.notes,
+      due: nd, minutes: it.minutes, done: false, sort: it.sort, t1: it.t1, when: relDay(nd), parent: it.parent, pos: it.pos };
+    nx._ready = new Promise((res, rej) => { nx._res = res; nx._rej = rej; }); nx._ready.catch(() => {});
+    PENDING.push(nx); if (TASKS) TASKS.items.push(nx);
+  }
+  if (!done && it._nextLocal) { dropItem(it._nextLocal); it._nextLocal = null; } // (and the script takes back the one it made)
   twins(it).forEach(x => { x.done = done; if (done) x.doneAt = it.doneAt; });
   if (done) {
     JUSTDONE[it.id] = Date.now();
@@ -1411,11 +1438,15 @@ async function setDone(it, done) {
   } else delete JUSTDONE[it.id];
   if (done && META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id);
   saveLocal(); render();
-  if (done) toast('Done: ' + it.name, () => setDone(it, false));
+  if (done) toast('Done: ' + it.name + (nx ? ' · next ' + relDay(nx.due) : ''), () => setDone(it, false));
   OP_AT = Date.now();
   try {
     await whenReal(it);
-    await api('task', Object.assign(itemArgs(it), { action: done ? 'done' : 'undone' }));
+    const r = await api('task', Object.assign(itemArgs(it), { action: done ? 'done' : 'undone' }));
+    if (nx) {
+      if (r.next) { if (nx._edited) { Object.assign(nx, { id: r.next.id, s: r.next.s, pending: false, confirmed: Date.now() }); nx._srv = itemArgs(r.next); } else Object.assign(nx, r.next, { pending: false, confirmed: Date.now() }); nx._res(); }
+      else { nx._rej(new Error('No next one.')); dropItem(nx); it._nextLocal = null; render(); }
+    }
     load();
   } catch (e) { it.done = !done; twins(it).forEach(x => { x.done = !done; }); render(); toast(e.message, null, true); }
 }
@@ -1474,7 +1505,8 @@ function preview(text) {
   if (!cal) cal = (META && META.calendars || []).find(c => c.id === d.cal) || (META && META.calendars || [])[0] || null;
   const listSaid = !!list;
   if (!list) list = (META && META.lists || []).find(l => l.id === d.list) || (META && META.lists || [])[0] || null;
-  const out = { kind: isTask && !rep ? 'task' : 'event', name, urgent, cal, list, listSaid, r, hasDate: r.hasDate, hasTime: r.hasTime };
+  const every = rep ? everyOf(rep.rule) : ''; // "task water plants every day": a task that comes back (other repeats: an event series)
+  const out = { kind: isTask && (!rep || every) ? 'task' : 'event', every, name, urgent, cal, list, listSaid, r, hasDate: r.hasDate, hasTime: r.hasTime };
   if (rep) {
     const rule = JSON.parse(JSON.stringify(rep.rule)), first = firstOccurrence_(rule, r);
     repeatEnd_(rule, first);
@@ -1510,7 +1542,7 @@ function plan(raw) {
   raw = pinToSlot(raw, c);
   let p = preview(raw);
   // the Tasks view adds tasks (to the list you're looking at; on Urgent, urgent ones), unless it's a repeat
-  if (MODE === 'tasks' && p && p.kind === 'event' && !p.repeat) { raw = 'task ' + raw; p = preview(raw); }
+  if (MODE === 'tasks' && p && p.kind === 'event' && (!p.repeat || p.every)) { raw = 'task ' + raw; p = preview(raw); }
   if (MODE === 'tasks' && p && p.kind === 'task') {
     if (TLIST === 'urgent' && !p.urgent) { raw = 'urgent ' + raw; p = preview(raw); }
     const tl = !p.listSaid && tLists().find(l => l.id === TLIST && !l.id.startsWith('newlist'));
@@ -1566,7 +1598,7 @@ function pendingItem(pl, raw) {
   const name = p.name || raw;
   if (p.kind === 'task') {
     return { k: 'task', pending: true, id: 'pending' + (++PN), l: p.list && p.list.id, cal: p.list ? p.list.name : '', name, urgent: p.urgent,
-      due: ymd || null, minutes: s, done: false, sort: s == null ? 1440 : s, t1: s == null ? '' : fmtMin(s), when: ymd ? relDay(ymd) : 'No date', notes: '' };
+      due: ymd || null, minutes: s, done: false, every: p.every || '', star: MODE === 'tasks' && TLIST === 'star', sort: s == null ? 1440 : s, t1: s == null ? '' : fmtMin(s), when: ymd ? relDay(ymd) : 'No date', notes: '' };
   }
   const allDay = s == null || !!p.r.allDay;
   let e = allDay ? null : p.r.end != null ? p.r.end : s + (p.r.duration || 60);
@@ -1599,6 +1631,7 @@ async function send() {
         if (pend._edited) { Object.assign(pend, { id: r.item.id, pending: false, confirmed: Date.now() }); pend._srv = itemArgs(r.item); }
         else Object.assign(pend, { id: r.item.id, pending: false, confirmed: Date.now() }, r.item.k === 'event' ? { c: r.item.c, st: r.item.st } : { l: r.item.l });
         pend._res();
+        if (pend.star) background(api('editTask', Object.assign(itemArgs(pend), { name: pend.name, date: pend.due || '', time: hhmm(pend.minutes), urgent: !!pend.urgent, star: true })), false); // (added on Starred)
       } else { PENDING = PENDING.filter(x => x !== pend); pend._rej(new Error('Not added.')); }
       // the Tasks view keeps it from here on (the day view's next load may drop the stand-in first)
       if (r.item && r.item.k === 'task' && TASKS && PENDING.includes(pend) && !TASKS.items.some(i => i.id === r.item.id)) { TASKS.items.push(pend); store.set('qa-tasks', TASKS); }
@@ -1660,7 +1693,7 @@ function openSheet(it) {
   const task = it.k === 'task';
   const sp = task ? null : (it.allDay ? null : { s: it.startMin, e: it.endMin });
   SH = task
-    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false }
+    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false, star: !!it.star, every: it.every || '' }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
         urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false, endMode: store.get('qa-endmode', false),
         endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null };
@@ -1685,7 +1718,7 @@ function whenText() {
 }
 function renderSheet() {
   const it = CUR, task = it.k === 'task', today = localYmd();
-  let h = '<span class="handle"></span><div class="nmrow"><label for="shName" style="position:absolute;left:-9999px">Name</label><input id="shName" value="' + esc(SH.name) + '"><button class="btn" id="shSave">Save</button></div>';
+  let h = '<span class="handle"></span><div class="nmrow"><label for="shName" style="position:absolute;left:-9999px">Name</label><input id="shName" value="' + esc(SH.name) + '"' + (it.isNew ? ' placeholder="' + (task ? 'New task' : 'New event') + '"' : '') + '><button class="btn" id="shSave">' + (it.isNew ? 'Add' : 'Save') + '</button></div>';
   if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only.</div>';
 
   // when: one line; tap it for the day, time and length, each a strip you swipe sideways
@@ -1739,6 +1772,8 @@ function renderSheet() {
   // calendar / list
   if (task) {
     h += '<span class="lab">List</span><div class="opts">' + tLists().map(l => opt(esc(l.name), SH.list === l.id, 'data-list="' + esc(l.id) + '"', 'cal')).join('') + '</div>';
+    // repeat: ticking it off makes the next one (QuickCal does it: Google Tasks can't through its API)
+    h += '<span class="lab">Repeat</span><div class="opts">' + [['', 'Never']].concat(Object.keys(EVERY).map(k => [k, EVERY[k]])).map(([k, lab]) => opt(lab, (SH.every || '') === k, 'data-every="' + k + '"', 'cal')).join('') + '</div>';
   } else {
     const cals = (META && META.calendars || []).slice();
     if (!cals.some(c => c.id === it.c)) cals.unshift({ id: it.c, name: it.cal, color: it.color, ro: true });
@@ -1747,6 +1782,7 @@ function renderSheet() {
   }
   // place and description (events), notes (tasks)
   h += '<div class="box"><label>Urgent<input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
+  if (task) h += '<label>Starred <span style="color:#fdd663;margin-right:auto;margin-left:6px">★</span><input type="checkbox" id="shStar"' + (SH.star ? ' checked' : '') + '></label>';
   if (task) h += '<label class="tall"><span class="muted">Notes</span><textarea id="shNotes" rows="2" placeholder="Add notes">' + esc(SH.notes) + '</textarea></label>';
   else {
     h += '<label>Where<input id="shLoc" placeholder="Add a place" value="' + esc(SH.loc) + '"></label>' +
@@ -1754,14 +1790,14 @@ function renderSheet() {
       '<label class="tall"><span class="muted">Description</span><textarea id="shDesc" rows="2" placeholder="Add a description">' + esc(SH.desc) + '</textarea></label>';
   }
   h += '</div>';
-  if (task) {
+  if (task && !it.isNew) {
     h += it.done ? '<div class="acts"><button data-do="undone">Mark not done</button></div>'
       : !it.due ? '<div class="acts"><button class="go" data-do="done">✓ Done</button></div>'
       : '<div class="acts"><button class="go" data-do="done">✓ Done</button><button data-do="snooze" data-arg="1h">Snooze 1h</button><button data-do="snooze" data-arg="tonight">Tonight</button><button data-do="snooze" data-arg="tomorrow">Tomorrow</button></div>' +
         (snoozedUntil(it) ? '<div class="snzbox"><span>💤 <b>Snoozed until ' + esc(snoozeWhen(it.snooze)) + '.</b> No reminders for it till then; it stays on its day.</span><button data-do="unsnooze">Unsnooze</button></div>'
           : '<p class="muted" style="font-size:13px;margin:8px 2px 0">Snooze pauses this task\'s reminders and stays on its day; when it ends you get one “⏰ Snooze ended” reminder.</p>');
   }
-  h += '<div class="dels"><button data-do="delete">' + (it.rep ? 'Delete this one' : task ? 'Delete task' : 'Delete event') + '</button>' +
+  if (!it.isNew) h += '<div class="dels"><button data-do="delete">' + (it.rep ? 'Delete this one' : task ? 'Delete task' : 'Delete event') + '</button>' +
     (it.rep ? '<button data-do="deleteSeries">Delete all</button>' : '<span class="muted" style="align-self:center">Swipe down to close</span>') + '</div><div class="msg" id="shMsg"></div>';
   $('sheet').innerHTML = h;
   $('sheet').querySelectorAll('textarea').forEach(grow);
@@ -1835,6 +1871,7 @@ function readSheetInputs() {
   const v = id => $(id) ? $(id).value : null;
   if (v('shName') != null) SH.name = v('shName');
   if ($('shUrg')) SH.urgent = $('shUrg').checked;
+  if ($('shStar')) SH.star = $('shStar').checked;
   if (v('shNotes') != null) SH.notes = v('shNotes');
   if (v('shLoc') != null) SH.loc = v('shLoc');
   if (v('shDesc') != null) SH.desc = v('shDesc');
@@ -1866,6 +1903,7 @@ function sheetClick(e) {
   else if ('time' in d) SH.time = d.time === '' ? null : +d.time;
   else if (d.lmode) { SH.endMode = d.lmode === 'end'; store.set('qa-endmode', SH.endMode); }
   else if (d.len) { if (d.len === 'allday') { SH.allDay = true; SH.endDate = lastDay(); } else { SH.len = +d.len; if (SH.allDay) { SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; } } }
+  else if ('every' in d) { SH.every = d.every; if (d.every && !SH.date) SH.date = localYmd(); } // (a repeat starts on a day: today, unless you pick one)
   else if (d.cal) SH.cal = d.cal;
   else if (d.list) SH.list = d.list;
   else if (b.id === 'shSave') return saveSheet();
@@ -1928,7 +1966,7 @@ function applyLocal(it, S, descChanged) {
     if (o && o !== it) { if (o.pos && !it.pos) it.pos = o.pos; if (o.parent && !it.parent) it.parent = o.parent; TASKS.items[i] = it; }
   }
   if (it.k === 'task') {
-    it.due = S.date || null; it.minutes = S.time; it.notes = S.notes; it.sort = S.time == null ? 1440 : S.time; it.t1 = S.time == null ? '' : fmtMin(S.time);
+    it.due = S.date || null; it.minutes = S.time; if (S.star !== undefined) it.star = !!S.star; if (S.every !== undefined) it.every = S.every || ''; it.notes = S.notes; it.sort = S.time == null ? 1440 : S.time; it.t1 = S.time == null ? '' : fmtMin(S.time);
     if (S.list !== it.l) { const l = ((META && META.lists) || []).find(x => x.id === S.list); it.l = S.list; if (l) it.cal = l.name; }
     if (it.late && (!it.due || it.due >= localYmd())) { delete it.late; if (META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id); }
     insertLocal(it, it.due);
@@ -1947,10 +1985,11 @@ function saveSheet() {
   readSheetInputs();
   const it = CUR, task = it.k === 'task', S = SH, name = S.name.trim();
   if (!name) { say('shMsg', 'It needs a name.', true); return; }
+  if (it.isNew) { closeSheet(); createNew(it, S); return; }
   // a description is sent only when you changed it (the quick first load doesn't have them)
   const descChanged = !task && S.desc !== (it.notes || '') && (it.notes !== undefined || S.desc.trim() !== '');
   const fields = task
-    ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, toList: S.list !== it.l ? S.list : '' }
+    ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, star: !!S.star, every: S.every || '', toList: S.list !== it.l ? S.list : '' }
     : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, endDate: S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : '', start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
   const fromLink = it.fromLink;
@@ -1994,6 +2033,59 @@ function sheetAction(what, arg, btn) {
   if (local) { smooth(); render(); }
   background(p);
 }
+/**
+ * + next to the send arrow: a blank task in the list you're looking at (Tasks), or a blank event on the day you're
+ * looking at, at the next hour (the days). Only a name is needed; Add puts it there at once.
+ */
+function newItem() {
+  if (document.activeElement === $('ask')) $('ask').blur();
+  if (MODE === 'tasks') {
+    const lists = tLists(), d = (META && META.defaults) || {};
+    const l = lists.find(x => x.id === TLIST) || lists.find(x => x.id === d.list) || lists[0] || { id: '', name: '' };
+    openSheet({ k: 'task', isNew: true, id: '', l: l.id, cal: l.name, name: '', urgent: TLIST === 'urgent', star: TLIST === 'star', every: '', notes: '', due: null, minutes: null, done: false });
+  } else {
+    const y = CTX ? CTX.ymd : SEL, m = CTX && CTX.min != null ? CTX.min : y === localYmd() ? Math.min(22 * 60, Math.ceil((nowMin() + 1) / 60) * 60) : 9 * 60;
+    const cals = (META && META.calendars) || [], d = (META && META.defaults) || {}, c = cals.find(x => x.id === d.cal) || cals[0] || { id: '', name: '', color: '#a8c7fa' };
+    openSheet({ k: 'event', isNew: true, id: '', c: c.id, cal: c.name, color: c.color, name: '', date: y, allDay: false, startMin: m, endMin: (m + 60) % 1440,
+      st: dateOf(y, m).getTime(), end: dateOf(y, m + 60).getTime(), location: '', notes: '' });
+  }
+  const n = $('shName'); if (n) n.focus();
+}
+/** What the blank editor made: on the page at once (and the message), then at Google. */
+function createNew(stub, S) {
+  const name = S.name.trim(), task = stub.k === 'task';
+  let it;
+  if (task) {
+    const l = tLists().find(x => x.id === S.list) || { name: stub.cal };
+    const mins = S.date ? S.time : null;
+    it = { k: 'task', pending: true, id: 'pending' + (++PN), l: S.list, cal: l.name, name, urgent: !!S.urgent, star: !!S.star, every: S.every || '', notes: S.notes || '',
+      due: S.date || null, minutes: mins, done: false, pos: '', sort: mins == null ? 1440 : mins, t1: mins == null ? '' : fmtMin(mins), when: S.date ? relDay(S.date) : 'No date' };
+    if (TASKS) TASKS.items.push(it);
+  } else {
+    const c = ((META && META.calendars) || []).find(x => x.id === S.cal) || { name: stub.cal, color: stub.color };
+    const last = S.allDay && S.endDate > S.date ? S.endDate : S.date, e = (S.time || 0) + S.len;
+    it = { k: 'event', pending: true, id: 'pending' + (++PN), c: S.cal, cal: c.name, color: c.color, name, urgent: !!S.urgent, date: S.date, allDay: !!S.allDay,
+      endDate: last > S.date ? last : null, location: S.loc || '', notes: S.desc || '' };
+    if (S.allDay) Object.assign(it, { st: dateOf(S.date).getTime(), end: dateOf(addDays(last, 1)).getTime(), startMin: null, endMin: null, sort: -1, t1: 'All day', t2: '' });
+    else Object.assign(it, { st: dateOf(S.date, S.time).getTime(), end: dateOf(S.date, e).getTime(), startMin: S.time, endMin: e % 1440, sort: S.time, t1: fmtMin(S.time), t2: fmtMin(e) });
+    if (MODE !== 'tasks' && (S.date < SEL || S.date > addDays(SEL, nDays() - 1))) selectDay(S.date);
+  }
+  PENDING.push(it);
+  it._ready = new Promise((res, rej) => { it._res = res; it._rej = rej; }); it._ready.catch(() => {});
+  smooth(); render();
+  const fields = task
+    ? { name, list: S.list, date: S.date || '', time: S.date ? hhmm(S.time) : '', notes: S.notes || '', urgent: !!S.urgent, star: !!S.star, every: S.every || '' }
+    : { title: name, urgent: !!S.urgent, cal: S.cal, date: S.date, allDay: !!S.allDay, endDate: S.allDay ? last0(S) : '', start: S.allDay ? '' : hhmm(S.time),
+        end: S.allDay ? '' : hhmm(((S.time || 0) + S.len) % 1440), location: S.loc || '', description: S.desc || '' };
+  const p = api(task ? 'newTask' : 'newEvent', fields).then(r => {
+    if (it._edited) { Object.assign(it, { id: r.item.id, s: r.item.s, pending: false, confirmed: Date.now() }); it._srv = itemArgs(r.item); }
+    else Object.assign(it, r.item, { pending: false, confirmed: Date.now() });
+    it._res(); render(); return r;
+  }, err => { it._rej(err); dropItem(it); render(); throw err; });
+  // Undo: it goes at once (and from Google once Google has it)
+  background(p, addedText(it), () => { dropItem(it); smooth(); render(); it._ready.then(() => api(task ? 'task' : 'event', Object.assign(itemArgs(it), { action: 'delete' }))).then(() => load(), () => {}); });
+}
+function last0(S) { return S.endDate > S.date ? S.endDate : S.date; }
 /** When a snooze ends, as the script works it out (1 hour, tonight at 7, tomorrow at 9). */
 function snoozeGuess(arg) {
   const now = Date.now(), t = localYmd();
@@ -2261,7 +2353,7 @@ async function loadTasks() {
     if (!d.items) throw new Error('Old server version');
     if (OP_AT <= started) { // (a change went out while this was loading: the load after it has it)
       TASKS = { lists: d.lists, items: d.items, at: d.at };
-      if (TLIST !== 'all' && TLIST !== 'urgent' && !d.lists.some(l => l.id === TLIST)) TLIST = 'all';
+      if (TLIST !== 'all' && TLIST !== 'urgent' && TLIST !== 'star' && !d.lists.some(l => l.id === TLIST)) TLIST = 'all';
       if (META) META.lists = d.lists.map(l => ({ id: l.id, name: l.name })); // (new ones made in Google Tasks, for the sheet and the box)
       store.set('qa-tasks', TASKS);
       if (VIEW === 'home') { render(); if (MODE === 'tasks') $('status').textContent = 'Updated ' + d.at; }
@@ -2289,7 +2381,35 @@ function twins(it) {
   Object.keys(DAYS).forEach(y => DAYS[y].forEach(x => { if (x !== it && x.k === 'task' && x.id === it.id) out.push(x); }));
   return out;
 }
-function tShown(it) { return TLIST === 'all' || (TLIST === 'urgent' ? !!it.urgent : it.l === TLIST); }
+function tShown(it) { return TLIST === 'all' || (TLIST === 'urgent' ? !!it.urgent : TLIST === 'star' ? !!it.star : it.l === TLIST); }
+const EVERY = { d1: 'Every day', wd: 'Weekdays', w1: 'Every week', w2: 'Every 2 weeks', m1: 'Every month', y1: 'Every year' };
+/** A repeating task's next day (as the script's nextDue_ works it out): after its due day, and not before today. */
+function nextDue(every, due) {
+  const today = localYmd();
+  const step = y => {
+    if (every === 'd1') return addDays(y, 1);
+    if (every === 'wd') { let n = addDays(y, 1); while (dow(n) > 5) n = addDays(n, 1); return n; }
+    if (every === 'w1') return addDays(y, 7);
+    if (every === 'w2') return addDays(y, 14);
+    let [yr, mo, d] = y.split('-').map(Number);
+    if (every === 'm1') { mo++; if (mo > 12) { mo = 1; yr++; } } else yr++;
+    return yr + '-' + pad2(mo) + '-' + pad2(Math.min(d, new Date(Date.UTC(yr, mo, 0)).getUTCDate()));
+  };
+  let n = step(due || today);
+  for (let i = 0; n < today && i < 400; i++) n = step(n);
+  return n;
+}
+/** A repeat a task can keep ('d1' ... 'y1'), or '' (it's a repeating event): as the script's everyOf_. */
+function everyOf(rule) {
+  if (!rule || rule.until || rule.times || rule.forN) return '';
+  const iv = rule.interval || 1, days = rule.days || [];
+  if (rule.freq === 'daily' && iv === 1) return 'd1';
+  if (rule.freq === 'weekly' && iv === 1 && days.join() === '1,2,3,4,5') return 'wd';
+  if (rule.freq === 'weekly' && days.length <= 1) return iv === 1 ? 'w1' : iv === 2 ? 'w2' : '';
+  if (rule.freq === 'monthly' && iv === 1) return 'm1';
+  if (rule.freq === 'yearly' && iv === 1) return 'y1';
+  return '';
+}
 const TGROUPS = [['late', 'Overdue'], ['today', 'Today'], ['tom', 'Tomorrow'], ['week', 'Next 7 days'], ['later', 'Later'], ['nodate', 'No date']];
 function tGroup(it, today) {
   if (!it.due) return 'nodate';
@@ -2307,12 +2427,12 @@ function renderTasks() {
   // lists across the top, each with how many are open
   const chip = (id, label, n) => '<button data-tl="' + esc(id) + '"' + (TLIST === id ? ' class="on"' : '') + '>' + label + (n ? ' <small>' + n + '</small>' : '') + '</button>';
   let c = chip('all', 'All', open.length) + lists.map(l => chip(l.id, esc(l.name), open.filter(i => i.l === l.id).length)).join('') +
-    chip('urgent', '<span class="u">!</span> Urgent', open.filter(i => i.urgent).length);
+    chip('urgent', '<span class="u">!</span> Urgent', open.filter(i => i.urgent).length) + chip('star', '<span class="s">★</span> Starred', open.filter(i => i.star).length);
   c += TNEW ? '<input id="tNewList" placeholder="New list" enterkeyhint="done" autocomplete="off">' : '<button class="addl" data-newlist>+ List</button>';
   set('tChips', c);
 
   const mine = all.filter(i => (!i.done || ticking(i)) && tShown(i));
-  const order = TSORT === 'order' && TLIST !== 'urgent';
+  const order = TSORT === 'order' && TLIST !== 'urgent' && TLIST !== 'star';
   set('tBar', '<span class="muted">' + (mine.length ? open.filter(tShown).length + ' open' : '') + '</span><span class="tseg" role="tablist" aria-label="Sort">' +
     '<button data-tsort="date"' + (TSORT === 'date' ? ' class="on"' : '') + '>Date</button><button data-tsort="order"' + (TSORT === 'order' ? ' class="on"' : '') + '>My order</button></span>');
 
@@ -2362,9 +2482,11 @@ function tRow(it, r, o) {
   else if (it.minutes != null && it.due) sb.push('<span>' + fmtMin(it.minutes) + '</span>');
   if (snoozedUntil(it)) sb.push('<span>💤 until ' + esc(snoozeWhen(it.snooze)) + '</span>');
   if (o.list && it.cal) sb.push('<span>' + esc(it.cal) + '</span>');
+  if (it.every && !o.done) sb.push('<span>↻ ' + esc(EVERY[it.every] || 'Repeats') + '</span>');
   if (o.parent) sb.push('<span>↳ ' + esc(o.parent) + '</span>');
   if (it.notes) sb.push('<span class="tnote">' + esc(String(it.notes).split('\n')[0]) + '</span>');
-  const grip = o.grip && !it.pending ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '';
+  const grip = (o.done ? '' : '<button class="tstar' + (it.star ? ' on' : '') + (Date.now() - (it._starPop || 0) < 600 ? ' pop' : '') + '" data-star="' + r + '" aria-label="' + (it.star ? 'Unstar' : 'Star') + '">' + (it.star ? '★' : '☆') + '</button>') +
+    (o.grip && !it.pending ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '');
   return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(it.id) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') +
     (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + '"></button>' +
     '<div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div>' +
@@ -2412,6 +2534,13 @@ $('tasks').addEventListener('click', e => {
   const td = e.target.closest('[data-tdate]');
   if (td) { const it = allTasks().find(i => i.id === TRAY); smooth(); quickDate(it, td.dataset.tdate); return; }
   if (e.target.closest('.tgrip')) return;
+  const sr = e.target.closest('[data-star]');
+  if (sr) { // star or unstar, at once
+    const it = rowItem(sr.dataset.star); if (!it) return;
+    it._starPop = Date.now(); // (its new star pops)
+    taskEdit(it, { star: !it.star }, (it.star ? 'Unstarred: ' : 'Starred: ') + it.name);
+    return;
+  }
   const ck = e.target.closest('[data-ck]');
   if (ck) { const it = rowItem(ck.dataset.ck); if (it) { TRAY = null; setDone(it, !it.done); } return; }
   const r = e.target.closest('[data-r]');
@@ -2477,7 +2606,63 @@ function taskDrag(e) {
   e.preventDefault();
   const pid = e.pointerId, gap = 6, chips = $('tChips'), from = [...box.children].indexOf(unit);
   TRAY = null; SW.drag = true; unit.classList.add('drag');
-  let base = e.clientY + scrollY, X = e.clientX, Y = e.clientY, raf = 0, pill = null, over = null, ended = false;
+  let base = e.clientY + scrollY, X = e.clientX, Y = e.clientY, raf = 0, pill = null, over = null, ended = false, day = false, card = null, edgeT = 0;
+  const X0 = e.clientX;
+  // Far to the left: off to the days, to give it a day and a time. Up and down picks the time (the free time under your
+  // finger opens up, so it's easy to aim); hold at the left or right edge for the day before or after; over the
+  // day's top card: that day, no time; above the days: put back.
+  const placeCard = () => { Object.assign(card.style, { width: '230px', height: '50px', left: Math.max(6, Math.min(innerWidth - 236, X - 70)) + 'px', top: (Y - 78) + 'px' }); };
+  const dayTarget = () => {
+    const daysTop = $('days').getBoundingClientRect().top;
+    if (Y < daysTop - 8) return { cancel: true };
+    const el = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, X)), Y);
+    const col = (el && el.closest('#days .col')) || [...$('days').children].find(c => { const b = c.getBoundingClientRect(); return X >= b.left && X < b.right; });
+    if (!col) return { cancel: true };
+    const y = col.dataset.col, tl = col.querySelector('.tl');
+    if (!tl || Y < tl.getBoundingClientRect().top) return { ymd: y, min: null };
+    const ents = [...tl.querySelectorAll(':scope > .ent')].map(en => {
+      const f = en.querySelector(':scope > [data-free]'), c = en.querySelector(':scope > .it[data-r]');
+      let s = null, e2 = null;
+      if (f) s = +f.dataset.free.split('|')[1];
+      else if (c) { const i = rowItem(c.dataset.r), sp = i && spanIn(i, y); if (sp) { s = sp.s; e2 = sp.e; } }
+      return { f, s, e: e2, r: en.getBoundingClientRect() };
+    }).filter(x => x.s != null);
+    ents.forEach((x, i) => { if (x.e == null) x.e = i + 1 < ents.length ? Math.max(x.s + 15, ents[i + 1].s) : 1440; });
+    const hit = ents.find(x => Y >= x.r.top && Y < x.r.bottom);
+    let min;
+    if (hit) min = hit.s + (Y - hit.r.top) / Math.max(1, hit.r.height) * (hit.e - hit.s);
+    else { const after = ents.find(x => x.r.top > Y); min = after ? after.s : ents.length ? ents[ents.length - 1].e - 15 : 9 * 60; }
+    return { ymd: y, min: Math.max(0, Math.min(1425, Math.round(min / 15) * 15)), gap: hit && hit.f };
+  };
+  const dayMove = () => {
+    placeCard();
+    const t = dayTarget();
+    document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
+    if (t.gap) t.gap.classList.add('dropgap');
+    card.querySelector('small').textContent = t.cancel ? 'Let go to put it back' : relDay(t.ymd) + (t.min == null ? ' · no time' : ' · ' + fmtMin(t.min));
+    card.classList.toggle('cancel', !!t.cancel);
+  };
+  const toDay = () => {
+    day = true;
+    const b = unit.querySelector('.tsw').getBoundingClientRect();
+    card = document.createElement('div'); card.className = 'dragpill on dcard'; card.innerHTML = '<b></b><small></small>'; card.querySelector('b').textContent = it.name;
+    Object.assign(card.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+    document.body.appendChild(card); card.offsetHeight;
+    unit.style.transition = 'none'; unit.style.transform = ''; unit.style.opacity = '';
+    SW.drag = false; setMode(DAYMODE); SW.drag = true;
+    setTimeout(() => { if (card) card.classList.add('live'); }, 230);
+    dayMove();
+  };
+  const dayDrop = ev => {
+    clearTimeout(edgeT);
+    const t = ev && ev.type === 'pointerup' ? dayTarget() : { cancel: true };
+    document.querySelectorAll('#days .free.dropgap').forEach(f => f.classList.remove('dropgap'));
+    const c = card; card = null; c.classList.remove('live'); Object.assign(c.style, { opacity: '0', transform: 'scale(.92)' }); setTimeout(() => c.remove(), 230);
+    unit.classList.remove('drag'); unit.style.transition = ''; unit.style.opacity = ''; unit.style.transform = '';
+    SW.drag = false;
+    if (t.cancel) { setMode('tasks'); return; }
+    taskEdit(it, { date: t.ymd, time: t.min }, relDay(t.ymd) + (t.min == null ? '' : ' ' + fmtMin(t.min)) + ': ' + it.name);
+  };
   const slideFrom = (el, dy) => { el.style.transition = 'none'; el.style.transform = 'translateY(' + dy + 'px)'; el.offsetHeight; el.style.transition = 'transform .16s ease'; el.style.transform = ''; };
   const follow = () => {
     let dy = Y + scrollY - base;
@@ -2514,6 +2699,14 @@ function taskDrag(e) {
   };
   const tick = () => { // scroll near the edges (and the lists bar sideways, to reach a list off to one side)
     if (ended) return;
+    if (day) { // the days: up and down near the edges; hold at the left or right edge for the day before or after
+      const v = Y > innerHeight - 150 ? Math.min(14, (Y - innerHeight + 150) / 6) : Y < 110 && scrollY > 0 ? -Math.min(14, (110 - Y) / 6) : 0;
+      if (v) { scrollBy(0, v); dayMove(); }
+      const edge = X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
+      if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (!ended && day) { selectDay(addDays(SEL, edge), true); dayMove(); } }, 600);
+      else if (!edge && edgeT) { clearTimeout(edgeT); edgeT = 0; }
+      raf = requestAnimationFrame(tick); return;
+    }
     const cb = chips.getBoundingClientRect();
     if (pill) {
       if (X < 36) chips.scrollLeft -= 8; else if (X > innerWidth - 36) chips.scrollLeft += 8;
@@ -2527,6 +2720,8 @@ function taskDrag(e) {
   const move = ev => {
     if (ev.pointerId !== pid) return;
     X = ev.clientX; Y = ev.clientY;
+    if (day) { dayMove(); return; }
+    if (!pill && X0 - X > 90 && X < innerWidth * .3) { toDay(); return; } // (well over to the left: a wobble while reordering doesn't count)
     const cb = chips.getBoundingClientRect();
     if (!pill && Y < cb.bottom + 4) toPill();
     else if (pill && Y > cb.bottom + 44) fromPill();
@@ -2542,6 +2737,7 @@ function taskDrag(e) {
     ended = true; cancelAnimationFrame(raf);
     removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
     document.removeEventListener('touchmove', noScroll);
+    if (day) { dayDrop(ev); return; }
     const finish = () => { unit.classList.remove('drag'); unit.style.transition = ''; unit.style.opacity = ''; SW.drag = false; letGo(); };
     if (pill) {
       const p = pill, target = ev && ev.type === 'pointerup' ? over : null; pill = null;
@@ -2580,9 +2776,9 @@ function taskDrag(e) {
 /** Changes a task from the Tasks view (a new day, list or urgent), shown at once; Google catches up behind it. */
 function taskEdit(it, change, okText) {
   if (!it) return;
-  const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l }, change);
+  const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l, star: !!it.star, every: it.every || '' }, change);
   if (!S.date) S.time = null;
-  const fields = { name: S.name, date: S.date, time: hhmm(S.time), urgent: S.urgent, toList: S.list !== it.l ? S.list : '' }; // (notes: left as they are)
+  const fields = { name: S.name, date: S.date, time: hhmm(S.time), urgent: S.urgent, star: !!S.star, every: S.every || '', toList: S.list !== it.l ? S.list : '' }; // (notes: left as they are)
   if (!it._srv && !it.pending) it._srv = itemArgs(it);
   smooth();
   if (canMorph()) morph(() => applyLocal(it, S)); else applyLocal(it, S);
@@ -2603,7 +2799,7 @@ $('tasks').addEventListener('pointerdown', taskDrag);
 
 /** Hold a list (not All or Urgent) for a moment, then slide it left or right: the lists stay in that order here. */
 const CH = { t: 0, fired: 0, pid: null, x: 0, y: 0 };
-const movableChip = el => el && el.dataset && el.dataset.tl && el.dataset.tl !== 'all' && el.dataset.tl !== 'urgent' && !el.dataset.tl.startsWith('newlist');
+const movableChip = el => el && el.dataset && el.dataset.tl && el.dataset.tl !== 'all' && el.dataset.tl !== 'urgent' && el.dataset.tl !== 'star' && !el.dataset.tl.startsWith('newlist');
 $('tasks').addEventListener('pointerdown', e => {
   const c = e.target.closest('#tChips [data-tl]'); if (!movableChip(c) || SW.drag) return;
   CH.pid = e.pointerId; CH.x = e.clientX; CH.y = e.clientY; clearTimeout(CH.t);
@@ -2635,7 +2831,7 @@ function chipDrag(c) {
     document.removeEventListener('touchmove', noScroll);
     CH.fired = Date.now();
     c.style.transition = 'transform .16s ease'; c.style.transform = '';
-    TLORDER = [...row.querySelectorAll('[data-tl]')].map(b => b.dataset.tl).filter(id => id !== 'all' && id !== 'urgent');
+    TLORDER = [...row.querySelectorAll('[data-tl]')].map(b => b.dataset.tl).filter(id => id !== 'all' && id !== 'urgent' && id !== 'star');
     store.set('qa-tlorder', TLORDER);
     setTimeout(() => { c.classList.remove('lift'); c.style.transition = ''; SW.drag = false; letGo(); render(); }, 160);
   };
@@ -2818,6 +3014,7 @@ $('days').addEventListener('contextmenu', e => e.preventDefault());
 $('ask').addEventListener('input', renderPreview);
 $('ask').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
 $('send').onclick = send;
+$('newBtn').onclick = newItem;
 $('ask').addEventListener('touchend', e => { if (document.activeElement !== $('ask')) { e.preventDefault(); focusAsk(); } }, { passive: false });
 $('ask').addEventListener('mousedown', e => { if (document.activeElement !== $('ask') && !('ontouchstart' in window)) { e.preventDefault(); focusAsk(); } });
 $('pv').addEventListener('click', e => { if (e.target.id === 'ctxX') { CTX = null; renderPreview(); } });
