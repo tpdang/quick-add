@@ -46,6 +46,8 @@
   .top h1 { white-space: nowrap; } .top .row { gap: 4px; } .top #todayBtn { min-width: 34px; padding: 0 7px; }
   .tdi { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 19px; border: 2px solid currentColor; border-top-width: 4px; border-radius: 5px; }
   .tdi b { font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .top #gear { min-width: 34px; padding: 0 9px; }
+  .gymlink { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px 6px 10px; border-radius: 16px; background: var(--chip); color: var(--text); font-size: 14px; font-weight: 600; }
+  .gymlink:active { transform: scale(.95); }
   .top .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 14px; white-space: nowrap; line-height: 1; }
   .muted { color: var(--muted); font-size: 14px; }
   a { color: var(--blue); }
@@ -556,7 +558,7 @@
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal <span class="ver"></span></h1>
     <div class="row" style="flex:0 0 auto"><div class="mseg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab" aria-label="One day">1</button><button id="mTwo" role="tab" aria-label="Two days">2</button><button id="mThree" role="tab" aria-label="Three days">3</button><button id="mTasks" role="tab" aria-label="Tasks"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></button></div><button class="pill" id="todayBtn" aria-label="Today"><span class="tdi" aria-hidden="true"><b id="todayNum"></b></span></button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
-  <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div></div>
+  <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div><a class="gymlink" id="gymBtn" href="gym/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 12h9M4.5 8.5v7M7.5 6.5v11M16.5 6.5v11M19.5 8.5v7M2.5 12h2M19.5 12h2"/></svg>Gym</a></div>
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
   <div id="days"></div>
@@ -702,7 +704,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.4.6';
+const APP_VERSION = 'v1.4.7';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -3333,6 +3335,7 @@ $('setBack').onclick = goHome;
 $('vSet').addEventListener('change', e => { SET_DIRTY = true; if (e.target.closest('#sCals, #sDefCal, #sDefList')) saveSettings(e); });
 $('copyWidget').onclick = () => { if (WIDGET_CODE) copyText(WIDGET_CODE, 'Widget code'); else say('wMsg', 'Still loading, tap again in a second.', true); };
 $('copyKey').onclick = () => copyText(KEY, 'Key');
+$('gymBtn').onclick = () => { if (KEY) $('gymBtn').href = 'gym/#k=' + KEY; }; // (the Gym's own Home Screen app has its own storage)
 $('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; goHome(); });
 $('keyBtn').onclick = () => { const k = $('keyIn').value.trim(); if (!k) return; KEY = k; store.set('qa-key', k); goHome(); load(); };
 window.addEventListener('hashchange', route);
