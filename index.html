@@ -196,7 +196,9 @@
   .it .tag { display: inline-block; font-size: 11px; font-weight: 700; color: #601410; background: var(--red); border-radius: 7px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
   .it.urgent .nm { color: #f9dedc; }
   .ck { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 1px; display: flex; align-items: center; justify-content: center; }
+  .star .ck { border-color: #fdd663; }
   .urgent .ck { border-color: var(--red); }
+  .it .stg, .kid .stg { color: #fdd663; margin-left: 5px; font-size: .9em; }
   .done .ck { background: var(--green); border-color: var(--green); }
   /* the check: one drawn stroke (two borders left a seam where they met), a size in proportion to its circle */
   .done .ck::after { content: ''; width: 80%; height: 80%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%230d3b1e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -310,7 +312,8 @@
   .dragpill.on.dcard.back { background: #2f3b2f; } .dragpill.on.dcard.back small { color: var(--green); }
   .dragpill.on.dcard.cancel { background: #3c3c3f; } .dragpill.dcard.cancel small { color: var(--muted); }
   .free { transition: min-height .22s cubic-bezier(.2,.8,.2,1), background-color .2s, border-color .2s; }
-  .free.dropgap { min-height: 170px; border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); }
+  .free.opened { min-height: 170px; }
+  .free.dropgap { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); }
   #answer { position: fixed; left: 14px; right: 14px; z-index: 19; bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pvh, 0px)); max-height: 50vh; overflow: auto;
             background: #303134; border: 1px solid #444746; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45; white-space: pre-wrap;
             box-shadow: 0 6px 20px rgba(0,0,0,.5); -webkit-user-select: text; user-select: text; }
@@ -704,7 +707,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.5.0';
+const APP_VERSION = 'v1.5.1';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1281,10 +1284,10 @@ function colHtml(ymd, today) {
       // runs past the end of the card it's in: the last one inside sticks out below it, by about 1px for 2 minutes
       const spill = psp && n.sp.e > psp.e, stick = spill && last ? Math.round(Math.min(44, Math.max(12, (n.sp.e - psp.e) / 2))) : 0;
       if (stick) out = Math.max(out, stick);
-      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '') + (ov.step ? ' ovl' : '');
+      const k = n.it, sp = n.sp, r = row(k), cls = (k.pending || k.busy ? ' pending' : '') + (k.urgent ? ' urgent' : '') + (k.star ? ' star' : '') + (ov.step ? ' ovl' : '');
       const ovs = ov.pull ? ';margin-top:-' + (ov.pull + 5) + 'px' : '', ovx = ov.grow ? '<i class="ovx" style="height:' + ov.grow + 'px"></i>' : '';
       const at = timed ? ' data-s="' + sp.s + '" data-e="' + (k.k === 'task' ? sp.s : sp.e) + '"' : '';
-      const tag = k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '';
+      const tag = (k.urgent && !k.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + (k.star && !k.done ? '<span class="stg" aria-label="Starred">★</span>' : '');
       if (k.k === 'task') return '<div class="kid task' + (k.done ? ' done' : '') + (k.ghost ? ' ghost' : '') + cls + '" data-r="' + r + '"' + at + (ovs ? ' style="' + ovs.slice(1) + '"' : '') + '><button class="ck" data-ck="' + r + '" aria-label="' + (k.done ? 'Mark not done' : 'Mark done') +
         '"></button><div class="tx"><div class="kn">' + esc(k.name) + tag + '</div><div class="ks">' + fmtMin(sp.s) + (snoozedUntil(k) ? '<span class="snz"> · 💤 until ' + esc(snoozeWhen(k.snooze)) + '</span>' : '') + (k.ghost ? '<span class="rest"> · ↻ ' + esc(k.every || 'Repeats') + '</span>' : k.cal ? '<span class="rest"> · ' + esc(k.cal) + '</span>' : '') + '</div></div></div>';
       return '<div class="kid' + cls + (spill ? ' spill' : '') + (k.end <= Date.now() ? ' past' : '') + (here ? ' isnow' : '') + '" data-r="' + r + '"' + at + ' style="--c:' + esc(k.color || '#a8c7fa') + (stick ? ';--stick:' + stick + 'px' : '') + ovs + '">' + (going(sp) && !n.kids.length ? nowBar(sp, here) : '') +
@@ -1382,8 +1385,8 @@ function card(it, r, ymd, past, kids, nowbar, grow) {
   const ovx = grow ? '<i class="ovx" style="height:' + grow + 'px"></i>' : ''; // grow: the next one overlaps this
   if (it.k === 'task') {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + '<span class="sep"> · </span></span>' : '';
-    return '<div class="it task' + (it.done ? ' done' : '') + (it.ghost ? ' ghost' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
-      (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') +
+    return '<div class="it task' + (it.done ? ' done' : '') + (it.ghost ? ' ghost' : '') + (it.urgent ? ' urgent' : '') + (it.star ? ' star' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
+      (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + (it.star && !it.done ? '<span class="stg" aria-label="Starred">★</span>' : '') +
       '</div><div class="sb">' + tm + (snoozedUntil(it) ? '<span class="snz">💤 until ' + esc(snoozeWhen(it.snooze)) + '<span class="sep"> · </span></span>' : '') + '<span class="rest">' + esc(it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
   }
   const sp = spanIn(it, ymd);
@@ -2660,7 +2663,7 @@ function tRow(it, r, o) {
   if (it.notes) { const ls = String(it.notes).trim().split('\n'); sb.push('<span class="tnote">' + esc(ls[0]) + (ls.length > 1 ? ' …' : '') + '</span>'); }
   const grip = (o.done ? '' : '<button class="tstar' + (it.star ? ' on' : '') + (Date.now() - (it._starPop || 0) < 600 ? ' pop' : '') + '" data-star="' + r + '" aria-label="' + (it.star ? 'Unstar' : 'Star') + '">' + (it.star ? '★' : '☆') + '</button>') +
     (o.grip && !it.pending ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '');
-  return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(it.id) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') +
+  return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(it.id) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.star ? ' star' : '') +
     (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + '"></button>' +
     '<div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div>' +
     (sb.length ? '<div class="sb">' + sb.join('') + '</div>' : '') + '</div>' + grip + '</div></div>' + (TRAY === it.id && !it.done ? trayHtml(it) : '') + '</div>';
@@ -2791,7 +2794,7 @@ function taskDrag(e) {
     placeCard();
     const t = lastT = dayTarget();
     document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
-    if (t.gap) t.gap.classList.add('dropgap');
+    if (t.gap) t.gap.classList.add('dropgap', 'opened');
     card.querySelector('small').textContent = t.cancel ? 'Let go to put it back' : relDay(t.ymd) + (t.min == null ? ' · no time' : ' · ' + fmtMin(t.min));
     card.classList.toggle('cancel', !!t.cancel);
   };
@@ -2809,7 +2812,7 @@ function taskDrag(e) {
   const dayDrop = ev => {
     clearTimeout(edgeT);
     const t = ev && ev.type === 'pointerup' ? lastT || dayTarget() : { cancel: true };
-    document.querySelectorAll('#days .free.dropgap').forEach(f => f.classList.remove('dropgap'));
+    document.querySelectorAll('#days .free.dropgap, #days .free.opened').forEach(f => f.classList.remove('dropgap', 'opened'));
     const c = card; card = null; c.classList.remove('live'); Object.assign(c.style, { opacity: '0', transform: 'scale(.92)' }); setTimeout(() => c.remove(), 230);
     unit.classList.remove('drag'); unit.style.transition = ''; unit.style.opacity = ''; unit.style.transform = '';
     SW.drag = false;
@@ -3016,7 +3019,7 @@ function holdDrag(it, src, X, Y, pid) {
   const isEv = it.k === 'event', len = isEv && !it.allDay ? Math.max(5, Math.round((it.end - it.st) / 60000)) : 0;
   const orig = isEv ? { ymd: it.date, min: it.allDay ? null : it.startMin } : { ymd: it.due || '', min: it.minutes };
   src.classList.add('dragsrc');
-  const b0 = src.getBoundingClientRect();
+  const b0 = src.getBoundingClientRect(), grabY = Y - b0.top, NUDGE = 14; // (where you held it; 14 px a step)
   const card = document.createElement('div'); card.className = 'dragpill on dcard'; card.innerHTML = '<b></b><small></small>';
   card.querySelector('b').textContent = it.name;
   if (isEv) card.style.borderLeft = '4px solid ' + calColor(it);
@@ -3026,12 +3029,16 @@ function holdDrag(it, src, X, Y, pid) {
   let raf = 0, edgeT = 0, t = null;
   const target = () => {
     const sr = src.isConnected ? src.getBoundingClientRect() : null;
-    if (sr && sr.width && X >= sr.left && X <= sr.right && Y >= sr.top && Y <= sr.bottom) return { back: true }; // on its outline
+    if (sr && sr.width && X >= sr.left && X <= sr.right && Y >= sr.top && Y <= sr.bottom) { // on its outline: up or down a little shifts it 15 minutes a step
+      if (orig.min == null || it.allDay) return { back: true };
+      const steps = Math.round((Y - sr.top - grabY) / NUDGE);
+      return steps ? { ymd: orig.ymd, min: Math.max(0, Math.min(1425, orig.min + steps * 15)), nudge: true } : { back: true };
+    }
     const a = dayAt(X, Y);
     if (a.cancel) return a;
     if (it.allDay) a.min = null; // (an all-day event: just the day)
     else if (a.min == null) { if (isEv) { a.min = orig.min; a.same = true; } } // over a day's top card: that day (an event keeps its time)
-    else if (a.ymd === orig.ymd && orig.min != null && Math.abs(a.min - orig.min) <= 10) return { back: true }; // (its own time, exactly)
+    else if (a.ymd === orig.ymd && orig.min != null && Math.abs(a.min - orig.min) < 15) return { back: true }; // (its own time, exactly)
     if (a.ymd === orig.ymd && a.min === orig.min) return { back: true };
     return a;
   };
@@ -3041,15 +3048,17 @@ function holdDrag(it, src, X, Y, pid) {
     Object.assign(card.style, { width: '240px', height: '52px', left: Math.max(6, Math.min(innerWidth - 246, X - 80)) + 'px', top: (Y - 84) + 'px' });
     t = target();
     document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
-    if (t.gap) t.gap.classList.add('dropgap');
+    if (t.gap) t.gap.classList.add('dropgap', 'opened');
     card.querySelector('small').textContent = label(t);
     card.classList.toggle('cancel', !!t.cancel); card.classList.toggle('back', !!t.back);
   };
   const onMove = ev => { if (ev.pointerId !== pid) return; X = ev.clientX; Y = ev.clientY; move(); };
-  const tick = () => { // scroll near the top and bottom; hold at the left or right edge for the day before or after
+  let zoneAt = 0;
+  const tick = () => { // scroll right at the top or bottom (after a moment there); hold at the left or right edge for the day before or after
     if (!DR.on) return;
-    const v = Y > innerHeight - 150 ? Math.min(14, (Y - innerHeight + 150) / 6) : Y < 110 && scrollY > 0 ? -Math.min(14, (110 - Y) / 6) : 0;
-    if (v) { scrollBy(0, v); move(); }
+    const z = Y > innerHeight - 80 ? (Y - innerHeight + 80) / 80 : Y < 90 && scrollY > 0 ? -(90 - Y) / 90 : 0;
+    if (!z) zoneAt = 0; else if (!zoneAt) zoneAt = Date.now();
+    if (z && Date.now() - zoneAt > 300) { scrollBy(0, Math.sign(z) * Math.max(2, Math.min(9, Math.abs(z) * 9))); move(); }
     const edge = X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
     if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (DR.on) { selectDay(addDays(SEL, edge), true); setTimeout(move, 350); } }, 600);
     else if (!edge && edgeT) { clearTimeout(edgeT); edgeT = 0; }
@@ -3060,7 +3069,7 @@ function holdDrag(it, src, X, Y, pid) {
     removeEventListener('pointermove', onMove); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
     cancelAnimationFrame(raf); clearTimeout(edgeT);
     const a = ev.type === 'pointerup' ? t || target() : { cancel: true }; // (what the card says)
-    document.querySelectorAll('#days .free.dropgap').forEach(f => f.classList.remove('dropgap'));
+    document.querySelectorAll('#days .free.dropgap, #days .free.opened').forEach(f => f.classList.remove('dropgap', 'opened'));
     card.classList.remove('live'); Object.assign(card.style, { opacity: '0' }); setTimeout(() => card.remove(), 240);
     src.classList.remove('dragsrc');
     DR.on = false; SW.drag = false; LP.fired = Date.now();
