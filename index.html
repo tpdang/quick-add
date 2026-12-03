@@ -281,6 +281,21 @@
     display: flex; align-items: center; justify-content: center; pointer-events: auto; transition: transform .12s, background-color .15s; }
   #newBtn:active { transform: scale(.94); background: var(--chip); }
   /* a star on each task (QuickCal's, separate from urgent) */
+  /* an event's Repeat: Google's custom repeat (every N days/weeks/months/years, which weekdays, which day of the month, when it ends) */
+  .rpbox { margin-top: 10px; padding: 4px 14px 10px; border-radius: 16px; background: #202124; animation: rpin .22s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rpin { from { opacity: 0; transform: translateY(-6px); } }
+  .rprow { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .rprow .rl { width: 46px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .rprow .rn { min-width: 26px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .stp { width: 34px; height: 34px; border-radius: 17px; background: var(--chip); color: var(--blue); font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .stp:active { transform: scale(.92); }
+  .wkd { display: flex; gap: 5px; }
+  .wkd button { width: 34px; height: 34px; border-radius: 17px; background: var(--chip); font-size: 13px; font-weight: 700; transition: background-color .15s, color .15s, transform .12s; }
+  .wkd button.on { background: var(--blue); color: var(--onblue); }
+  .wkd button:active { transform: scale(.9); }
+  .rprow .opts { flex: 1; }
+  .rprow .opts button, .rprow .opts .pick { font-size: 13px; padding: 6px 11px; }
+  .rptx { margin-top: 10px; font-size: 13px; color: var(--blue); }
   .tstar { flex: 0 0 auto; align-self: stretch; display: flex; align-items: center; padding: 0 4px 0 10px; margin: -9px 0; font-size: 19px; line-height: 1; color: #6f7378; }
   .tstar.on { color: #fdd663; }
   .tstar.pop { animation: starpop .32s cubic-bezier(.3, 1.6, .5, 1); } @keyframes starpop { 45% { scale: 1.35; } }
@@ -682,7 +697,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.3.9';
+const APP_VERSION = 'v1.4.0';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1696,9 +1711,11 @@ function openSheet(it) {
     ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false, star: !!it.star, every: it.every || '' }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
         urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false, endMode: store.get('qa-endmode', false),
-        endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null };
+        endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null,
+        rep: it.rep && !it.isNew ? undefined : null, rep0: 'null' }; // (a repeating one: how it repeats comes from Google)
   renderSheet();
   openPanel();
+  if (!task && it.rep && !it.isNew) loadRep(it);
 }
 function opt(label, on, data, extra) { return '<button class="' + (on ? 'on ' : '') + (extra || '') + '" ' + data + '>' + label + '</button>'; }
 /** A button that opens the phone's own date or time picker in one tap (the real input sits invisibly on top). */
@@ -1719,7 +1736,7 @@ function whenText() {
 function renderSheet() {
   const it = CUR, task = it.k === 'task', today = localYmd();
   let h = '<span class="handle"></span><div class="nmrow"><label for="shName" style="position:absolute;left:-9999px">Name</label><input id="shName" value="' + esc(SH.name) + '"' + (it.isNew ? ' placeholder="' + (task ? 'New task' : 'New event') + '"' : '') + '><button class="btn" id="shSave">' + (it.isNew ? 'Add' : 'Save') + '</button></div>';
-  if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only.</div>';
+  if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only; a change to Repeat applies to all of them.</div>';
 
   // when: one line; tap it for the day, time and length, each a strip you swipe sideways
   let f = '';
@@ -1769,6 +1786,7 @@ function renderSheet() {
   h += '<button class="whenbtn' + (SH.when ? ' open' : '') + '" id="shWhen"><span class="wl">When</span><span id="shWhenTx">' + esc(whenText()) + '</span><span class="chev" aria-hidden="true">›</span></button>' +
     '<div class="fold' + (SH.when ? ' open' : '') + '" id="shFold"><div class="foldin">' + f + '</div></div>';
 
+  if (!task) h += '<div id="shRep">' + repHtml() + '</div>';
   // calendar / list
   if (task) {
     h += '<span class="lab">List</span><div class="opts">' + tLists().map(l => opt(esc(l.name), SH.list === l.id, 'data-list="' + esc(l.id) + '"', 'cal')).join('') + '</div>';
@@ -1834,7 +1852,7 @@ function slideChose(s) {
   readSheetInputs();
   const v = on.dataset.sv, k = s.dataset.k, redraw = SH.allDay && (/^len/.test(k) || k === 'date');
   s.classList.remove('none');
-  if (k === 'date') { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = v; SH.endDate = n ? addDays(v, n) : SH.endDate && SH.endDate < v ? v : SH.endDate; } // (a 3-day trip stays 3 days)
+  if (k === 'date') { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = v; SH.endDate = n ? addDays(v, n) : SH.endDate && SH.endDate < v ? v : SH.endDate; renderRep(); } // (a 3-day trip stays 3 days; "on day 3" follows the day)
   else if (k === 'edate') SH.endDate = v;
   else if (k === 'time') { SH.time = +v; if (CUR.k === 'event') SH.allDay = false; }
   else if (k === 'th' || k === 'tm') { // a task's hour or minutes (the other stays)
@@ -1897,6 +1915,7 @@ function sheetClick(e) {
     else s.scrollTo({ left: centerOf(s, el), behavior: 'smooth' });
     return;
   }
+  if ('rf' in b.dataset || b.dataset.riv || b.dataset.rday || 'rnth' in b.dataset || b.dataset.rend || b.dataset.rct) { repClick(b.dataset); return; }
   readSheetInputs();
   const d = b.dataset;
   if ('date' in d) SH.date = d.date;
@@ -1916,6 +1935,7 @@ function sheetChange(e) {
   if (!SH) return;
   const t = e.target;
   if (t.id === 'shDate' && t.value) { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = t.value; if (n) SH.endDate = addDays(t.value, n); }
+  else if (t.id === 'shUntil' && t.value && SH.rep) { SH.rep.until = t.value; if (document.activeElement === t) t.addEventListener('blur', () => renderRep(), { once: true }); else renderRep(); return; }
   else if (t.id === 'shTime' && t.value) { const p = t.value.split(':'); SH.time = +p[0] * 60 + +p[1]; if (CUR.k === 'event') SH.allDay = false; }
   else return;
   readSheetInputs();
@@ -1992,6 +2012,8 @@ function saveSheet() {
     ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, star: !!S.star, every: S.every || '', toList: S.list !== it.l ? S.list : '' }
     : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, endDate: S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : '', start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
+  const repChanged = !task && S.rep !== undefined && JSON.stringify(repOut(S.rep)) !== S.rep0;
+  if (repChanged) fields.repeat = S.rep ? repOut(S.rep) : 'none';
   const fromLink = it.fromLink;
   closeSheet();
   if (fromLink) goHome();
@@ -2000,13 +2022,133 @@ function saveSheet() {
   // that save waits for this one, then goes to where this one left it (a new time, or another calendar).
   if (!item._srv && !item.pending) item._srv = itemArgs(item);
   if (local) applyLocal(local, S, descChanged);
+  if (local && repChanged) { repLocal(local, S.rep); render(); }
   const p = (item._saving || whenReal(item)).catch(() => {})
     .then(() => api(task ? 'editTask' : 'editEvent', Object.assign({}, item._srv || itemArgs(item), fields)))
     .then(r => { if (r && r.item) item._srv = itemArgs(r.item); return r; });
   item._saving = p;
   const settle = () => { if (item._saving === p) { item._saving = null; item._srv = null; } };
   p.then(settle, settle);
-  background(p, 'Saved: ' + name);
+  background(p, 'Saved: ' + name + (repChanged ? S.rep ? ' · repeats ' + repText(S.rep, S.date) : ' · stops repeating after this one' : ''));
+}
+// ---------- an event's Repeat (Google's custom repeat) ----------
+const RUNIT = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
+const WDLONG = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], WDSHORT = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const NTH = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' };
+function daysInMonth(y) { const [yy, mm] = y.split('-').map(Number); return new Date(yy, mm, 0).getDate(); }
+/** What the script gets: {freq, interval, days | nth + wd, until | times}, or null. */
+function repOut(rp) {
+  if (!rp) return null;
+  const o = { freq: rp.freq, interval: rp.interval || 1 };
+  if (rp.freq === 'weekly') o.days = (rp.days || []).slice().sort();
+  if (rp.freq === 'monthly' && rp.nth) { o.nth = rp.nth; o.wd = rp.wd || dow((SH && SH.date) || localYmd()); }
+  if (rp.ends === 'on' && rp.until) o.until = rp.until;
+  if (rp.ends === 'after') o.times = rp.times || 1;
+  return o;
+}
+/** "every 2 weeks on Mon, Thu, until Jan 31" */
+function repText(rp, first) {
+  const iv = rp.interval || 1, unit = RUNIT[rp.freq], days = (rp.days || []).slice().sort();
+  let s = iv === 1 ? 'every ' + unit : 'every ' + iv + ' ' + unit + 's';
+  if (rp.freq === 'weekly') s = iv === 1 && days.join() === '1,2,3,4,5' ? 'every weekday' : s + ' on ' + (days.length ? days : [dow(first)]).map(d => WDSHORT[d]).join(', ');
+  if (rp.freq === 'monthly') s += rp.nth ? ' on the ' + NTH[rp.nth] + ' ' + WDLONG[rp.wd || dow(first)] : ' on day ' + +first.slice(8);
+  if (rp.freq === 'yearly') s += ' on ' + monthDay(first);
+  if (rp.ends === 'on' && rp.until) s += ', until ' + monthDay(rp.until);
+  else if (rp.ends === 'after') s += ', ' + rp.times + (rp.times === 1 ? ' time' : ' times');
+  return s;
+}
+function repHtml() {
+  const rp = SH.rep, y = SH.date || localYmd();
+  let h = '<span class="lab">Repeat</span>';
+  if (rp === undefined) return h + '<div class="muted">Getting how it repeats…</div>';
+  h += '<div class="opts">' + [['', 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']]
+    .map(([f, l]) => opt(l, (rp ? rp.freq : '') === f, 'data-rf="' + f + '"', 'cal')).join('') + '</div>';
+  if (SH.repOdd) h += '<div class="muted" style="margin-top:8px;font-size:13px">It repeats in a way QuickCal can\'t show here (set up in Google Calendar). It stays as it is unless you change Repeat.</div>';
+  if (!rp) return h;
+  const iv = rp.interval || 1;
+  h += '<div class="rpbox"><div class="rprow"><span class="rl">Every</span><button class="stp" data-riv="-1" aria-label="Fewer">−</button><b class="rn">' + iv +
+    '</b><button class="stp" data-riv="1" aria-label="More">+</button><span>' + RUNIT[rp.freq] + (iv > 1 ? 's' : '') + '</span></div>';
+  if (rp.freq === 'weekly') h += '<div class="rprow"><span class="rl">On</span><div class="wkd">' + [7, 1, 2, 3, 4, 5, 6].map(d =>
+    '<button class="' + ((rp.days || []).includes(d) ? 'on' : '') + '" data-rday="' + d + '" aria-label="' + WDLONG[d] + '" aria-pressed="' + (rp.days || []).includes(d) + '">' + 'SMTWTFS'[d % 7] + '</button>').join('') + '</div></div>';
+  if (rp.freq === 'monthly') {
+    const d = +y.slice(8), n = Math.ceil(d / 7), wd = WDLONG[dow(y)], o = [[0, 'On day ' + d]];
+    if (n <= 4) o.push([n, 'On the ' + NTH[n] + ' ' + wd]);
+    if (d + 7 > daysInMonth(y)) o.push([-1, 'On the last ' + wd]);
+    if (rp.nth && !o.some(x => x[0] === rp.nth)) o.push([rp.nth, 'On the ' + NTH[rp.nth] + ' ' + WDLONG[rp.wd || dow(y)]]);
+    h += '<div class="rprow"><span class="rl"></span><div class="opts">' + o.map(([k, l]) => opt(l, (rp.nth || 0) === k, 'data-rnth="' + k + '"', 'cal')).join('') + '</div></div>';
+  }
+  h += '<div class="rprow"><span class="rl">Ends</span><div class="opts">' + opt('Never', rp.ends === 'never', 'data-rend="never"', 'cal') +
+    (rp.ends === 'on' ? picker('On ' + esc(dayName(rp.until, true)), 'date', 'shUntil', rp.until, true) : opt('On a day', false, 'data-rend="on"', 'cal')) +
+    opt('After', rp.ends === 'after', 'data-rend="after"', 'cal') + '</div></div>';
+  if (rp.ends === 'after') h += '<div class="rprow"><span class="rl"></span><button class="stp" data-rct="-1" aria-label="Fewer">−</button><b class="rn">' + rp.times +
+    '</b><button class="stp" data-rct="1" aria-label="More">+</button><span>' + (rp.times === 1 ? 'time' : 'times') + '</span></div>';
+  h += '<div class="rptx">↻ ' + esc(repText(rp, y).replace(/^e/, 'E')) + '</div></div>';
+  return h;
+}
+function renderRep() { const el = $('shRep'); if (el && SH) el.innerHTML = repHtml(); }
+function repClick(d) {
+  const y = SH.date || localYmd();
+  let rp = SH.rep;
+  if (rp === undefined) return;
+  if ('rf' in d) {
+    if (!d.rf) rp = null;
+    else {
+      rp = Object.assign({ interval: 1, days: [], nth: 0, ends: 'never', until: '', times: 13 }, rp || {}, { freq: d.rf });
+      if (d.rf === 'weekly' && !rp.days.length) rp.days = [dow(y)];
+    }
+    const open = !SH.rep && rp; SH.rep = rp; renderRep();
+    if (open) { const b = $('shRep').querySelector('.rpbox'); if (b) setTimeout(() => b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); }
+    return;
+  }
+  if (!rp) return;
+  if (d.riv) rp.interval = Math.max(1, Math.min(99, (rp.interval || 1) + +d.riv));
+  else if (d.rday) { const n = +d.rday, i = rp.days.indexOf(n); if (i >= 0) { if (rp.days.length > 1) rp.days.splice(i, 1); } else rp.days.push(n); } // (at least one day)
+  else if ('rnth' in d) { rp.nth = +d.rnth; rp.wd = rp.nth ? dow(y) : 0; }
+  else if (d.rend) { rp.ends = d.rend; if (d.rend === 'on' && !(rp.until > y)) rp.until = addDays(y, 30); if (d.rend === 'after' && !rp.times) rp.times = 13; }
+  else if (d.rct) rp.times = Math.max(1, Math.min(730, (rp.times || 13) + +d.rct));
+  renderRep();
+}
+/** How a repeating event repeats, from Google, into the open sheet. */
+function loadRep(it) {
+  whenReal(it).then(() => api('eventRepeat', itemArgs(it))).then(r => {
+    if (CUR !== it || !SH || SH.rep !== undefined) return;
+    const g = r.rule;
+    SH.repOdd = !!(g && g.odd);
+    SH.rep = g && g.freq ? { freq: g.freq, interval: g.interval || 1, days: g.days || [], nth: g.nth || 0, wd: g.wd || 0,
+      ends: g.until ? 'on' : g.times ? 'after' : 'never', until: g.until || '', times: g.times || 13 } : null;
+    SH.rep0 = JSON.stringify(repOut(SH.rep));
+    renderRep();
+  }, () => { if (CUR === it && SH && SH.rep === undefined) { SH.rep = null; SH.rep0 = 'null'; SH.repOdd = true; renderRep(); } });
+}
+/** Days after first that a repeat lands on, up to to (to show them at once; Google's own follow at the next load). */
+function repDays(rp, first, to) {
+  const out = [], iv = rp.interval || 1, [fy, fm, fd] = first.split('-').map(Number), days = rp.days && rp.days.length ? rp.days : [dow(first)];
+  let n = 1;
+  for (let y = addDays(first, 1), i = 0; y <= to && i < 800; y = addDays(y, 1), i++) {
+    if (rp.ends === 'on' && rp.until && y > rp.until) break;
+    if (rp.ends === 'after' && n >= rp.times) break;
+    const [yy, mm, dd] = y.split('-').map(Number);
+    let ok;
+    if (rp.freq === 'daily') ok = daysFrom(first, y) % iv === 0;
+    else if (rp.freq === 'weekly') ok = days.includes(dow(y)) && Math.floor(daysFrom(mondayOf(first), y) / 7) % iv === 0;
+    else if (rp.freq === 'monthly') ok = ((yy - fy) * 12 + mm - fm) % iv === 0 && (rp.nth ? dow(y) === (rp.wd || dow(first)) && (rp.nth === -1 ? dd + 7 > daysInMonth(y) : Math.ceil(dd / 7) === rp.nth) : dd === fd);
+    else ok = mm === fm && dd === fd && (yy - fy) % iv === 0;
+    if (ok) { out.push(y); n++; }
+  }
+  return out;
+}
+/** A changed repeat, on screen at once: the later ones go, the new rule's come (until the next load brings Google's). */
+function repLocal(it, rp) {
+  Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => !(i !== it && i.k === 'event' && i.id === it.id && i.st > it.st)); });
+  if (!rp) return;
+  it.rep = true;
+  const last = Object.keys(DAYS).sort().pop(), span = it.allDay ? Math.max(0, Math.round((it.end - it.st) / 864e5) - 1) : 0;
+  repDays(rp, it.date, last).forEach(y => {
+    const st = it.allDay ? dateOf(y).getTime() : dateOf(y, it.startMin).getTime();
+    const c = Object.assign({}, it, { date: y, st, end: st + (it.end - it.st), rep: true, pending: false, _clone: true });
+    delete c._ready; delete c._saving; delete c._srv;
+    for (let k = 0; k <= span; k++) insertLocal(c, addDays(y, k));
+  });
 }
 function sheetAction(what, arg, btn) {
   const it = CUR;
@@ -2076,7 +2218,8 @@ function createNew(stub, S) {
   const fields = task
     ? { name, list: S.list, date: S.date || '', time: S.date ? hhmm(S.time) : '', notes: S.notes || '', urgent: !!S.urgent, star: !!S.star, every: S.every || '' }
     : { title: name, urgent: !!S.urgent, cal: S.cal, date: S.date, allDay: !!S.allDay, endDate: S.allDay ? last0(S) : '', start: S.allDay ? '' : hhmm(S.time),
-        end: S.allDay ? '' : hhmm(((S.time || 0) + S.len) % 1440), location: S.loc || '', description: S.desc || '' };
+        end: S.allDay ? '' : hhmm(((S.time || 0) + S.len) % 1440), location: S.loc || '', description: S.desc || '', repeat: S.rep ? repOut(S.rep) : '' };
+  if (!task && S.rep) { repLocal(it, S.rep); render(); }
   const p = api(task ? 'newTask' : 'newEvent', fields).then(r => {
     if (it._edited) { Object.assign(it, { id: r.item.id, s: r.item.s, pending: false, confirmed: Date.now() }); it._srv = itemArgs(r.item); }
     else Object.assign(it, r.item, { pending: false, confirmed: Date.now() });
@@ -2426,8 +2569,9 @@ function renderTasks() {
 
   // lists across the top, each with how many are open
   const chip = (id, label, n) => '<button data-tl="' + esc(id) + '"' + (TLIST === id ? ' class="on"' : '') + '>' + label + (n ? ' <small>' + n + '</small>' : '') + '</button>';
-  let c = chip('all', 'All', open.length) + lists.map(l => chip(l.id, esc(l.name), open.filter(i => i.l === l.id).length)).join('') +
-    chip('urgent', '<span class="u">!</span> Urgent', open.filter(i => i.urgent).length) + chip('star', '<span class="s">★</span> Starred', open.filter(i => i.star).length);
+  let c = chip('all', 'All', open.length) +
+    chip('urgent', '<span class="u" aria-label="Urgent">!</span>', open.filter(i => i.urgent).length) + chip('star', '<span class="s" aria-label="Starred">★</span>', open.filter(i => i.star).length) +
+    lists.map(l => chip(l.id, esc(l.name), open.filter(i => i.l === l.id).length)).join('');
   c += TNEW ? '<input id="tNewList" placeholder="New list" enterkeyhint="done" autocomplete="off">' : '<button class="addl" data-newlist>+ List</button>';
   set('tChips', c);
 
@@ -2607,7 +2751,7 @@ function taskDrag(e) {
   const pid = e.pointerId, gap = 6, chips = $('tChips'), from = [...box.children].indexOf(unit);
   TRAY = null; SW.drag = true; unit.classList.add('drag');
   let base = e.clientY + scrollY, X = e.clientX, Y = e.clientY, raf = 0, pill = null, over = null, ended = false, day = false, card = null, edgeT = 0;
-  const X0 = e.clientX;
+  const X0 = e.clientX, trail = [];
   // Far to the left: off to the days, to give it a day and a time. Up and down picks the time (the free time under your
   // finger opens up, so it's easy to aim); hold at the left or right edge for the day before or after; over the
   // day's top card: that day, no time; above the days: put back.
@@ -2721,7 +2865,10 @@ function taskDrag(e) {
     if (ev.pointerId !== pid) return;
     X = ev.clientX; Y = ev.clientY;
     if (day) { dayMove(); return; }
-    if (!pill && X0 - X > 90 && X < innerWidth * .3) { toDay(); return; } // (well over to the left: a wobble while reordering doesn't count)
+    // past the middle of the screen, going sideways (up and over to a list on the lists bar doesn't count)
+    const now = performance.now(); trail.push({ x: X, y: Y, t: now }); while (trail.length > 2 && now - trail[0].t > 300) trail.shift();
+    const dx = trail[0].x - X, dy = Math.abs(Y - trail[0].y);
+    if (!pill && X0 - X > 40 && X < innerWidth * .5 && dx > 20 && dy < dx) { toDay(); return; }
     const cb = chips.getBoundingClientRect();
     if (!pill && Y < cb.bottom + 4) toPill();
     else if (pill && Y > cb.bottom + 44) fromPill();
