@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.24'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.25'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -184,9 +184,10 @@ function row(parent, it, ymd, key, size, prog, f) {
   r.addSpacer();
   return r;
 }
-function header(w, d, sizeBig) {
+function header(w, d, sizeBig, key) {
   const h = w.addStack(); h.centerAlignContent();
   const now = new Date();
+  h.url = appUrl(key) + '&d=' + ymdOf(now); // today in QuickCal
   text(h, now.toLocaleDateString('en-US', { weekday: 'long' }), sizeBig, C.blue, 'bold');
   h.addSpacer(6);
   text(h, now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), sizeBig, C.text, 'bold');
@@ -224,7 +225,7 @@ function overdueLine(parent, d) {
 
 function small(w, d, key) {
   const nn = nowNext(d);
-  header(w, d, 13);
+  header(w, d, 13, key);
   w.addSpacer(8);
   if (nn.under) { text(w, 'Now · ends ' + fmtTime(nn.under.end), 11, C.muted); text(w, nn.under.name, 15, C.text, 'bold').lineLimit = 2; w.addSpacer(6); }
   const next = nn.coming[0];
@@ -316,7 +317,7 @@ function medium(w, d, key) {
     overdueLine(w, d);
     return;
   }
-  header(w, d, 15);
+  header(w, d, 15, key);
   w.addSpacer(8);
   agenda(w, d, key, { size: 13, gap: 3, budget: 4.6, t1: 10.5, t2: 9, allDayMax: 1, barW: 200, nowLine: false, recent: false });
   w.addSpacer();
@@ -324,7 +325,7 @@ function medium(w, d, key) {
 }
 
 function large(w, d, key) {
-  header(w, d, 16);
+  header(w, d, 16, key);
   w.addSpacer(8);
   const n = columnsWanted();
   if (n) {

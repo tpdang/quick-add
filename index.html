@@ -21,8 +21,8 @@
   body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
          padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 150px); -webkit-user-select: none; user-select: none; }
   input, textarea { -webkit-user-select: text; user-select: text; }
-  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0; }
-  h1 .ver { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--dim); opacity: .7; vertical-align: 3px; margin-left: 2px; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0; }
+  h1 .ver { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--dim); opacity: .7; vertical-align: 3px; margin-left: 2px; }
   h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 20px 4px 8px; }
   h2.today { color: var(--blue); } h2.late { color: var(--red); }
   .card { background: var(--card); border-radius: 16px; padding: 2px 14px; margin-bottom: 10px; }
@@ -41,11 +41,11 @@
   .pill { padding: 8px 14px; border-radius: 18px; background: var(--chip); font-size: 14px; }
   .row { display: flex; gap: 8px; align-items: center; }
   .row > * { flex: 1; min-width: 0; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
   .top .row > * { flex: 0 0 auto; }
-  .top h1 { white-space: nowrap; } .top .row { gap: 5px; } .top #todayBtn { min-width: 36px; padding: 0 8px; }
+  .top h1 { white-space: nowrap; } .top .row { gap: 4px; } .top #todayBtn { min-width: 34px; padding: 0 7px; }
   .tdi { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 19px; border: 2px solid currentColor; border-top-width: 4px; border-radius: 5px; }
-  .tdi b { font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .top #gear { min-width: 36px; padding: 0 10px; }
+  .tdi b { font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .top #gear { min-width: 34px; padding: 0 9px; }
   .top .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 14px; white-space: nowrap; line-height: 1; }
   .muted { color: var(--muted); font-size: 14px; }
   a { color: var(--blue); }
@@ -399,9 +399,10 @@
 
   /* Day / 2 days: a small switch in the title bar; the blue dot slides */
   .mseg { position: relative; display: inline-flex; flex: 0 0 auto; height: 36px; padding: 3px; border-radius: 18px; background: var(--chip); }
-  .mseg button { position: relative; z-index: 1; width: 26px; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
+  .mseg::before { content: ''; position: absolute; inset: -10px -3px; } /* a tap just around it counts (the nearest one) */
+  .mseg button { position: relative; z-index: 1; width: 30px; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
   .mseg button.on { color: var(--onblue); }
-  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 26px; border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 30px; border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
 
   /* motion: short and quick */
   .opts button, .acts button, .pill, .btn, .free, .whenbtn, #send { transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
@@ -438,7 +439,13 @@
   #tasks { display: none; }
   #vHome.tmode #tasks { display: block; }
   #vHome.tmode .wk, #vHome.tmode #hrs, #vHome.tmode #strip, #vHome.tmode #days { display: none; }
-  .tchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px -14px 0; padding: 0 14px 2px; }
+  .tchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 6px -14px 0; padding: 6px 14px 6px; position: sticky; top: env(safe-area-inset-top); z-index: 8; background: var(--bg); }
+  .tchips button.drop { background: var(--green); color: #0d3b1e; scale: 1.08; transition: background .15s, color .15s, scale .15s; }
+  .dragpill { position: fixed; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: center; padding: 0 14px; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: var(--text); background: var(--card); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.6);
+    transition: left .22s cubic-bezier(.2,.8,.2,1), top .22s cubic-bezier(.2,.8,.2,1), width .22s cubic-bezier(.2,.8,.2,1), height .22s cubic-bezier(.2,.8,.2,1), border-radius .22s, background .22s, opacity .22s; }
+  .dragpill.on { border-radius: 17px; background: #3c4a5c; }
+  .dragpill.live { transition: width .22s, height .22s, border-radius .22s, background .22s, opacity .22s; }
   .tchips::-webkit-scrollbar { display: none; }
   .tchips button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 17px;
     background: var(--chip); color: #c4c7c5; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .2s, color .2s; }
@@ -656,7 +663,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.24';
+const APP_VERSION = 'v1.1.25';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -2298,18 +2305,7 @@ function trayHtml(it) {
 function quickDate(it, ymd) {
   TRAY = null;
   if (!it || it.pending) { render(); return; }
-  const name = it.name;
-  const S = { name, urgent: !!it.urgent, date: ymd || '', time: ymd ? it.minutes : null, notes: it.notes || '', list: it.l };
-  const fields = { name, date: S.date, time: hhmm(S.time), urgent: S.urgent, toList: '' };
-  if (!it._srv) it._srv = itemArgs(it);
-  applyLocal(it, S);
-  const p = (it._saving || Promise.resolve()).catch(() => {})
-    .then(() => api('editTask', Object.assign({}, it._srv, fields)))
-    .then(r => { if (r && r.item) it._srv = itemArgs(r.item); return r; });
-  it._saving = p;
-  const settle = () => { if (it._saving === p) { it._saving = null; it._srv = null; } };
-  p.then(settle, settle);
-  background(p, (ymd ? relDay(ymd) : 'No date') + ': ' + name);
+  taskEdit(it, { date: ymd || '' }, (ymd ? relDay(ymd) : 'No date') + ': ' + it.name);
 }
 function setTList(id) { TLIST = id; store.set('qa-tlist', id); TRAY = null; smooth(); if (canMorph()) morph(render); else render(); renderPreview(); }
 function newList(name) {
@@ -2392,40 +2388,140 @@ $('tasks').addEventListener('touchcancel', swipeEnd);
 
 /**
  * Drag a task by its ≡ to put it somewhere else in its list (a task carries its subtasks along; a subtask moves
- * among its own). The row follows your finger and the others slide out of its way, as in Settings.
+ * among its own). The row follows your finger and the others slide out of its way; near the top or bottom of the
+ * screen the list scrolls. Up onto the lists bar it turns into a pill: drop it on a list to move it there (or on
+ * Urgent to make it urgent). Your finger is followed by the whole page, not the ≡, so moving sideways off it, or
+ * the row changing places, never loses it.
  */
 function taskDrag(e) {
-  const g = e.target.closest('.tgrip'); if (!g) return;
+  const g = e.target.closest('.tgrip'); if (!g || SW.drag) return;
   const tr = g.closest('.tr'), unit = tr.classList.contains('sub') ? tr : tr.closest('.tgrp'), box = unit && unit.parentElement;
   if (!box || !box.classList.contains('tsort')) return;
-  e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-  TRAY = null; unit.classList.add('drag'); SW.drag = true;
-  const from = [...box.children].indexOf(unit);
-  let y0 = e.clientY;
+  const it = rowItem(tr.querySelector('.it').dataset.r); if (!it || it.pending) return;
+  e.preventDefault();
+  const pid = e.pointerId, gap = 6, chips = $('tChips'), from = [...box.children].indexOf(unit);
+  TRAY = null; SW.drag = true; unit.classList.add('drag');
+  let base = e.clientY + scrollY, X = e.clientX, Y = e.clientY, raf = 0, pill = null, over = null, ended = false;
   const slideFrom = (el, dy) => { el.style.transition = 'none'; el.style.transform = 'translateY(' + dy + 'px)'; el.offsetHeight; el.style.transition = 'transform .16s ease'; el.style.transform = ''; };
-  const gap = 6;
-  const move = ev => {
-    let dy = ev.clientY - y0;
-    const next = unit.nextElementSibling, prev = unit.previousElementSibling;
-    if (next && dy > next.offsetHeight / 2) { const hgt = next.offsetHeight + gap; box.insertBefore(next, unit); y0 += hgt; dy -= hgt; slideFrom(next, unit.offsetHeight + gap); }
-    else if (prev && dy < -prev.offsetHeight / 2) { const hgt = prev.offsetHeight + gap; box.insertBefore(unit, prev); y0 -= hgt; dy += hgt; slideFrom(prev, -unit.offsetHeight - gap); }
+  const follow = () => {
+    let dy = Y + scrollY - base;
+    for (let k = 0; k < 20; k++) { // (a quick flick can pass several rows at once)
+      const next = unit.nextElementSibling, prev = unit.previousElementSibling;
+      if (next && dy > next.offsetHeight / 2) { const h = next.offsetHeight + gap; box.insertBefore(next, unit); base += h; dy -= h; slideFrom(next, unit.offsetHeight + gap); }
+      else if (prev && dy < -prev.offsetHeight / 2) { const h = prev.offsetHeight + gap; box.insertBefore(prev, unit.nextSibling); base -= h; dy += h; slideFrom(prev, -unit.offsetHeight - gap); }
+      else break;
+    }
     unit.style.transition = 'none'; unit.style.transform = 'translateY(' + dy + 'px)';
   };
-  const up = () => {
-    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+  const chipAt = () => { const el = document.elementFromPoint(X, Y), c = el && el.closest('#tChips [data-tl]'); if (!c) return null;
+    const id = c.dataset.tl; return id === 'all' || id.startsWith('newlist') || id === it.l || (id === 'urgent' && it.urgent) ? null : c; };
+  const toPill = () => { // the row shrinks into a pill under your finger
+    const r = unit.querySelector('.tsw').getBoundingClientRect();
+    pill = document.createElement('div'); pill.className = 'dragpill'; pill.textContent = it.name;
+    Object.assign(pill.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    document.body.appendChild(pill);
+    const cx = (taskDrag.cv = taskDrag.cv || document.createElement('canvas')).getContext('2d'); cx.font = '600 14px ' + getComputedStyle(pill).fontFamily;
+    const w = Math.min(220, Math.max(80, Math.ceil(cx.measureText(it.name).width) + 32)); // as wide as its name
+    pill._w = w; pill.offsetHeight; pill.classList.add('on');
+    unit.style.transition = 'transform .2s ease, opacity .2s ease'; unit.style.transform = ''; unit.style.opacity = '.3';
+    placePill(); setTimeout(() => { if (pill) pill.classList.add('live'); }, 220);
+  };
+  // above your finger; on the lists bar, just under it (the lists stay in sight)
+  const placePill = () => { const b = chips.getBoundingClientRect().bottom, t = Y - 52 >= b + 4 ? Y - 52 : b + 6;
+    Object.assign(pill.style, { width: pill._w + 'px', height: '34px', left: Math.max(6, Math.min(innerWidth - pill._w - 6, X - pill._w / 2)) + 'px', top: t + 'px' }); };
+  const fromPill = () => { // back to a row: the pill grows back into it at your finger
+    const p = pill, r = unit.querySelector('.tsw').getBoundingClientRect(); pill = null;
+    p.classList.remove('live'); Object.assign(p.style, { left: r.left + 'px', top: (Y - r.height / 2) + 'px', width: r.width + 'px', height: r.height + 'px', opacity: '0' });
+    setTimeout(() => p.remove(), 220);
+    if (over) { over.classList.remove('drop'); over = null; }
+    unit.style.opacity = ''; base = r.top + r.height / 2 + scrollY; follow();
+  };
+  const tick = () => { // scroll near the edges (and the lists bar sideways, to reach a list off to one side)
+    if (ended) return;
+    const cb = chips.getBoundingClientRect();
+    if (pill) {
+      if (X < 36) chips.scrollLeft -= 8; else if (X > innerWidth - 36) chips.scrollLeft += 8;
+    } else {
+      const lo = innerHeight - 120, hi = cb.bottom + 50;
+      const v = Y > lo ? Math.min(14, (Y - lo) / 6) : Y < hi && scrollY > 0 ? -Math.min(14, (hi - Y) / 6) : 0;
+      if (v) { scrollBy(0, v); follow(); }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const move = ev => {
+    if (ev.pointerId !== pid) return;
+    X = ev.clientX; Y = ev.clientY;
+    const cb = chips.getBoundingClientRect();
+    if (!pill && Y < cb.bottom + 4) toPill();
+    else if (pill && Y > cb.bottom + 44) fromPill();
+    if (pill) {
+      placePill();
+      const c = chipAt();
+      if (c !== over) { if (over) over.classList.remove('drop'); over = c; if (c) c.classList.add('drop'); }
+    } else follow();
+  };
+  const noScroll = ev => ev.preventDefault();
+  const end = ev => {
+    if (ev && ev.pointerId !== pid) return;
+    ended = true; cancelAnimationFrame(raf);
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    document.removeEventListener('touchmove', noScroll);
+    const finish = () => { unit.classList.remove('drag'); unit.style.transition = ''; unit.style.opacity = ''; SW.drag = false; letGo(); };
+    if (pill) {
+      const p = pill, target = ev && ev.type === 'pointerup' ? over : null; pill = null;
+      p.classList.remove('live');
+      if (over) over.classList.remove('drop');
+      if (target) { // into the list: the pill flies into it, the list's count goes up
+        const r = target.getBoundingClientRect();
+        Object.assign(p.style, { left: (r.left + r.width / 2 - 20) + 'px', top: (r.top + r.height / 2 - 10) + 'px', width: '40px', height: '20px', opacity: '0' });
+        target.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 320, delay: 120, easing: 'ease-out' });
+        setTimeout(() => p.remove(), 240);
+        finish();
+        if (target.dataset.tl === 'urgent') taskEdit(it, { urgent: true }, 'Urgent: ' + it.name);
+        else { const l = tLists().find(x => x.id === target.dataset.tl); if (l) moveToList(it, l); }
+        return;
+      }
+      const r = unit.querySelector('.tsw').getBoundingClientRect(); // nowhere: back to its place
+      Object.assign(p.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', opacity: '0' });
+      unit.style.transition = 'opacity .2s ease'; unit.style.opacity = '';
+      setTimeout(() => { p.remove(); finish(); }, 220);
+      return;
+    }
     unit.style.transition = 'transform .16s ease'; unit.style.transform = '';
-    setTimeout(() => { unit.classList.remove('drag'); unit.style.transition = ''; SW.drag = false; letGo(); }, 160);
+    setTimeout(finish, 160);
     const kids = [...box.children], at = kids.indexOf(unit);
     if (at === from) return;
     // the new order shows at once (each one's place in its list); Google gets "right after this one"
     const ids = kids.map(k => k.dataset.id), items = allTasks();
     ids.forEach((id, i) => { const t = items.find(x => x.id === id); if (t) t.pos = String(i).padStart(6, '0'); });
-    const id = unit.dataset.id, t = items.find(x => x.id === id);
-    if (!t || !TASKS) return;
-    store.set('qa-tasks', TASKS);
-    background(api('moveTask', { l: box.dataset.l, t: id, previous: at > 0 ? ids[at - 1] : '', parent: box.dataset.parent || '' }), false);
+    if (TASKS) store.set('qa-tasks', TASKS);
+    background(api('moveTask', { l: box.dataset.l, t: unit.dataset.id, previous: at > 0 ? ids[at - 1] : '', parent: box.dataset.parent || '' }), false);
   };
-  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  document.addEventListener('touchmove', noScroll, { passive: false });
+  raf = requestAnimationFrame(tick);
+}
+/** Changes a task from the Tasks view (a new day, list or urgent), shown at once; Google catches up behind it. */
+function taskEdit(it, change, okText) {
+  if (!it || it.pending) return;
+  const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l }, change);
+  if (!S.date) S.time = null;
+  const fields = { name: S.name, date: S.date, time: hhmm(S.time), urgent: S.urgent, toList: S.list !== it.l ? S.list : '' }; // (notes: left as they are)
+  if (!it._srv) it._srv = itemArgs(it);
+  smooth();
+  if (canMorph()) morph(() => applyLocal(it, S)); else applyLocal(it, S);
+  const p = (it._saving || Promise.resolve()).catch(() => {})
+    .then(() => api('editTask', Object.assign({}, it._srv, fields)))
+    .then(r => { if (r && r.item) it._srv = itemArgs(r.item); return r; });
+  it._saving = p;
+  const settle = () => { if (it._saving === p) { it._saving = null; it._srv = null; } };
+  p.then(settle, settle);
+  background(p, okText);
+}
+/** To another list; its subtasks go along. */
+function moveToList(it, l) {
+  allTasks().forEach(k => { if (k.parent === it.id) { k.l = l.id; k.cal = l.name; k.busy = true; } });
+  taskEdit(it, { list: l.id }, 'Moved to ' + l.name + ': ' + it.name);
 }
 $('tasks').addEventListener('pointerdown', taskDrag);
 $('tasks').addEventListener('contextmenu', e => { if (e.target.closest('.tgrip')) e.preventDefault(); });
@@ -2442,7 +2538,7 @@ async function route() {
     KEY = m[1]; store.set('qa-key', KEY);
     history.replaceState(null, '', location.pathname);
     goHome();
-    if (m[2]) selectDay(m[2], true);
+    if (m[2]) { if (MODE === 'tasks') setMode(DAYMODE); selectDay(m[2], true); }
     loadQuick(); load(); return;
   }
   const link = parseLink(h);
@@ -2466,7 +2562,7 @@ function parseLink(h) {
 async function openLink(x) {
   const local = KEY ? Object.keys(DAYS).map(y => DAYS[y].find(i => i.k === x.k && i.id === x.id && (x.k === 'task' || i.st === x.st))).find(Boolean) : null;
   if (local) {
-    goHome();
+    goHome(); if (MODE === 'tasks') setMode(DAYMODE);
     selectDay(local.k === 'task' ? local.due || SEL : local.date || localYmd(new Date(local.st)), true);
     openSheet(local);
     loadQuick(); load();
@@ -2502,10 +2598,12 @@ function setMode(m) {
 function rowItem(v) { const p = String(v).split('|'); return (ROWMAP[p[0]] || [])[+p[1]]; }
 
 // header and strip
-$('mDay').onclick = () => setMode('day');
-$('mTwo').onclick = () => setMode('two');
-$('mThree').onclick = () => setMode('three');
-$('mTasks').onclick = () => setMode('tasks');
+// 1 / 2 / 3 / ☑: a tap on one, or anywhere around them, picks the nearest
+document.querySelector('.mseg').addEventListener('click', e => {
+  const bs = [...document.querySelectorAll('.mseg button')];
+  const b = e.target.closest('.mseg button') || bs.reduce((a, x) => { const r = x.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)); return !a || d < a.d ? { x, d } : a; }, null).x;
+  setMode({ mDay: 'day', mTwo: 'two', mThree: 'three', mTasks: 'tasks' }[b.id]);
+});
 $('todayBtn').onclick = () => { if (MODE === 'tasks') setMode(DAYMODE); selectDay(localYmd()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('prevW').onclick = () => selectDay(addDays(SEL, -7));
 $('nextW').onclick = () => selectDay(addDays(SEL, 7));
