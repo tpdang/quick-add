@@ -238,7 +238,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.5.2'; // the same number as QuickCal's
+const VERSION = 'v1.5.3'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
@@ -1243,43 +1243,6 @@ document.addEventListener('pointerdown', e => {
   setFromRow(el.closest('.set'));
   el.closest('.set').classList.add('filled'); setTimeout(() => { const r = el.closest('.set'); if (r) r.classList.remove('filled'); }, 400);
 });
-/**
- * The exercise you're typing in: its whole card just above the keyboard (room left for the bar on top of the keyboard,
- * and for the rest bar when it shows there). One smooth move, once the keyboard has finished opening; none if it's all in view.
- */
-const AK = { timer: 0, h: 0, to: -1, at: 0 };
-function keysTop() { // where the room above the keyboard ends
-  const vv = visualViewport, kb = vv.offsetTop + vv.height;
-  let gap = 54; // (iOS's bar over the keyboard, and a little air)
-  const rb = document.querySelector('.rest');
-  if (rb) { const b = rb.getBoundingClientRect(); if (b.top < kb - 10 && b.bottom > kb - 160) gap = Math.max(gap, kb - b.top + 10); }
-  return kb - gap;
-}
-function aboveKeys() {
-  const el = document.activeElement, vv = window.visualViewport;
-  if (!vv || !el || !el.matches || !el.matches('.set input')) return;
-  if (vv.height > innerHeight * 0.85) return; // (no keyboard)
-  const row = el.closest('.set').getBoundingClientRect(), card = (el.closest('[data-exbox]') || el.closest('.set')).getBoundingClientRect();
-  const bottom = keysTop(), top = vv.offsetTop + 10;
-  if (card.top >= top && card.bottom <= bottom) return; // (all of it in view already)
-  const d = Math.min(card.bottom - bottom, row.top - top); // its bottom on the keyboard (a very tall one: the row you're in stays in view)
-  const to = Math.max(0, Math.round(scrollY + d));
-  if (Math.abs(to - scrollY) < 6 || (Math.abs(to - AK.to) < 12 && Date.now() - AK.at < 1200)) return; // (there, or already going there)
-  AK.to = to; AK.at = Date.now();
-  scrollTo({ top: to, behavior: 'smooth' });
-}
-function settleKeys() { // wait until the keyboard stops opening (its height holds still), then move once
-  clearTimeout(AK.timer);
-  let last = -1, same = 0; const t0 = Date.now();
-  const look = () => {
-    const h = window.visualViewport ? visualViewport.height : innerHeight;
-    same = Math.abs(h - last) < 2 ? same + 1 : 0; last = h;
-    if (same >= 2 || Date.now() - t0 > 1000) { AK.h = h; aboveKeys(); } else AK.timer = setTimeout(look, 70);
-  };
-  AK.timer = setTimeout(look, 70);
-}
-document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.set input')) settleKeys(); });
-if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (Math.abs(visualViewport.height - AK.h) > 60) settleKeys(); }); // (only when the keyboard itself changes)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); flush(); drawRest(); wake(VIEW.v === 'workout' && VIEW.id === CUR); } });
 
 render.force = true; render();
