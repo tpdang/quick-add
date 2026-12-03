@@ -112,7 +112,7 @@
   .wheel .wi.on { color: var(--text); font-weight: 700; }
   .wsel { position: absolute; left: 10px; right: 10px; top: 66px; height: 44px; border-radius: 10px; background: rgba(168,199,250,.12); pointer-events: none; }
   .set .prev { font-size: 13px; color: var(--dim); font-weight: 500; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 34px; font-variant-numeric: tabular-nums; }
-  .set input { text-align: center; padding: 7px 4px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--card2); border-color: transparent; border-radius: 9px; }
+  .set input { touch-action: manipulation; text-align: center; padding: 7px 4px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--card2); border-color: transparent; border-radius: 9px; }
   .set input:focus { border-color: var(--blue); }
   .set.done input { background: transparent; }
   .set .ck { height: 34px; border-radius: 9px; background: var(--chip); color: var(--muted); font-size: 17px; }
@@ -120,6 +120,7 @@
   .set.justdone .ck { animation: tick .35s ease-out; }
   @keyframes tick { 40% { transform: scale(1.25); } }
   .set.shake { animation: shake .3s; }
+  .set.filled input { animation: tick .35s ease-out; }
   @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
   .addset { width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px; background: var(--chip); font-size: 14px; }
   /* overlays */
@@ -131,6 +132,8 @@
   .sheet2.attop { bottom: auto; top: calc(env(safe-area-inset-top) + 12px); left: 10px; right: 10px; border-radius: 20px; padding-bottom: 14px; animation: down .22s ease-out; }
   @keyframes up { from { transform: translateY(100%); } }
   @keyframes down { from { opacity: 0; transform: translateY(-14px); } }
+  .shead { position: sticky; top: -8px; z-index: 2; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; background: var(--card); margin: -8px -14px 0; padding: 8px 14px 2px; }
+  .shead .x { width: 34px; height: 34px; border-radius: 17px; background: var(--chip); color: var(--muted); font-size: 15px; justify-self: end; }
   .mt { font-size: 15px; font-weight: 700; text-align: center; padding: 10px 0 8px; color: var(--muted); }
   .mi { display: block; width: 100%; padding: 15px 14px; text-align: left; font-size: 17px; font-weight: 500; border-top: 1px solid var(--line); }
   .mi:first-child { border-top: 0; }
@@ -235,7 +238,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.4.9'; // the same number as QuickCal's
+const VERSION = 'v1.5.0'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
@@ -846,7 +849,7 @@ function reorderRoutines() {
 }
 function settingsSheet() {
   const cal = D.prefs.cal === 'off' ? 'Off' : D.prefs.calName || (D.prefs.cal ? 'A calendar' : 'Personal (or your main one)');
-  overlay('<div class="mt">Settings</div>' +
+  overlay('<div class="shead"><span></span><div class="mt">Settings</div><button class="x" data-ovclose aria-label="Close">✕</button></div>' +
     '<div class="srow2" style="border:0"><span>Workouts go on your calendar</span><button class="lnk" data-calpick>' + esc(cal) + ' ›</button></div>' +
     '<div class="srow2 col"><span>Rest timer</span>' + wheelHtml('restWheel') + '<small>Starts when a set is done. An exercise can have its own: ••• on the exercise, or tap the time on the timer.</small></div>' +
     '<div class="srow2"><span>Alert when rest is over, even in another app<br><small>Through Bark, up to 5 minutes of rest</small></span><button class="tog' + (SET.notify ? ' on' : '') + '" data-notify aria-label="Alert"></button></div>' +
@@ -854,8 +857,7 @@ function settingsSheet() {
     '<div class="srow2 col"><span>Bar weight (plate calculator)</span><div class="seg">' + [45, 35, 25, 15].map(v => '<button data-setbar="' + v + '"' + (SET.bar === v ? ' class="on"' : '') + '>' + v + ' ' + UNIT + '</button>').join('') + '</div></div>' +
     '<div class="srow2"><span>Plate calculator</span><button class="lnk" data-plates>Open ›</button></div>' +
     (D.sheet ? '<div class="srow2"><span>Every set, in your Google Drive</span><a class="lnk" href="' + esc(D.sheet) + '" target="_blank" rel="noopener">Open the Sheet ›</a></div>' : '') +
-    (KEY ? '<div class="srow2"><span>Another phone, or the Home Screen</span><button class="lnk" data-hslink>Copy link ›</button></div>' : '') +
-    '<button class="mi cancel" data-ovclose>Done</button>');
+    (KEY ? '<div class="srow2"><span>Another phone, or the Home Screen</span><button class="lnk" data-hslink>Copy link ›</button></div>' : ''));
   wheel($('restWheel'), SET.rest, v => { SET.rest = v; store.set('gym-set', SET); });
 }
 async function calPick() {
@@ -918,7 +920,7 @@ function drawRest() {
   if (left <= 0) {
     beep(); bar.classList.add('over'); bar.querySelector('.t').textContent = 'Rest over · go!';
     REST = null; store.set('gym-rest', null); clearInterval(RT);
-    setTimeout(() => { const b = $('rest'); if (b && b.classList.contains('over')) { b.classList.add('bye'); setTimeout(() => b.remove(), 260); } }, 3000);
+    setTimeout(() => { const b = $('rest'); if (b && b.classList.contains('over')) { b.classList.add('bye'); setTimeout(() => b.remove(), 260); } }, 1200);
     return;
   }
   bar.classList.remove('over', 'bye');
@@ -1232,6 +1234,32 @@ document.addEventListener('input', e => {
   else if (e.target.id === 'pw') drawPlates();
   else if (e.target.id === 'wnote') { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
 });
+/** Double-tap a reps or weight box: it takes its grey number (✓ takes both). */
+let TAP = { el: null, t: 0 };
+document.addEventListener('pointerdown', e => {
+  const el = e.target; if (!el.matches || !el.matches('.set input')) return;
+  const now = Date.now(), twice = TAP.el === el && now - TAP.t < 380;
+  TAP = { el: twice ? null : el, t: now };
+  if (!twice) return;
+  const v = phNum(el.placeholder); if (v == null) return;
+  el.value = el.classList.contains('r') ? Math.round(v) : fmtW(v);
+  setFromRow(el.closest('.set'));
+  el.closest('.set').classList.add('filled'); setTimeout(() => { const r = el.closest('.set'); if (r) r.classList.remove('filled'); }, 400);
+});
+/** The row you're typing in sits just above the keyboard (the sets before it still in view). */
+function aboveKeys() {
+  const el = document.activeElement, vv = window.visualViewport;
+  if (!vv || !el || !el.matches || !el.matches('.set input')) return;
+  if (vv.height > innerHeight * 0.85) return; // (no keyboard)
+  const r = el.closest('.set').getBoundingClientRect(), d = r.bottom - (vv.offsetTop + vv.height - 10);
+  if (Math.abs(d) > 4) scrollBy({ top: d, behavior: 'smooth' });
+}
+let AK = [];
+document.addEventListener('focusin', e => {
+  if (!e.target.matches || !e.target.matches('.set input')) return;
+  AK.forEach(clearTimeout); AK = [60, 350, 700].map(ms => setTimeout(aboveKeys, ms)); // (after the keyboard and Safari's own scroll)
+});
+if (window.visualViewport) { let t = 0; visualViewport.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(aboveKeys, 120); }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); flush(); drawRest(); wake(VIEW.v === 'workout' && VIEW.id === CUR); } });
 
 render.force = true; render();
