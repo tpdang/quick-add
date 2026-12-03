@@ -620,16 +620,19 @@
   /* the month */
   .mhd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 10px -4px 0; font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; }
   #vHome.mlmode .mhd { margin: 8px -10px 0; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
-  /* as a grid: one long list of months, scrolled up and down; each day outlined, its number at the top */
+  /* as a grid: the months one after another, scrolled up and down; each day outlined, its number at the top */
   #mlist { position: relative; margin: 0 -10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; overflow-anchor: none; padding-bottom: 96px; }
   #mlist::-webkit-scrollbar { display: none; }
-  .mtitle { margin: 0; padding: 14px 6px 8px; font-size: 18px; font-weight: 700; }
-  .mtitle.now { color: var(--blue); }
-  .mld { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .mblk { position: relative; padding-top: 1px; }
+  /* a month's name in the empty boxes just above its first day; a month starting on a Sunday: a line of its own */
+  .mnext { position: absolute; bottom: calc(100% + 7px); right: 4px; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .mlab0 { padding: 12px 7px 7px; font-size: 17px; font-weight: 700; }
+  .mnext.now, .mlab0.now { color: var(--blue); }
   .mgrid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .mblk .mgrid { gap: 1px; background: #3d3f42; border: 1px solid #3d3f42; border-radius: 8px; overflow: hidden; }
+  .mblk .mgrid { gap: 1px; margin: 0 1px; }
+  .mblk .mc[data-day] { box-shadow: 0 0 0 1px #3d3f42; } /* (the outline: only around days, so the empty boxes stay clear) */
   .mc { position: relative; min-width: 0; overflow: hidden; padding-top: 2px; cursor: pointer; background: var(--bg); }
-  .mc.blank { cursor: default; background: #1a1a1a; }
+  .mc.blank { cursor: default; background: none; }
   .mc .n { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 auto 2px; border-radius: 11px; font-size: 12.5px; font-weight: 700; }
   .mc.wkend { background: #232323; } .mc.wkend .n { color: var(--muted); }
   .mc.out { opacity: .4; }
@@ -834,7 +837,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.5.6';
+const APP_VERSION = 'v1.5.7';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -3586,13 +3589,18 @@ function mlBlocks() { return [...$('mlist').children]; }
 function mlTop() { const L = $('mlist'), y = L.scrollTop + 1; const b = mlBlocks().find(b => b.offsetTop + b.offsetHeight > y); return b ? b.dataset.ym : monthOf(SEL); }
 /**
  * One month: its days only, outlined, the number at the top of each; each day's events and tasks by name in time
- * order ("+2" when they don't fit), all-day events as bars across their days.
+ * order ("+2" when they don't fit), all-day events as bars across their days. The months run on one after another:
+ * a month's name sits in the empty boxes just above its first day (the end of the month before); a month that
+ * starts on a Sunday has a line of its own for it.
  */
 function mlHtml(ym) {
   const today = localYmd(), first = ym + '-01', off = dow(first) % 7, nd = +addDays(addMonths(ym, 1) + '-01', -1).slice(8), R = Math.ceil((off + nd) / 7), mh = ML.mh;
   const key = 'm' + ym, list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
   const miss = !DAYS[first] || !DAYS[addDays(first, nd - 1)];
-  let h = '<h3 class="mtitle' + (ym === monthOf(today) ? ' now' : '') + '">' + esc(monthName(ym)) + (miss ? '<span class="mld">Loading…</span>' : '') + '</h3><div class="mgrid" style="grid-auto-rows:' + mh + 'px">', bars = '';
+  const cells = 7 - off, short = dateOf(first).toLocaleDateString('en-US', { month: 'short' }) + (cells === 2 && ym.slice(0, 4) !== today.slice(0, 4) ? ' ' + ym.slice(0, 4) : '');
+  const now = ym === monthOf(today) ? ' now' : '';
+  let h = (off ? '<div class="mnext' + now + '" style="left:calc((100% - 1px) / 7 * ' + off + ' + 7px)">' + esc(cells >= 3 ? monthName(ym) : short) + '</div>' : '<div class="mlab0' + now + '">' + esc(monthName(ym)) + '</div>') +
+    '<div class="mgrid" style="grid-auto-rows:' + mh + 'px">', bars = miss ? '<div class="wload">Loading…</div>' : '';
   for (let r = 0; r < R; r++) {
     const days = [0, 1, 2, 3, 4, 5, 6].map(d => { const i = r * 7 + d - off; return i >= 0 && i < nd ? addDays(first, i) : ''; }), ad = allDayBars(days);
     days.forEach((y, d) => {
@@ -3622,7 +3630,7 @@ function mlHtml(ym) {
 function renderMList() {
   const L = $('mlist');
   fitFill(L);
-  ML.mh = Math.max(72, Math.min(132, Math.floor((innerHeight - 340) / 5))); // (a month about a screen)
+  ML.mh = Math.max(72, Math.min(132, Math.floor((innerHeight - 310) / 5))); // (a month about a screen)
   if (!ML.init) { ML.start = addMonths(monthOf(SEL), -6); ML.n = 13; }
   const want = []; for (let k = 0; k < ML.n; k++) want.push(addMonths(ML.start, k));
   const have = mlBlocks();
