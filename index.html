@@ -665,7 +665,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.3.7';
+const APP_VERSION = 'v1.3.8';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1005,7 +1005,7 @@ function morph(fn) {
     VT_STYLE.textContent = css;
   });
   t.finished.finally(() => {
-    document.querySelectorAll('#days [style*="view-transition-name"], #tasks [style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
+    document.querySelectorAll('#days [style*="view-transition-name"], #tasks [style*="view-transition-name"], #status[style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
     if (VT_STYLE) VT_STYLE.textContent = '';
   });
 }
@@ -1024,9 +1024,10 @@ function nameRows() {
 }
 function itKey(it) { return it.k + ':' + (it.id || it.name) + ':' + (it.k === 'event' ? it.st : ''); }
 function flipEls() {
-  if (MODE === 'tasks') return [...$('tasks').querySelectorAll('[data-fk]')].map(el => ['T|' + el.dataset.fk, el]);
+  if (MODE === 'tasks') return [...$('tasks').querySelectorAll('[data-fk]')].map(el => ['T|' + el.dataset.fk, el]).concat([['T|status', $('status')]]);
   const out = [];
   [...$('days').children].forEach(col => col.querySelectorAll(FLIP_SEL).forEach(el => { const k = flipKey(el); if (k) out.push([col.dataset.col + '|' + k, el]); }));
+  out.push(['status', $('status')]); // (the "Updated" line under the days slides along)
   return out;
 }
 function flipSnap() {
@@ -1426,7 +1427,7 @@ const EDIT = /^(move|push|bump|shift|delay|pull|reschedule|postpone|change|renam
 /** The list a phrase names, as the script's listIn_ (Web.js) reads it: {list, rest}, or null. */
 function listIn(raw, lists, isTask, calSaid) {
   let best = null;
-  const e = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const e = x => x.split(/[-\s]+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[-\\s]*'); // "to do", "todo", "to-do"
   lists.forEach(l => {
     const base = String(l.name || '').toLowerCase().replace(/\s+list$/, '').trim();
     if (base.length < 2) return;
@@ -2659,7 +2660,7 @@ async function route() {
     loadQuick(); load(); return;
   }
   const link = parseLink(h);
-  if (link) { openLink(link); return; }
+  if (link) { if (KEY) history.replaceState(null, '', location.pathname); openLink(link); return; }
   goHome(); loadQuick(); load();
   if (MODE !== 'tasks') loadTasks(); // (for the day view's No date count)
 }
@@ -2699,14 +2700,29 @@ async function openInApp(x) {
   else { if (MODE === 'tasks') setMode(DAYMODE); selectDay(localYmd(new Date(x.st)), true); }
   loadQuick(); load();
   let it = find();
-  if (it) { openSheet(it); return; }
+  if (it) { openSheet(it); reveal(it); return; }
   try {
     const got = (x.k === 'task' ? await api('getTask', { l: x.l, t: x.id, s: x.s }) : await api('getEvent', { cal: x.c, id: x.id, st: x.st, s: x.s })).item;
     if (SH || SORT || VIEW !== 'home') return; // something else opened meanwhile
     it = find() || got;
     if (it === got && it.k === 'task' && TASKS && !TASKS.items.some(i => i.id === it.id)) { TASKS.items.push(it); render(); }
-    openSheet(it);
+    openSheet(it); reveal(it);
   } catch (e) { toast(e.message, null, true); }
+}
+/**
+ * Brings what a link opened into view: its day lined up and its row near the top, above the edit sheet. Done again
+ * once the page is on screen: opened from the widget while QuickCal sat in the background, iOS doesn't move it before.
+ */
+function reveal(it) {
+  const go = () => {
+    if (it.k === 'event') { const y = it.date || localYmd(new Date(it.st)); if (SEL !== y) selectDay(y, true); else { jumpTo(y); markSel(); } }
+    const sel = MODE === 'tasks' ? '#tasks .it[data-r]' : '#days .col[data-col="' + SEL + '"] [data-r]';
+    const el = [...document.querySelectorAll(sel)].find(e => { const x = rowItem(e.dataset.r); return x && x.id === it.id && (it.k === 'task' || x.st === it.st); });
+    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140));
+  };
+  const soon = () => requestAnimationFrame(() => { go(); setTimeout(go, 400); setTimeout(go, 1200); });
+  if (!document.hidden) { soon(); return; }
+  document.addEventListener('visibilitychange', function v() { if (document.hidden) return; document.removeEventListener('visibilitychange', v); soon(); });
 }
 function showLoading() { $('iName').textContent = 'Loading…'; $('iWhen').textContent = ''; $('iWhere').textContent = ''; $('iNotes').textContent = '';
   $('iActions').innerHTML = ''; $('iMore').innerHTML = ''; say('iMsg', ''); show('item'); }
