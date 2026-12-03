@@ -154,7 +154,7 @@
   .it .nm { font-size: 15px; font-weight: 600; word-break: break-word; line-height: 1.3; }
   .it .sb { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .it .tm, .tag .sh, .free .pl { display: none; }
-  .it.pending, .kid.pending { opacity: .6; animation: pend 1.2s ease-in-out infinite alternate; }
+  /* (changes show as done at once: nothing dims while Google catches up) */
   @keyframes pend { from { opacity: .45; } to { opacity: .8; } }
   /* 2 days side by side: times move into the cards, everything a bit smaller */
   .two .ent { display: block; }
@@ -440,6 +440,8 @@
   #vHome.tmode #tasks { display: block; }
   #vHome.tmode .wk, #vHome.tmode #hrs, #vHome.tmode #strip, #vHome.tmode #days { display: none; }
   .tchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 6px -14px 0; padding: 6px 14px 6px; position: sticky; top: env(safe-area-inset-top); z-index: 8; background: var(--bg); }
+  .tchips { -webkit-touch-callout: none; }
+  .tchips button.lift { position: relative; z-index: 2; scale: 1.1; box-shadow: 0 6px 18px rgba(0,0,0,.55); transition: scale .15s, box-shadow .15s; }
   .tchips button.drop { background: var(--green); color: #0d3b1e; scale: 1.08; transition: background .15s, color .15s, scale .15s; }
   .dragpill { position: fixed; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: center; padding: 0 14px; overflow: hidden; white-space: nowrap;
     text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: var(--text); background: var(--card); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.6);
@@ -573,7 +575,7 @@
     <summary>What you can say</summary>
     <div class="gin">
       <p class="muted">To Siri ("Hey Siri, Add to Google") or in the box at the bottom. Hand-written rules, so say it about like these.</p>
-      <h3>Add</h3><ul><li>“Dentist Friday at 2”</li><li>“Brother’s wedding tomorrow 3 to 6pm”</li><li>“Dinner with Casey at seven”</li><li>“Task call mom at 5”</li><li>“Remind me to pay rent tomorrow”</li><li>“Urgent pay card Friday at 9” <span class="muted">(urgent: rings even on silent)</span></li><li>“Lunch Friday at 1 on my Work calendar”</li><li>“Milk on my Groceries list”</li></ul>
+      <h3>Add</h3><ul><li>“Dentist Friday at 2”</li><li>“Brother’s wedding tomorrow 3 to 6pm”</li><li>“Dinner with Casey at seven”</li><li>“Task call mom at 5”</li><li>“Remind me to pay rent tomorrow”</li><li>“Urgent pay card Friday at 9” <span class="muted">(urgent: rings even on silent)</span></li><li>“Lunch Friday at 1 on my Work calendar”</li><li>“Milk on my Groceries list”</li><li>“Roses to gift list” <span class="muted">(naming a list makes it a task)</span></li></ul>
 
       <h3>Repeat</h3><ul><li>“Gym every Monday and Wednesday at 6pm”</li><li>“Standup weekdays at 9”</li><li>“Pay rent every month on the 1st”</li><li>“Call mom every other Sunday at 5”</li><li>“Meds every day at 8am for 2 weeks”</li><li>“Delete all gym” or “Stop repeating gym”</li></ul>
 
@@ -663,7 +665,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.1.25';
+const APP_VERSION = 'v1.1.26';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -684,6 +686,7 @@ function nDays() { return MODE === 'three' ? 3 : MODE === 'two' ? 2 : 1; }
 let HIDEDONE = store.get('qa-hidedone', false);
 let TASKS = store.get('qa-tasks', null);  // the Tasks view: {lists, items, at}
 let TLIST = store.get('qa-tlist', 'all'), TSORT = store.get('qa-tsort', 'date'), TCOMP = store.get('qa-tcomp', false);
+let TLORDER = store.get('qa-tlorder', []); // the lists in the order you dragged them (this phone)
 let TRAY = null, TNEW = false;            // the task whose new-day choices are open; the new-list box
 let VIEW = 'home', CUR = null, CTX = null, SH = null, SORT = null;
 
@@ -1341,11 +1344,11 @@ function card(it, r, ymd, past, kids, nowbar, grow) {
     const tm = it.minutes != null ? '<span class="tm">' + fmtMin(it.minutes) + '<span class="sep"> · </span></span>' : '';
     return '<div class="it task' + (it.done ? ' done' : '') + (it.ghost ? ' ghost' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' +
       (it.done ? 'Mark not done' : 'Mark done') + '"></button><div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') +
-      '</div><div class="sb">' + tm + (snoozedUntil(it) ? '<span class="snz">💤 until ' + esc(snoozeWhen(it.snooze)) + '<span class="sep"> · </span></span>' : '') + '<span class="rest">' + esc(it.pending ? 'Adding…' : it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
+      '</div><div class="sb">' + tm + (snoozedUntil(it) ? '<span class="snz">💤 until ' + esc(snoozeWhen(it.snooze)) + '<span class="sep"> · </span></span>' : '') + '<span class="rest">' + esc(it.ghost ? '↻ ' + (it.every || 'Repeats') + ' · ' + (it.cal || '') : it.cal || '') + '</span></div></div></div>';
   }
   const sp = spanIn(it, ymd);
   const tm = sp ? '<span class="tm">' + fmtMin(sp.s) + (sp.e >= 1440 ? '…' : '–' + fmtMin(sp.e)) + '<span class="sep"> · </span></span>' : '';
-  const sub = it.pending ? 'Adding…' : it.allDay ? it.cal : it.cal + (it.location ? ' · ' + it.location : '');
+  const sub = it.allDay ? it.cal : it.cal + (it.location ? ' · ' + it.location : '');
   return '<div class="it' + (past ? ' past' : '') + (it.urgent ? ' urgent' : '') + (it.pending || it.busy ? ' pending' : '') + (nowbar ? ' isnow' : '') + '" data-r="' + r + '" style="--c:' + esc(it.color || '#a8c7fa') + '">' + (nowbar || '') +
     (sp && !it.allDay ? '<span class="dur" aria-hidden="true">' + ticks(sp.e - sp.s) + '</span>' : '') + '<div class="nm">' +
     (it.rep ? '<span aria-label="repeats" style="color:var(--muted);font-weight:500">↻ </span>' : '') + esc(it.name) +
@@ -1379,7 +1382,7 @@ function nowCard(items) {
   return '<div class="nowcard">' + h + '</div>';
 }
 
-function dropItem(it) { Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => !(i.k === it.k && i.id === it.id && (i.k === 'task' || i.st === it.st))); });
+function dropItem(it) { PENDING = PENDING.filter(p => p !== it && p.id !== it.id); Object.keys(DAYS).forEach(y => { DAYS[y] = DAYS[y].filter(i => !(i.k === it.k && i.id === it.id && (i.k === 'task' || i.st === it.st))); });
   if (TASKS && it.k === 'task') TASKS.items = TASKS.items.filter(i => i.id !== it.id);
   if (META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id); saveLocal(); }
 // ---------- done / not done (check circles, swipe) ----------
@@ -1410,6 +1413,7 @@ async function setDone(it, done) {
   if (done) toast('Done: ' + it.name, () => setDone(it, false));
   OP_AT = Date.now();
   try {
+    await whenReal(it);
     await api('task', Object.assign(itemArgs(it), { action: done ? 'done' : 'undone' }));
     load();
   } catch (e) { it.done = !done; twins(it).forEach(x => { x.done = !done; }); render(); toast(e.message, null, true); }
@@ -1419,6 +1423,20 @@ async function setDone(it, done) {
 const QUESTION = /^(what|what's|whats|what is|when|when's|whens|how|how's|tell me|read me|give me|summary|summarize|summarise|my summary|anything|do i|am i|is there|hours|my hours|my work hours|this week|next week)\b/;
 const EDIT = /^(move|push|bump|shift|delay|pull|reschedule|postpone|change|rename|delete|remove|cancel|clear|get rid of|mark|check off|tick off|cross off|done with|i finished|i did|i've finished|complete|finish|snooze|make|extend|lengthen|shorten|stop repeating|undo|take that back|never ?mind)\b/;
 
+/** The list a phrase names, as the script's listIn_ (Web.js) reads it: {list, rest}, or null. */
+function listIn(raw, lists, isTask, calSaid) {
+  let best = null;
+  const e = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  lists.forEach(l => {
+    const base = String(l.name || '').toLowerCase().replace(/\s+list$/, '').trim();
+    if (base.length < 2) return;
+    const names = [...new Set([base, base.replace(/s$/, ''), base + 's'])].filter(x => x.length >= 2).map(e).join('|');
+    const res = [new RegExp('\\s+(?:(?:on|in|to|into|onto|for|and|under)\\s+)?(?:(?:my|the|a)\\s+)?(?:' + names + ")(?:'s)?\\s+list(?=\\s|$)", 'i')];
+    if (!calSaid) res.push(new RegExp('\\s+(?:on|in|to|into|onto' + (isTask ? '|for' : '') + ')\\s+' + (isTask ? '(?:(?:my|the)\\s+)?' : 'my\\s+') + '(?:' + names + ')(?=\\s|$)', 'i'));
+    res.forEach(re => { const m = (' ' + raw).match(re); if (m && (!best || m[0].length > best.len)) best = { list: l, len: m[0].length, rest: ((' ' + raw).slice(0, m.index) + (' ' + raw).slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim() }; });
+  });
+  return best;
+}
 /** What the box will do, worked out the same way the script does (parse.js is its copy of Parse.js). */
 function preview(text) {
   let raw = String(text || '').replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
@@ -1446,11 +1464,8 @@ function preview(text) {
       if (mm) { cal = c; raw = (raw.slice(0, mm.index) + raw.slice(mm.index + mm[0].length)).trim(); }
     });
   });
-  if (isTask) (META && META.lists || []).forEach(l => {
-    if (list) return;
-    const mm = raw.match(new RegExp('\\s+(?:on|in|to|for) (?:my |the )?' + reEsc(l.name) + '(?: list)?(?=\\s|$)', 'i'));
-    if (mm) { list = l; raw = (raw.slice(0, mm.index) + raw.slice(mm.index + mm[0].length)).trim(); }
-  });
+  const lh = listIn(raw, tLists(), isTask, !!cal);
+  if (lh) { list = lh.list; raw = lh.rest; isTask = true; }
   const now = new Date(), rep = parseRepeat_(raw, now), r = parseWhen_(rep ? rep.text : raw, now);
   const said = String(r.title || '').replace(/^(to|about|that|for)\s+/i, '').trim();
   const name = said ? said.charAt(0).toUpperCase() + said.slice(1) : (isTask ? 'Reminder' : '');
@@ -1535,7 +1550,14 @@ function renderPreview() {
   document.documentElement.style.setProperty('--pvh', (h ? $('pv').offsetHeight + 8 : 0) + 'px');
 }
 
-// Items just sent, shown at once (dimmed, "Adding…") until the next full load brings the real ones.
+// Items just sent, shown at once (as if saved) until the next full load brings the real ones. Anything done to one
+// meanwhile (a tick, an edit, a delete) shows at once too, and goes to Google once Google has the item.
+function whenReal(it) { return it && it.pending && it._ready ? it._ready : Promise.resolve(); }
+/** "Added task: Roses · No date · Gift list" / "Added: Dentist · Fri Dec 4 2pm–3pm", before Google has it. */
+function addedText(p) {
+  if (p.k === 'task') return 'Added task: ' + p.name + ' · ' + (p.due ? relDay(p.due) + (p.t1 ? ' ' + p.t1 : '') : 'No date') + (p.cal ? ' · ' + p.cal : '');
+  return 'Added: ' + p.name + ' · ' + relDay(p.date) + ' ' + (p.allDay ? 'all day' : p.t1 + '–' + p.t2);
+}
 let PENDING = [], PN = 0;
 function pendingItem(pl, raw) {
   const p = pl.p, ymd = pl.ymd, s = pl.s;
@@ -1559,8 +1581,10 @@ async function send() {
   const pl = plan(raw), pend = pendingItem(pl, raw);
   $('send').disabled = true; $('answer').hidden = true;
   if (pend) {
-    // show it right away, on its day
+    // show it right away, on its day, and say so
     PENDING.push(pend); $('ask').value = ''; CTX = null;
+    pend._ready = new Promise((res, rej) => { pend._res = res; pend._rej = rej; }); pend._ready.catch(() => {});
+    toast(addedText(pend), () => { dropItem(pend); smooth(); render(); pend._ready.then(serverUndo, () => {}); });
     const py = pend.due || pend.date;
     if (MODE !== 'tasks' && py && (py < SEL || py > addDays(SEL, nDays() - 1))) selectDay(py);
     renderPreview(); render();
@@ -1569,19 +1593,24 @@ async function send() {
     const r = await api('say', pl.list ? { text: pl.text, list: pl.list } : { text: pl.text });
     if (!pend) { $('ask').value = ''; CTX = null; renderPreview(); }
     if (pend) {
-      if (r.item && r.item.id) { Object.assign(pend, { id: r.item.id, pending: false, confirmed: Date.now() }, r.item.k === 'event' ? { c: r.item.c, st: r.item.st } : { l: r.item.l }); }
-      else PENDING = PENDING.filter(x => x !== pend);
+      if (r.item && r.item.id) {
+        // changed already (an edit before Google had it): it stays as you made it; the change goes to where Google put it
+        if (pend._edited) { Object.assign(pend, { id: r.item.id, pending: false, confirmed: Date.now() }); pend._srv = itemArgs(r.item); }
+        else Object.assign(pend, { id: r.item.id, pending: false, confirmed: Date.now() }, r.item.k === 'event' ? { c: r.item.c, st: r.item.st } : { l: r.item.l });
+        pend._res();
+      } else { PENDING = PENDING.filter(x => x !== pend); pend._rej(new Error('Not added.')); }
       // the Tasks view keeps it from here on (the day view's next load may drop the stand-in first)
-      if (r.item && r.item.k === 'task' && TASKS && !TASKS.items.some(i => i.id === r.item.id)) { TASKS.items.push(Object.assign({}, r.item)); store.set('qa-tasks', TASKS); }
+      if (r.item && r.item.k === 'task' && TASKS && PENDING.includes(pend) && !TASKS.items.some(i => i.id === r.item.id)) { TASKS.items.push(pend); store.set('qa-tasks', TASKS); }
       render();
     }
-    if (r.item || /^(Added|Moved|Renamed|Deleted|Marked|Snoozed|Undone|Okay)|( is now | is no longer )/.test(r.message)) {
+    if (pend && r.item) load(); // (said so already)
+    else if (r.item || /^(Added|Moved|Renamed|Deleted|Marked|Snoozed|Undone|Okay)|( is now | is no longer )/.test(r.message)) {
       toast(r.message, /^Undone|^Okay/.test(r.message) ? null : serverUndo);
       if (MODE !== 'tasks' && !pend && r.item && r.item.k === 'event' && r.item.st) { const y = localYmd(new Date(r.item.st)); if (y !== SEL) selectDay(y); }
       load();
-    } else showAnswer(r.message);
+    } else { if (pend) hideToast(); showAnswer(r.message); }
   } catch (e) {
-    if (pend) { PENDING = PENDING.filter(x => x !== pend); if (!$('ask').value) $('ask').value = raw; renderPreview(); render(); }
+    if (pend) { pend._rej(e); PENDING = PENDING.filter(x => x !== pend); if (TASKS) TASKS.items = TASKS.items.filter(i => i !== pend); if (!$('ask').value) $('ask').value = raw; renderPreview(); render(); }
     toast(e.message, null, true);
   }
   $('send').disabled = false;
@@ -1667,7 +1696,12 @@ function renderSheet() {
   // AM / PM: the same time in the other half of the day (4:30pm -> 4:30am)
   const halves = '<span class="ampm">' + opt('AM', SH.time != null && SH.time < 720, 'data-half="am"', 'mini') + opt('PM', SH.time != null && SH.time >= 720, 'data-half="pm"', 'mini') + '</span>';
   if (task) {
-    f += '<div class="slhd"><span class="lab">Time</span>' + halves + opt('No time', SH.time == null, 'data-time=""', 'mini') + '</div>' + timeSlider;
+    const hs = []; for (let x = 0; x < 24; x++) hs.push(x);
+    const ms = []; for (let x = 0; x < 60; x += 5) ms.push(x);
+    if (SH.time != null && !ms.includes(SH.time % 60)) { ms.push(SH.time % 60); ms.sort((a, b) => a - b); }
+    f += '<div class="slhd"><span class="lab">Time</span>' + halves + opt('No time', SH.time == null, 'data-time=""', 'mini') + '</div>' +
+      '<div class="slpair">' + slider('th', hs.map(x => ({ v: x, html: esc(fmtMin(x * 60)) })), SH.time == null ? null : Math.floor(SH.time / 60), 9) +
+      slider('tm', ms.map(x => ({ v: x, html: ':' + pad2(x) })), SH.time == null ? null : SH.time % 60, 0) + '</div>';
   } else {
     if (!SH.allDay) f += '<div class="slhd"><span class="lab">Starts</span>' + halves + '</div>' + timeSlider;
     // Length: hours and minutes, each a strip (1h + 20m). Or Ends: the end time, every 5 minutes after the start.
@@ -1693,7 +1727,7 @@ function renderSheet() {
 
   // calendar / list
   if (task) {
-    h += '<span class="lab">List</span><div class="opts">' + (META && META.lists || []).map(l => opt(esc(l.name), SH.list === l.id, 'data-list="' + esc(l.id) + '"', 'cal')).join('') + '</div>';
+    h += '<span class="lab">List</span><div class="opts">' + tLists().map(l => opt(esc(l.name), SH.list === l.id, 'data-list="' + esc(l.id) + '"', 'cal')).join('') + '</div>';
   } else {
     const cals = (META && META.calendars || []).slice();
     if (!cals.some(c => c.id === it.c)) cals.unshift({ id: it.c, name: it.cal, color: it.color, ro: true });
@@ -1711,6 +1745,7 @@ function renderSheet() {
   h += '</div>';
   if (task) {
     h += it.done ? '<div class="acts"><button data-do="undone">Mark not done</button></div>'
+      : !it.due ? '<div class="acts"><button class="go" data-do="done">✓ Done</button></div>'
       : '<div class="acts"><button class="go" data-do="done">✓ Done</button><button data-do="snooze" data-arg="1h">Snooze 1h</button><button data-do="snooze" data-arg="tonight">Tonight</button><button data-do="snooze" data-arg="tomorrow">Tomorrow</button></div>' +
         (snoozedUntil(it) ? '<div class="snzbox"><span>💤 <b>Snoozed until ' + esc(snoozeWhen(it.snooze)) + '.</b> No reminders for it till then; it stays on its day.</span><button data-do="unsnooze">Unsnooze</button></div>'
           : '<p class="muted" style="font-size:13px;margin:8px 2px 0">Snooze pauses this task\'s reminders and stays on its day; when it ends you get one “⏰ Snooze ended” reminder.</p>');
@@ -1754,6 +1789,11 @@ function slideChose(s) {
   s.classList.remove('none');
   if (k === 'date') SH.date = v;
   else if (k === 'time') { SH.time = +v; if (CUR.k === 'event') SH.allDay = false; }
+  else if (k === 'th' || k === 'tm') { // a task's hour or minutes (the other stays)
+    const t = SH.time == null ? 9 * 60 : SH.time;
+    SH.time = k === 'th' ? +v * 60 + t % 60 : Math.floor(t / 60) * 60 + +v;
+    s.closest('.slpair').querySelectorAll('.slide').forEach(x => x.classList.remove('none'));
+  }
   else if (/^len/.test(k)) {
     const was = SH.len || 60;
     SH.len = k === 'lenh' ? +v * 60 + was % 60 : k === 'lenm' ? Math.floor(was / 60) * 60 + +v : +v;
@@ -1801,7 +1841,7 @@ function sheetClick(e) {
   }
   if (b.dataset.half) { // AM / PM: slide the Starts strip to the same time in that half
     const t = SH.time == null ? 9 * 60 : SH.time, pm = b.dataset.half === 'pm', to = pm ? (t < 720 ? t + 720 : t) : (t >= 720 ? t - 720 : t);
-    const s = $('sheet').querySelector('.slide[data-k="time"]'), el = s && s.querySelector('.si[data-sv="' + to + '"]');
+    const tk = CUR.k === 'task', s = $('sheet').querySelector('.slide[data-k="' + (tk ? 'th' : 'time') + '"]'), el = s && s.querySelector('.si[data-sv="' + (tk ? Math.floor(to / 60) : to) + '"]');
     if (!el) return;
     s._user = true;
     if (Math.abs(s.scrollLeft - centerOf(s, el)) < 2) { s.querySelectorAll('.si.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); slideChose(s); }
@@ -1845,7 +1885,8 @@ function background(p, okText, onUndo) {
   OP_AT = Date.now(); OPS++;
   // reload once the last of them is in (not between two, which would show the first for a moment)
   const done = () => { OPS--; if (OPS) OP_AT = Date.now(); else load(); };
-  p.then(r => { if (okText !== false) toast(okText || r.message, onUndo || null); done(); })
+  if (typeof okText === 'string') toast(okText, onUndo || null);
+  p.then(r => { if (okText === undefined || okText === null || okText === '') toast(r.message, onUndo || null); done(); })
    .catch(e => { toast(e.message, null, true); done(); });
   return p;
 }
@@ -1869,7 +1910,11 @@ function fold(els, then) {
 function applyLocal(it, S, descChanged) {
   smooth();
   removeLocal(it);
-  it.name = S.name.trim(); it.urgent = S.urgent; it.busy = true;
+  it.name = S.name.trim(); it.urgent = S.urgent; it._edited = true;
+  if (it.k === 'task' && TASKS) { // the Tasks view's copy becomes this one
+    const i = TASKS.items.findIndex(x => x.id === it.id), o = TASKS.items[i];
+    if (o && o !== it) { if (o.pos && !it.pos) it.pos = o.pos; if (o.parent && !it.parent) it.parent = o.parent; TASKS.items[i] = it; }
+  }
   if (it.k === 'task') {
     it.due = S.date || null; it.minutes = S.time; it.notes = S.notes; it.sort = S.time == null ? 1440 : S.time; it.t1 = S.time == null ? '' : fmtMin(S.time);
     if (S.list !== it.l) { const l = ((META && META.lists) || []).find(x => x.id === S.list); it.l = S.list; if (l) it.cal = l.name; }
@@ -1901,10 +1946,10 @@ function saveSheet() {
   const local = fromLink ? findLocal(it) : it, item = local || it;
   // Where it is at Google's end, before the screen shows the change. You can open it again at once and save again:
   // that save waits for this one, then goes to where this one left it (a new time, or another calendar).
-  if (!item._srv) item._srv = itemArgs(item);
+  if (!item._srv && !item.pending) item._srv = itemArgs(item);
   if (local) applyLocal(local, S, descChanged);
-  const p = (item._saving || Promise.resolve()).catch(() => {})
-    .then(() => api(task ? 'editTask' : 'editEvent', Object.assign({}, item._srv, fields)))
+  const p = (item._saving || whenReal(item)).catch(() => {})
+    .then(() => api(task ? 'editTask' : 'editEvent', Object.assign({}, item._srv || itemArgs(item), fields)))
     .then(r => { if (r && r.item) item._srv = itemArgs(r.item); return r; });
   item._saving = p;
   const settle = () => { if (item._saving === p) { item._saving = null; item._srv = null; } };
@@ -1919,16 +1964,30 @@ function sheetAction(what, arg, btn) {
   if (fromLink) goHome();
   const local = fromLink ? findLocal(it) : it;
   if (what === 'done' || what === 'undone') { setDone(local || it, what === 'done'); return; }
-  const p = api(it.k === 'task' ? 'task' : 'event', Object.assign(itemArgs(it), { action: what, arg: arg || '' }));
+  const p = (it._saving || whenReal(it)).catch(() => {}).then(() => api(it.k === 'task' ? 'task' : 'event', Object.assign({}, it._srv || itemArgs(it), { action: what, arg: arg || '' })));
   if (what === 'delete' || what === 'deleteSeries') {
     if (local) vanish(local, () => { dropItem(local); render(); });
     // Undo works even before the delete has reached Google: it waits for it
     background(p, 'Deleted: ' + it.name, what === 'delete' ? () => p.then(serverUndo, () => {}) : null);
     return;
   }
-  if (local) { local.busy = true; smooth(); render(); }
-  if (what === 'snooze' || what === 'unsnooze') p.then(r => { if (local) { local.snooze = r.until || 0; local.busy = false; render(); } }, () => {});
+  if (what === 'snooze' || what === 'unsnooze') { // 💤 at once (Google's exact time follows)
+    const its = local ? [local].concat(twins(local)) : [], was = its.map(x => x.snooze || 0), until = what === 'snooze' ? snoozeGuess(arg) : 0;
+    its.forEach(x => { x.snooze = until; }); smooth(); render();
+    p.then(r => { its.forEach(x => { x.snooze = r.until || 0; }); render(); }, () => { its.forEach((x, i) => { x.snooze = was[i]; }); render(); });
+    background(p, what === 'snooze' ? 'Snoozed until ' + snoozeWhen(until) + ': ' + it.name : 'Reminders back on: ' + it.name);
+    return;
+  }
+  if (local) { smooth(); render(); }
   background(p);
+}
+/** When a snooze ends, as the script works it out (1 hour, tonight at 7, tomorrow at 9). */
+function snoozeGuess(arg) {
+  const now = Date.now(), t = localYmd();
+  if (arg === '3h') return now + 3 * 36e5;
+  if (arg === 'tonight') { const s = dateOf(t, 19 * 60).getTime(); return s > now ? s : now + 36e5; }
+  if (arg === 'tomorrow') return dateOf(addDays(t, 1), 9 * 60).getTime();
+  return now + 36e5;
 }
 
 // ---------- overdue sorter ----------
@@ -2189,6 +2248,8 @@ async function loadTasks() {
     if (!d.items) throw new Error('Old server version');
     if (OP_AT <= started) { // (a change went out while this was loading: the load after it has it)
       TASKS = { lists: d.lists, items: d.items, at: d.at };
+      if (TLIST !== 'all' && TLIST !== 'urgent' && !d.lists.some(l => l.id === TLIST)) TLIST = 'all';
+      if (META) META.lists = d.lists.map(l => ({ id: l.id, name: l.name })); // (new ones made in Google Tasks, for the sheet and the box)
       store.set('qa-tasks', TASKS);
       if (VIEW === 'home') { render(); if (MODE === 'tasks') $('status').textContent = 'Updated ' + d.at; }
     }
@@ -2198,7 +2259,11 @@ async function loadTasks() {
   TINF.busy = 0;
   if (TINF.again) { TINF.again = false; loadTasks(); }
 }
-function tLists() { return (TASKS && TASKS.lists) || ((META && META.lists) || []).map(l => ({ id: l.id, name: l.name })); }
+function tLists() {
+  const base = ((TASKS && TASKS.lists) || (META && META.lists) || []).map(l => ({ id: l.id, name: l.name }));
+  const at = id => { const i = TLORDER.indexOf(id); return i < 0 ? 1e6 : i; };
+  return base.map((l, i) => [l, i]).sort((a, b) => at(a[0].id) - at(b[0].id) || a[1] - b[1]).map(x => x[0]);
+}
 /** Every task this phone knows, with ones just added (still on their way to Google). */
 function allTasks() {
   const base = TASKS ? TASKS.items : [];
@@ -2223,7 +2288,6 @@ function renderTasks() {
   const box = $('tasks');
   if (!box.firstChild) box.innerHTML = '<div class="tchips" id="tChips"></div><div class="tbar" id="tBar"></div><div id="tBody"></div>';
   const lists = tLists();
-  if (TLIST !== 'all' && TLIST !== 'urgent' && !lists.some(l => l.id === TLIST)) TLIST = 'all';
   const all = allTasks(), open = all.filter(i => !i.done), today = localYmd(), ticking = i => i.done && justDone(i);
   const set = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
 
@@ -2284,11 +2348,10 @@ function tRow(it, r, o) {
   else if (it.due && o.date) sb.push('<span class="' + (it.due < today ? 'lt' : it.due === today ? 'td' : '') + '">' + esc(relDay(it.due) + (it.minutes != null ? ' · ' + fmtMin(it.minutes) : '')) + '</span>');
   else if (it.minutes != null && it.due) sb.push('<span>' + fmtMin(it.minutes) + '</span>');
   if (snoozedUntil(it)) sb.push('<span>💤 until ' + esc(snoozeWhen(it.snooze)) + '</span>');
-  if (it.pending) sb.push('<span>Adding…</span>');
   if (o.list && it.cal) sb.push('<span>' + esc(it.cal) + '</span>');
   if (o.parent) sb.push('<span>↳ ' + esc(o.parent) + '</span>');
   if (it.notes) sb.push('<span class="tnote">' + esc(String(it.notes).split('\n')[0]) + '</span>');
-  const grip = o.grip && !it.pending && !it.busy ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '';
+  const grip = o.grip && !it.pending ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '';
   return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(it.id) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') +
     (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + '"></button>' +
     '<div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div>' +
@@ -2304,7 +2367,7 @@ function trayHtml(it) {
 /** Gives a task a new day (keeping its time), shown at once; Google catches up behind it. */
 function quickDate(it, ymd) {
   TRAY = null;
-  if (!it || it.pending) { render(); return; }
+  if (!it) { render(); return; }
   taskEdit(it, { date: ymd || '' }, (ymd ? relDay(ymd) : 'No date') + ': ' + it.name);
 }
 function setTList(id) { TLIST = id; store.set('qa-tlist', id); TRAY = null; smooth(); if (canMorph()) morph(render); else render(); renderPreview(); }
@@ -2321,11 +2384,11 @@ function newList(name) {
     render(); renderPreview(); return r;
   });
   p.catch(() => { if (TASKS) TASKS.lists = TASKS.lists.filter(l => l !== tmp); TLIST = 'all'; render(); });
-  background(p);
+  background(p, 'Added list: ' + name);
 }
 
 $('tasks').addEventListener('click', e => {
-  if (Date.now() - SW.fired < 400) return;
+  if (Date.now() - SW.fired < 400 || Date.now() - CH.fired < 400) return;
   const tl = e.target.closest('[data-tl]');
   if (tl) { if (tl.dataset.tl !== TLIST) setTList(tl.dataset.tl); return; }
   if (e.target.closest('[data-newlist]')) { TNEW = true; render(); const i = $('tNewList'); if (i) { i.focus(); i.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } return; }
@@ -2337,9 +2400,9 @@ $('tasks').addEventListener('click', e => {
   if (td) { const it = allTasks().find(i => i.id === TRAY); smooth(); quickDate(it, td.dataset.tdate); return; }
   if (e.target.closest('.tgrip')) return;
   const ck = e.target.closest('[data-ck]');
-  if (ck) { const it = rowItem(ck.dataset.ck); if (it && !it.pending) { TRAY = null; setDone(it, !it.done); } return; }
+  if (ck) { const it = rowItem(ck.dataset.ck); if (it) { TRAY = null; setDone(it, !it.done); } return; }
   const r = e.target.closest('[data-r]');
-  if (r) { const it = rowItem(r.dataset.r); if (it && !it.pending) { if (TRAY) { TRAY = null; smooth(); render(); } openSheet(it); } }
+  if (r) { const it = rowItem(r.dataset.r); if (it) { if (TRAY) { TRAY = null; smooth(); render(); } openSheet(it); } }
 });
 $('tasks').addEventListener('change', e => {
   if (e.target.matches('[data-tpick]') && e.target.value) { const it = allTasks().find(i => i.id === TRAY); smooth(); quickDate(it, e.target.value); }
@@ -2379,8 +2442,8 @@ function swipeEnd() {
   const it = rowItem(el.dataset.r), w = el.closest('.tr');
   el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = '';
   setTimeout(() => { w.classList.remove('swr', 'swl', 'arm'); el.style.transition = ''; }, 220);
-  if (it && !it.pending && dx > 90) { TRAY = null; setDone(it, !it.done); }
-  else if (it && !it.pending && dx < -70 && !it.done) { TRAY = TRAY === it.id ? null : it.id; smooth(); render(); }
+  if (it && dx > 90) { TRAY = null; setDone(it, !it.done); }
+  else if (it && dx < -70 && !it.done) { TRAY = TRAY === it.id ? null : it.id; smooth(); render(); }
   letGo();
 }
 $('tasks').addEventListener('touchend', swipeEnd);
@@ -2503,15 +2566,15 @@ function taskDrag(e) {
 }
 /** Changes a task from the Tasks view (a new day, list or urgent), shown at once; Google catches up behind it. */
 function taskEdit(it, change, okText) {
-  if (!it || it.pending) return;
+  if (!it) return;
   const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l }, change);
   if (!S.date) S.time = null;
   const fields = { name: S.name, date: S.date, time: hhmm(S.time), urgent: S.urgent, toList: S.list !== it.l ? S.list : '' }; // (notes: left as they are)
-  if (!it._srv) it._srv = itemArgs(it);
+  if (!it._srv && !it.pending) it._srv = itemArgs(it);
   smooth();
   if (canMorph()) morph(() => applyLocal(it, S)); else applyLocal(it, S);
-  const p = (it._saving || Promise.resolve()).catch(() => {})
-    .then(() => api('editTask', Object.assign({}, it._srv, fields)))
+  const p = (it._saving || whenReal(it)).catch(() => {})
+    .then(() => api('editTask', Object.assign({}, it._srv || itemArgs(it), fields)))
     .then(r => { if (r && r.item) it._srv = itemArgs(r.item); return r; });
   it._saving = p;
   const settle = () => { if (it._saving === p) { it._saving = null; it._srv = null; } };
@@ -2524,6 +2587,48 @@ function moveToList(it, l) {
   taskEdit(it, { list: l.id }, 'Moved to ' + l.name + ': ' + it.name);
 }
 $('tasks').addEventListener('pointerdown', taskDrag);
+
+/** Hold a list (not All or Urgent) for a moment, then slide it left or right: the lists stay in that order here. */
+const CH = { t: 0, fired: 0, pid: null, x: 0, y: 0 };
+const movableChip = el => el && el.dataset && el.dataset.tl && el.dataset.tl !== 'all' && el.dataset.tl !== 'urgent' && !el.dataset.tl.startsWith('newlist');
+$('tasks').addEventListener('pointerdown', e => {
+  const c = e.target.closest('#tChips [data-tl]'); if (!movableChip(c) || SW.drag) return;
+  CH.pid = e.pointerId; CH.x = e.clientX; CH.y = e.clientY; clearTimeout(CH.t);
+  const cancel = ev => { if (ev.type !== 'pointermove' || Math.abs(ev.clientX - CH.x) > 8 || Math.abs(ev.clientY - CH.y) > 8) { clearTimeout(CH.t); off(); } };
+  const off = () => { removeEventListener('pointermove', cancel); removeEventListener('pointerup', cancel); removeEventListener('pointercancel', cancel); };
+  addEventListener('pointermove', cancel); addEventListener('pointerup', cancel); addEventListener('pointercancel', cancel);
+  CH.t = setTimeout(() => { off(); chipDrag(c); }, 380);
+});
+function chipDrag(c) {
+  const row = $('tChips'), gap = 6;
+  SW.drag = true; c.classList.add('lift'); if (navigator.vibrate) navigator.vibrate(8);
+  let x0 = CH.x;
+  const slideFrom = (el, dx) => { el.style.transition = 'none'; el.style.transform = 'translateX(' + dx + 'px)'; el.offsetWidth; el.style.transition = 'transform .16s ease'; el.style.transform = ''; };
+  const move = ev => {
+    if (ev.pointerId !== CH.pid) return;
+    let dx = ev.clientX - x0;
+    for (let k = 0; k < 10; k++) {
+      const next = c.nextElementSibling, prev = c.previousElementSibling;
+      if (movableChip(next) && dx > next.offsetWidth / 2) { const w = next.offsetWidth + gap; row.insertBefore(next, c); x0 += w; dx -= w; slideFrom(next, c.offsetWidth + gap); }
+      else if (movableChip(prev) && dx < -prev.offsetWidth / 2) { const w = prev.offsetWidth + gap; row.insertBefore(prev, c.nextSibling); x0 -= w; dx += w; slideFrom(prev, -c.offsetWidth - gap); }
+      else break;
+    }
+    c.style.transition = 'none'; c.style.transform = 'translateX(' + dx + 'px)';
+  };
+  const noScroll = ev => ev.preventDefault();
+  const up = ev => {
+    if (ev.pointerId !== CH.pid) return;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    document.removeEventListener('touchmove', noScroll);
+    CH.fired = Date.now();
+    c.style.transition = 'transform .16s ease'; c.style.transform = '';
+    TLORDER = [...row.querySelectorAll('[data-tl]')].map(b => b.dataset.tl).filter(id => id !== 'all' && id !== 'urgent');
+    store.set('qa-tlorder', TLORDER);
+    setTimeout(() => { c.classList.remove('lift'); c.style.transition = ''; SW.drag = false; letGo(); render(); }, 160);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  document.addEventListener('touchmove', noScroll, { passive: false });
+}
 $('tasks').addEventListener('contextmenu', e => { if (e.target.closest('.tgrip')) e.preventDefault(); });
 
 // ---------- navigation and start-up ----------
@@ -2560,14 +2665,8 @@ function parseLink(h) {
  * sheet on its day), else from what the link itself carries; the full item follows from the script.
  */
 async function openLink(x) {
-  const local = KEY ? Object.keys(DAYS).map(y => DAYS[y].find(i => i.k === x.k && i.id === x.id && (x.k === 'task' || i.st === x.st))).find(Boolean) : null;
-  if (local) {
-    goHome(); if (MODE === 'tasks') setMode(DAYMODE);
-    selectDay(local.k === 'task' ? local.due || SEL : local.date || localYmd(new Date(local.st)), true);
-    openSheet(local);
-    loadQuick(); load();
-    return;
-  }
+  if (KEY) { openInApp(x); return; }
+  const local = null;
   if (x.p) openItem({ k: x.k, l: x.l, c: x.c, id: x.id, st: x.st, s: x.s, name: x.p.n || '', when: x.p.w || '', cal: x.p.c || '', location: x.p.loc || '', urgent: !!x.p.u, stub: true }, true);
   else { CUR = null; showLoading(); }
   if (KEY) { loadQuick(); load(); } // so Back shows the day straight away
@@ -2575,6 +2674,27 @@ async function openLink(x) {
     const it = (x.k === 'task' ? await api('getTask', { l: x.l, t: x.id, s: x.s }) : await api('getEvent', { cal: x.c, id: x.id, st: x.st, s: x.s })).item;
     if (VIEW === 'item' && (!CUR || CUR.id === x.id)) openItem(it, true);
   } catch (e) { if (VIEW === 'item') linkError(e); }
+}
+/**
+ * A task or event from a link, in QuickCal's own edit sheet: a task in its list in the Tasks view, an event on its day.
+ * From what's on this phone when it's there (at once); otherwise as soon as the script sends it.
+ */
+async function openInApp(x) {
+  const find = () => x.k === 'task' ? allTasks().find(i => i.id === x.id) || findLocal({ k: 'task', id: x.id })
+    : Object.keys(DAYS).map(y => DAYS[y].find(i => i.k === 'event' && i.id === x.id && i.st === x.st)).find(Boolean);
+  closeSheet(); goHome();
+  if (x.k === 'task') { TLIST = x.l; store.set('qa-tlist', TLIST); TRAY = null; if (MODE !== 'tasks') setMode('tasks'); else render(); }
+  else { if (MODE === 'tasks') setMode(DAYMODE); selectDay(localYmd(new Date(x.st)), true); }
+  loadQuick(); load();
+  let it = find();
+  if (it) { openSheet(it); return; }
+  try {
+    const got = (x.k === 'task' ? await api('getTask', { l: x.l, t: x.id, s: x.s }) : await api('getEvent', { cal: x.c, id: x.id, st: x.st, s: x.s })).item;
+    if (SH || SORT || VIEW !== 'home') return; // something else opened meanwhile
+    it = find() || got;
+    if (it === got && it.k === 'task' && TASKS && !TASKS.items.some(i => i.id === it.id)) { TASKS.items.push(it); render(); }
+    openSheet(it);
+  } catch (e) { toast(e.message, null, true); }
 }
 function showLoading() { $('iName').textContent = 'Loading…'; $('iWhen').textContent = ''; $('iWhere').textContent = ''; $('iNotes').textContent = '';
   $('iActions').innerHTML = ''; $('iMore').innerHTML = ''; say('iMsg', ''); show('item'); }
@@ -2617,7 +2737,7 @@ $('strip').addEventListener('click', e => {
 $('days').addEventListener('click', e => {
   if (Date.now() - LP.fired < 600) return;
   const ck = e.target.closest('[data-ck]');
-  if (ck) { const it = rowItem(ck.dataset.ck); if (it && it.ghost) ghostNote(it); else if (it && !it.pending) setDone(it, !it.done); return; }
+  if (ck) { const it = rowItem(ck.dataset.ck); if (it && it.ghost) ghostNote(it); else if (it) setDone(it, !it.done); return; }
   const fr = e.target.closest('[data-free]');
   if (fr) { const [y, m] = fr.dataset.free.split('|'); startAdd(y, +m); return; }
   if (e.target.closest('.sortBtn')) { openSorter(); return; }
@@ -2633,7 +2753,7 @@ $('days').addEventListener('click', e => {
     return;
   }
   const r = e.target.closest('[data-r]');
-  if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it && !it.pending) openSheet(it); } // (saving: it opens all the same)
+  if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it) openSheet(it); } // (saving, or just added: it opens all the same)
 });
 // The next time of a repeating task: Google Tasks only lets anything see it (and tick it off) on its day.
 /** Until when a task is snoozed, or 0: "7pm" today, else "Thu 9am". */
