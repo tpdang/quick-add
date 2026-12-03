@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.1.22'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.1.23'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -490,7 +490,7 @@ function dayColumns(w, d, key, o) {
           // Inside a long event: the whole row in its color (the space between rows too), its strip down the left,
           // the same width all the way. Overlapping the one above: that one's strip and color carry on beside it.
           if (e.par) { r.size = new Size(colW, H); r.backgroundGradient = stripBg(e.par.color, colW); r.addSpacer(RAIL); W -= RAIL + RIGHT; }
-          else if (e.nub) { r.size = new Size(colW, H); r.backgroundGradient = stripBg(e.nub.color, colW, RAIL); r.addSpacer(RAIL); W -= RAIL; }
+          else if (e.nub) { r.size = new Size(colW, H); r.backgroundGradient = stripBg(e.nub.color, colW, join ? null : RAIL); /* (the space under it, when the next row is in that one too: its color, no gap) */ r.addSpacer(RAIL); W -= RAIL; }
           if (e.kind === 'card') block(r, e.i, sg.ymd, key, o, W, e.card, e);
           else if (e.kind === 'now') nowLine(r, W, e.card);
           else taskLine(r, e.i, key, o, W, null);
