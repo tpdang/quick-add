@@ -699,7 +699,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.4.1';
+const APP_VERSION = 'v1.4.2';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1731,7 +1731,17 @@ function picker(label, type, id, value, on) {
 function lastDay() { return SH.endDate && SH.endDate > SH.date ? SH.endDate : SH.date; }
 function daysFrom(a, b) { return Math.round((dateOf(b) - dateOf(a)) / 864e5); }
 /** "Tomorrow · 2pm–3pm (1 hour)" */
-function whenText() {
+function whenText() { return whenBase() + repShort(); }
+/** " · ↻ weekly", " · ↻ every 2 weeks" (nothing when it doesn't repeat) */
+function repShort() {
+  if (CUR.k === 'task') return SH.every ? ' · ↻ ' + EVERY[SH.every].toLowerCase() : '';
+  const rp = SH.rep;
+  if (rp === undefined) return ' · ↻';
+  if (!rp) return '';
+  const iv = rp.interval || 1;
+  return ' · ↻ ' + (iv > 1 ? 'every ' + iv + ' ' + RUNIT[rp.freq] + 's' : { daily: 'daily', weekly: 'weekly', monthly: 'monthly', yearly: 'yearly' }[rp.freq]);
+}
+function whenBase() {
   if (!SH.date) return 'No date';
   const d = relDay(SH.date);
   if (CUR.k === 'task') return d + (SH.time != null ? ' · ' + fmtMin(SH.time) : '');
@@ -1788,15 +1798,16 @@ function renderSheet() {
         slider('lenm', ms.map(m => ({ v: m, html: m + ' min' })), SH.allDay ? null : len % 60, 0) + '</div>';
     }
   }
+  // Repeat: inside When too
+  if (task) f += '<span class="lab">Repeat</span><div class="opts">' + [['', 'Never']].concat(Object.keys(EVERY).map(k => [k, EVERY[k]])).map(([k, lab]) => opt(lab, (SH.every || '') === k, 'data-every="' + k + '"', 'cal')).join('') + '</div>';
+  else f += '<div id="shRep">' + repHtml() + '</div>';
+  f += '<div style="height:6px"></div>';
   h += '<button class="whenbtn' + (SH.when ? ' open' : '') + '" id="shWhen"><span class="wl">When</span><span id="shWhenTx">' + esc(whenText()) + '</span><span class="chev" aria-hidden="true">›</span></button>' +
     '<div class="fold' + (SH.when ? ' open' : '') + '" id="shFold"><div class="foldin">' + f + '</div></div>';
 
-  if (!task) h += '<div id="shRep">' + repHtml() + '</div>';
   // calendar / list
   if (task) {
     h += '<span class="lab">List</span><div class="opts">' + tLists().map(l => opt(esc(l.name), SH.list === l.id, 'data-list="' + esc(l.id) + '"', 'cal')).join('') + '</div>';
-    // repeat: ticking it off makes the next one (QuickCal does it: Google Tasks can't through its API)
-    h += '<span class="lab">Repeat</span><div class="opts">' + [['', 'Never']].concat(Object.keys(EVERY).map(k => [k, EVERY[k]])).map(([k, lab]) => opt(lab, (SH.every || '') === k, 'data-every="' + k + '"', 'cal')).join('') + '</div>';
   } else {
     const cals = (META && META.calendars || []).slice();
     if (!cals.some(c => c.id === it.c)) cals.unshift({ id: it.c, name: it.cal, color: it.color, ro: true });
@@ -1809,7 +1820,7 @@ function renderSheet() {
   if (task) h += '<label class="tall"><span class="muted">Notes</span><textarea id="shNotes" rows="2" placeholder="Add notes">' + esc(SH.notes) + '</textarea></label>';
   else {
     h += '<label>Where<input id="shLoc" placeholder="Add a place" value="' + esc(SH.loc) + '"></label>' +
-      (SH.loc ? '<a class="maplink" href="https://maps.apple.com/?q=' + encodeURIComponent(SH.loc) + '" target="_blank" rel="noopener">Open in Maps ›</a>' : '') +
+      (SH.loc ? '<a class="maplink" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SH.loc) + '" target="_blank" rel="noopener">Open in Google Maps ›</a>' : '') +
       '<label class="tall"><span class="muted">Description</span><textarea id="shDesc" rows="2" placeholder="Add a description">' + esc(SH.desc) + '</textarea></label>';
   }
   h += '</div>';
@@ -2090,7 +2101,7 @@ function repHtml() {
   h += '<div class="rptx">↻ ' + esc(repText(rp, y).replace(/^e/, 'E')) + '</div></div>';
   return h;
 }
-function renderRep() { const el = $('shRep'); if (el && SH) el.innerHTML = repHtml(); }
+function renderRep() { const el = $('shRep'); if (el && SH) el.innerHTML = repHtml(); if ($('shWhenTx') && SH) $('shWhenTx').textContent = whenText(); }
 function repClick(d) {
   const y = SH.date || localYmd();
   let rp = SH.rep;

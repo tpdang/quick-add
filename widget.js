@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.4.1'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.4.2'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -598,6 +598,29 @@ function lockInline(w, d) {
   text(w, next ? fmtTime(startOf(next, nn.today)) + ' ' + next.name : nn.under ? nn.under.name + ' until ' + fmtTime(nn.under.end) : 'Done for today', 12);
 }
 
+// ---------- updating itself ----------
+/**
+ * Replaces this script with the newest one from QuickCal's site when that one is newer (looked for at most once an
+ * hour). The new code runs from the next time. Returns the new version, or ''.
+ */
+async function updateSelf(force) {
+  try {
+    const UK = 'quickcal-update', last = Keychain.contains(UK) ? +Keychain.get(UK) : 0;
+    if (!force && Date.now() - last < 3600e3) return '';
+    Keychain.set(UK, String(Date.now()));
+    const req = new Request(APP + 'widget.js?t=' + Date.now()); req.timeoutInterval = 10;
+    const src = await req.loadString();
+    const num = v => { const m = String(v).match(/v(\d+)\.(\d+)\.(\d+)/); return m ? +m[1] * 1e6 + +m[2] * 1e3 + +m[3] : 0; };
+    const theirs = (src.match(/const VERSION = '(v[\d.]+)'/) || [])[1];
+    // only a whole QuickCal widget, and only newer (never back to an older one)
+    if (!theirs || !src.includes('QuickCal widget for Scriptable') || !src.includes('async function updateSelf(') || num(theirs) <= num(VERSION)) return '';
+    let fm = FileManager.local();
+    try { const ic = FileManager.iCloud(); if (module.filename.startsWith(ic.documentsDirectory())) fm = ic; } catch (e) { /* no iCloud Drive */ }
+    fm.writeString(module.filename, src);
+    return theirs;
+  } catch (e) { return ''; } // offline: next time
+}
+
 // ---------- run ----------
 async function build(family) {
   const w = new ListWidget();
@@ -631,14 +654,17 @@ async function reload() {
 
 if (config.runsInWidget) {
   Script.setWidget(await build(config.widgetFamily || 'large'));
+  await updateSelf();
 } else if (!config.runsInApp) {
   // from a Shortcut with "Run In App" off: no screens, just fresh data for the widget
   const err = Keychain.contains(KC) ? await reload() : 'Open the script in Scriptable once to add your key.';
+  await updateSelf();
   Script.setShortcutOutput(err ? 'QuickCal: ' + err : 'QuickCal widget updated');
 } else if (args.queryParameters && args.queryParameters.refresh) {
   // from the widget's ↻: fresh data now (a second or two); the widget redraws from it when you go back home.
   // Only a problem gets a message: when it worked, there's nothing to tap.
   const err = await reload();
+  await updateSelf();
   if (err) {
     const a = new Alert();
     a.title = 'Couldn\'t reach QuickCal';
@@ -648,9 +674,10 @@ if (config.runsInWidget) {
   }
 } else {
   const ok = !(await reload()); // running it in the app reloads the widget too
+  const newer = await updateSelf(true); // and looks for a newer widget
   const a = new Alert();
-  a.title = 'QuickCal widget ' + VERSION + (ok ? ' · updated' : '');
-  a.message = 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings. Tap ↻ on the widget to reload it.';
+  a.title = newer ? 'QuickCal widget updated to ' + newer : 'QuickCal widget ' + VERSION + (ok ? ' · up to date' : '');
+  a.message = (newer ? 'The new version runs from the next time the widget refreshes (or run this again). ' : '') + 'Preview a size. To use it: long-press your home screen → + → Scriptable, then pick this script in the widget\'s settings. Tap ↻ on the widget to reload it.';
   ['Small', 'Medium', 'Large'].forEach(s => a.addAction(s));
   a.addDestructiveAction('Change key');
   a.addCancelAction('Close');
