@@ -379,6 +379,8 @@
   .scrim { opacity: 0; transition: opacity .24s ease; } .scrim.open { opacity: 1; }
   .sheet { transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.85,.25,1); overscroll-behavior: contain; will-change: transform; }
   .sheet.open { transform: translateY(0); }
+  .sheet.still { transition: none; animation: sheetin .24s ease-out; } @keyframes sheetin { from { opacity: 0; } }
+  .sheet { transition: transform .28s cubic-bezier(.2,.85,.25,1), bottom .25s cubic-bezier(.2,.85,.25,1); }
   .sheet.drag { transition: none; }
   .scrim:not(.open), .sheet:not(.open) { pointer-events: none; }
   .whenbtn { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 13px 14px; background: var(--bg); border-radius: 14px; font-size: 15px; font-weight: 600; text-align: left; }
@@ -697,7 +699,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.4.0';
+const APP_VERSION = 'v1.4.1';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1685,11 +1687,14 @@ function focusAsk() {
 // ---------- edit sheet ----------
 // Every button that does something closes the sheet at once and shows the change straight away (dimmed until
 // Google confirms). The script works in the background; if it fails, a red note says so and the day reloads.
-let PANEL_T = 0;
+let PANEL_T = 0, PANEL_STILL = false;
 function openPanel() {
   clearTimeout(PANEL_T);
   const s = $('sheet'), c = $('scrim');
   s.hidden = false; c.hidden = false; s.style.transform = ''; s.scrollTop = 0;
+  // a blank one (+): it fades in where it stays, so its name box is in place when the keyboard comes up
+  s.classList.toggle('still', PANEL_STILL); PANEL_STILL = false;
+  if (s.classList.contains('still')) setTimeout(() => s.classList.remove('still'), 350);
   s.querySelectorAll('textarea').forEach(grow); // now that it can be measured
   void s.offsetHeight; // start from below the screen
   s.classList.add('open'); c.classList.add('open');
@@ -1735,7 +1740,7 @@ function whenText() {
 }
 function renderSheet() {
   const it = CUR, task = it.k === 'task', today = localYmd();
-  let h = '<span class="handle"></span><div class="nmrow"><label for="shName" style="position:absolute;left:-9999px">Name</label><input id="shName" value="' + esc(SH.name) + '"' + (it.isNew ? ' placeholder="' + (task ? 'New task' : 'New event') + '"' : '') + '><button class="btn" id="shSave">' + (it.isNew ? 'Add' : 'Save') + '</button></div>';
+  let h = '<span class="handle"></span><div class="nmrow"><label for="shTitle" style="position:absolute;left:-9999px">Title</label><input id="shTitle" autocomplete="off" value="' + esc(SH.name) + '"' + (it.isNew ? ' placeholder="' + (task ? 'New task' : 'New event') + '"' : '') + '><button class="btn" id="shSave">' + (it.isNew ? 'Add' : 'Save') + '</button></div>';
   if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only; a change to Repeat applies to all of them.</div>';
 
   // when: one line; tap it for the day, time and length, each a strip you swipe sideways
@@ -1887,7 +1892,7 @@ function grow(t) {
 function readSheetInputs() {
   if (!SH) return;
   const v = id => $(id) ? $(id).value : null;
-  if (v('shName') != null) SH.name = v('shName');
+  if (v('shTitle') != null) SH.name = v('shTitle');
   if ($('shUrg')) SH.urgent = $('shUrg').checked;
   if ($('shStar')) SH.star = $('shStar').checked;
   if (v('shNotes') != null) SH.notes = v('shNotes');
@@ -2181,6 +2186,7 @@ function sheetAction(what, arg, btn) {
  */
 function newItem() {
   if (document.activeElement === $('ask')) $('ask').blur();
+  PANEL_STILL = true;
   if (MODE === 'tasks') {
     const lists = tLists(), d = (META && META.defaults) || {};
     const l = lists.find(x => x.id === TLIST) || lists.find(x => x.id === d.list) || lists[0] || { id: '', name: '' };
@@ -2191,7 +2197,7 @@ function newItem() {
     openSheet({ k: 'event', isNew: true, id: '', c: c.id, cal: c.name, color: c.color, name: '', date: y, allDay: false, startMin: m, endMin: (m + 60) % 1440,
       st: dateOf(y, m).getTime(), end: dateOf(y, m + 60).getTime(), location: '', notes: '' });
   }
-  const n = $('shName'); if (n) n.focus();
+  const n = $('shTitle'); if (n) n.focus({ preventScroll: true });
 }
 /** What the blank editor made: on the page at once (and the message), then at Google. */
 function createNew(stub, S) {
@@ -3230,6 +3236,8 @@ function liftBar(lift) {
   document.body.classList.toggle('kb', lift > 80);
   const tr = lift ? 'translateY(' + -lift + 'px)' : '';
   ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
+  const sh = $('sheet'), vv = window.visualViewport;
+  sh.style.bottom = lift ? lift + 'px' : ''; sh.style.maxHeight = lift && vv ? Math.round(vv.height - 8) + 'px' : '';
 }
 // The keyboard starts going away when the box lets go: the bar starts down with it (unless another box took over).
 $('ask').addEventListener('blur', () => setTimeout(() => {

@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.4.0'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.4.1'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -379,7 +379,7 @@ function dayColumns(w, d, key, o) {
   const today = ymdOf(new Date()), now = Date.now(), gap = 5, G = 3, RAIL = 7, RIGHT = 4, FOOT = 4, DAYGAP = 8;
   const colW = Math.floor((o.w - gap * (o.n - 1)) / o.n);
   const lh = pt => Math.ceil(pt * 1.22);
-  const baseH = 5 + lh(o.name) + lh(o.time), lineH = lh(o.name) + 2, pillH = lh(o.time) + 4, moreH = lh(o.time) + 2, headH = lh(o.head) + 4;
+  const baseH = 5 + lh(o.name) + lh(o.time), lineH = lh(o.name) + 2, slimH = lh(o.name) + 7, pillH = lh(o.time) + 4, moreH = lh(o.time) + 2, headH = lh(o.head) + 4;
   // a little taller for longer events: +5 points an hour past the first, up to o.grow (Large: 15; Medium: none, no room)
   const cardH = i => baseH + Math.round(Math.min(o.grow || 0, Math.max(0, ((i.end - i.st) / 60000 - 60) / 60 * 5)));
 
@@ -441,11 +441,20 @@ function dayColumns(w, d, key, o) {
       const top = cols[ci].length ? DAYGAP : 0, lastCol = ci === o.n - 1;
       const avail = left - top - headH;
       let used = 0, j = from;
-      while (j < ents.length && used + ents[j].h + ents[j].gap <= avail) { used += ents[j].h + ents[j].gap; j++; }
+      while (j < ents.length) {
+        const e = ents[j];
+        if (used + e.h + e.gap <= avail) { used += e.h + e.gap; j++; continue; }
+        // a card that doesn't quite fit: one line (name and time) to use the space left, instead of leaving it empty
+        const plain = e.kind === 'card' && !e.par && !e.nub && !e.kids && !e.joinNub && !e.join && !e.slim;
+        const tail = lastCol && j + 1 < ents.length ? moreH : 0;
+        if (plain && used + slimH + e.gap + tail <= avail) { e.full = e.card; e.slim = true; e.card = e.h = slimH; used += e.h + e.gap; j++; continue; }
+        break;
+      }
+      const unslim = e => { if (e.slim) { e.slim = false; e.card = e.h = e.full; } };
       // a long event isn't left at the bottom of a column without what's inside it: it moves on with them
-      if (!lastCol && j < ents.length && j > from && ents[j - 1].kids && j - 1 > from) { j--; used -= ents[j].h + ents[j].gap; }
+      if (!lastCol && j < ents.length && j > from && ents[j - 1].kids && j - 1 > from) { j--; used -= ents[j].h + ents[j].gap; unslim(ents[j]); }
       // the very end: room for "+N more"
-      if (lastCol && j < ents.length) while (j > from && used + moreH > avail) { j--; used -= ents[j].h + ents[j].gap; }
+      if (lastCol && j < ents.length) while (j > from && used + moreH > avail) { j--; used -= ents[j].h + ents[j].gap; unslim(ents[j]); }
       // nothing of it fits here (and this column already has something): the next column
       if (j === from && ents.length && cols[ci].length) {
         if (!lastCol) { ci++; left = o.h; continue; }
@@ -546,6 +555,13 @@ function block(parent, it, ymd, key, o, W, H, e) {
   const c = parent.addStack(); c.size = new Size(W, H); c.cornerRadius = e.square ? 0 : 4; c.topAlignContent(); c.url = itemUrl(it, key);
   c.backgroundGradient = stripBg(it.color, W);
   if (e.now) { c.borderWidth = 1.5; c.borderColor = C.red; }
+  if (e.slim) { // one line: name, then its start time
+    c.centerAlignContent(); c.addSpacer(8);
+    const n = text(c, (it.urgent ? '‼️ ' : '') + it.name, o.name, C.text, 'semi'); n.minimumScaleFactor = 0.85;
+    c.addSpacer(4); text(c, e.now ? 'NOW' : tShort(startOf(it, ymd) != null ? minOf(Math.max(it.st, dateOf(ymd).getTime())) : 0), o.time, e.now ? C.red : C.muted, e.now ? 'bold' : null);
+    c.addSpacer(4);
+    return;
+  }
   c.addSpacer(8);
   const tx = c.addStack(); tx.layoutVertically();
   tx.addSpacer(3);
