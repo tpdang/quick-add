@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.4.4'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.4.5'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -600,13 +600,14 @@ function lockInline(w, d) {
 
 // ---------- updating itself ----------
 /**
- * Replaces this script with the newest one from QuickCal's site when that one is newer (looked for at most once an
- * hour). The new code runs from the next time. Returns the new version, or ''.
+ * Replaces this script with the newest one from QuickCal's site when that one is newer (the widget looks at most every
+ * 15 minutes; a Shortcut, ↻ or running it in the app look every time). The new code runs from the next time.
+ * Returns the new version, or ''.
  */
 async function updateSelf(force) {
   try {
     const UK = 'quickcal-update', last = Keychain.contains(UK) ? +Keychain.get(UK) : 0;
-    if (!force && Date.now() - last < 3600e3) return '';
+    if (!force && Date.now() - last < 15 * 60000) return '';
     Keychain.set(UK, String(Date.now()));
     const req = new Request(APP + 'widget.js?t=' + Date.now()); req.timeoutInterval = 10;
     const src = await req.loadString();
@@ -614,9 +615,10 @@ async function updateSelf(force) {
     const theirs = (src.match(/const VERSION = '(v[\d.]+)'/) || [])[1];
     // only a whole QuickCal widget, and only newer (never back to an older one)
     if (!theirs || !src.includes('QuickCal widget for Scriptable') || !src.includes('async function updateSelf(') || num(theirs) <= num(VERSION)) return '';
-    let fm = FileManager.local();
-    try { const ic = FileManager.iCloud(); if (module.filename.startsWith(ic.documentsDirectory())) fm = ic; } catch (e) { /* no iCloud Drive */ }
+    // in iCloud Drive (Scriptable's usual place) or on the phone
+    const fm = /Mobile Documents/.test(module.filename) ? FileManager.iCloud() : FileManager.local();
     fm.writeString(module.filename, src);
+    if (fm.readString(module.filename) !== src) return '';
     return theirs;
   } catch (e) { return ''; } // offline: next time
 }
@@ -658,8 +660,8 @@ if (config.runsInWidget) {
 } else if (!config.runsInApp) {
   // from a Shortcut with "Run In App" off: no screens, just fresh data for the widget
   const err = Keychain.contains(KC) ? await reload() : 'Open the script in Scriptable once to add your key.';
-  await updateSelf();
-  Script.setShortcutOutput(err ? 'QuickCal: ' + err : 'QuickCal widget updated');
+  const newer = await updateSelf(true);
+  Script.setShortcutOutput((err ? 'QuickCal: ' + err : 'QuickCal widget updated') + (newer ? ' · new version ' + newer : ''));
 } else if (args.queryParameters && args.queryParameters.refresh) {
   // from the widget's ↻: fresh data now (a second or two); the widget redraws from it when you go back home.
   // Only a problem gets a message: when it worked, there's nothing to tap.

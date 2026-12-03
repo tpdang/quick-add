@@ -380,7 +380,6 @@
   .sheet { transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.85,.25,1); overscroll-behavior: contain; will-change: transform; }
   .sheet.open { transform: translateY(0); }
   .sheet.still { transition: none; animation: sheetin .24s ease-out; } @keyframes sheetin { from { opacity: 0; } }
-  .sheet { transition: transform .28s cubic-bezier(.2,.85,.25,1), bottom .25s cubic-bezier(.2,.85,.25,1); }
   .sheet.drag { transition: none; }
   .scrim:not(.open), .sheet:not(.open) { pointer-events: none; }
   .whenbtn { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 13px 14px; background: var(--bg); border-radius: 14px; font-size: 15px; font-weight: 600; text-align: left; }
@@ -699,7 +698,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.4.4';
+const APP_VERSION = 'v1.4.5';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1815,7 +1814,7 @@ function renderSheet() {
       'data-cal="' + esc(c.id) + '"', 'cal')).join('') + '</div>';
   }
   // place and description (events), notes (tasks)
-  h += '<div class="box"><label>Urgent <span style="margin-right:auto;margin-left:6px">‼️</span><input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
+  h += '<div class="box"><label>Urgent <span style="margin-right:auto;margin-left:8px;color:var(--red);font-weight:800">!</span><input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
   if (task) h += '<label>Starred <span style="color:#fdd663;margin-right:auto;margin-left:6px">★</span><input type="checkbox" id="shStar"' + (SH.star ? ' checked' : '') + '></label>';
   if (task) h += '<label class="tall"><span class="muted">Notes</span><textarea id="shNotes" rows="2" placeholder="Add notes">' + esc(SH.notes) + '</textarea></label>';
   else {
@@ -2652,7 +2651,7 @@ function tRow(it, r, o) {
   if (o.list && it.cal) sb.push('<span>' + esc(it.cal) + '</span>');
   if (it.rule && it.rule.freq && !o.done) sb.push('<span>↻ ' + esc(repText(it.rule, it.due || localYmd()).replace(/^e/, 'E')) + '</span>');
   if (o.parent) sb.push('<span>↳ ' + esc(o.parent) + '</span>');
-  if (it.notes) sb.push('<span class="tnote">' + esc(String(it.notes).split('\n')[0]) + '</span>');
+  if (it.notes) { const ls = String(it.notes).trim().split('\n'); sb.push('<span class="tnote">' + esc(ls[0]) + (ls.length > 1 ? ' …' : '') + '</span>'); }
   const grip = (o.done ? '' : '<button class="tstar' + (it.star ? ' on' : '') + (Date.now() - (it._starPop || 0) < 600 ? ' pop' : '') + '" data-star="' + r + '" aria-label="' + (it.star ? 'Unstar' : 'Star') + '">' + (it.star ? '★' : '☆') + '</button>') +
     (o.grip && !it.pending ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '');
   return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(it.id) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') +
@@ -2843,7 +2842,7 @@ function taskDrag(e) {
     unit.style.transition = 'none'; unit.style.transform = 'translateY(' + dy + 'px)';
   };
   const chipAt = () => { const el = document.elementFromPoint(X, Y), c = el && el.closest('#tChips [data-tl]'); if (!c) return null;
-    const id = c.dataset.tl; return id === 'all' || id.startsWith('newlist') || id === it.l || (id === 'urgent' && it.urgent) ? null : c; };
+    const id = c.dataset.tl; return id === 'all' || id.startsWith('newlist') || id === it.l || (id === 'urgent' && it.urgent) || (id === 'star' && it.star) ? null : c; };
   const toPill = () => { // the row shrinks into a pill under your finger
     const r = unit.querySelector('.tsw').getBoundingClientRect();
     pill = document.createElement('div'); pill.className = 'dragpill'; pill.textContent = it.name;
@@ -2921,6 +2920,7 @@ function taskDrag(e) {
         setTimeout(() => p.remove(), 240);
         finish();
         if (target.dataset.tl === 'urgent') taskEdit(it, { urgent: true }, 'Urgent: ' + it.name);
+        else if (target.dataset.tl === 'star') { it._starPop = Date.now(); taskEdit(it, { star: true }, 'Starred: ' + it.name); }
         else { const l = tLists().find(x => x.id === target.dataset.tl); if (l) moveToList(it, l); }
         return;
       }
@@ -3255,7 +3255,7 @@ function liftBar(lift) {
   const tr = lift ? 'translateY(' + -lift + 'px)' : '';
   ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
   const sh = $('sheet'), vv = window.visualViewport;
-  sh.style.bottom = lift ? lift + 'px' : ''; sh.style.maxHeight = lift && vv ? Math.round(vv.height - 8) + 'px' : '';
+  sh.style.paddingBottom = lift ? (lift + 22) + 'px' : ''; sh.style.maxHeight = lift && vv ? Math.round(vv.height + lift - 8) + 'px' : '';
 }
 // The keyboard starts going away when the box lets go: the bar starts down with it (unless another box took over).
 $('ask').addEventListener('blur', () => setTimeout(() => {
