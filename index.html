@@ -699,7 +699,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.4.3';
+const APP_VERSION = 'v1.4.4';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1439,9 +1439,10 @@ async function setDone(it, done) {
   if (done) it.doneAt = Date.now();
   // a repeating task: its next one, at once (Google gets it when Google has the tick)
   let nx = null;
-  if (done && it.k === 'task' && it.every && !it._nextLocal) {
-    const nd = nextDue(it.every, it.due);
-    nx = it._nextLocal = { k: 'task', pending: true, id: 'pending' + (++PN), l: it.l, cal: it.cal, name: it.name, urgent: it.urgent, star: it.star, every: it.every, notes: it.notes,
+  const nd = done && it.k === 'task' && it.rule && !it._nextLocal && +it.rule.times !== 1 ? nextDue(it.rule, it.due) : null;
+  if (nd) {
+    const nr = Object.assign({}, it.rule); if (nr.times) nr.times--;
+    nx = it._nextLocal = { k: 'task', pending: true, id: 'pending' + (++PN), l: it.l, cal: it.cal, name: it.name, urgent: it.urgent, star: it.star, rule: nr, notes: it.notes,
       due: nd, minutes: it.minutes, done: false, sort: it.sort, t1: it.t1, when: relDay(nd), parent: it.parent, pos: it.pos };
     nx._ready = new Promise((res, rej) => { nx._res = res; nx._rej = rej; }); nx._ready.catch(() => {});
     PENDING.push(nx); if (TASKS) TASKS.items.push(nx);
@@ -1522,13 +1523,13 @@ function preview(text) {
   if (!cal) cal = (META && META.calendars || []).find(c => c.id === d.cal) || (META && META.calendars || [])[0] || null;
   const listSaid = !!list;
   if (!list) list = (META && META.lists || []).find(l => l.id === d.list) || (META && META.lists || [])[0] || null;
-  const every = rep ? everyOf(rep.rule) : ''; // "task water plants every day": a task that comes back (other repeats: an event series)
-  const out = { kind: isTask && (!rep || every) ? 'task' : 'event', every, name, urgent, cal, list, listSaid, r, hasDate: r.hasDate, hasTime: r.hasTime };
+  const out = { kind: isTask ? 'task' : 'event', rule: null, name, urgent, cal, list, listSaid, r, hasDate: r.hasDate, hasTime: r.hasTime };
   if (rep) {
     const rule = JSON.parse(JSON.stringify(rep.rule)), first = firstOccurrence_(rule, r);
     repeatEnd_(rule, first);
     if (rule.freq === 'weekly' && !rule.days) rule.days = [dow(first)];
     out.repeat = repeatLabel_(rule, first); out.date = first; out.hasDate = true;
+    if (isTask) out.rule = { freq: rule.freq, interval: rule.interval || 1, days: rule.days || [], until: rule.until || '', times: rule.times || 0 }; // "task water plants every day": a task that comes back
   } else if (r.hasDate) out.date = r.date;
   else if (r.hasTime) out.date = r.start > r.nowMin ? r.today : addDays(r.today, 1);
   return out;
@@ -1559,7 +1560,7 @@ function plan(raw) {
   raw = pinToSlot(raw, c);
   let p = preview(raw);
   // the Tasks view adds tasks (to the list you're looking at; on Urgent, urgent ones), unless it's a repeat
-  if (MODE === 'tasks' && p && p.kind === 'event' && (!p.repeat || p.every)) { raw = 'task ' + raw; p = preview(raw); }
+  if (MODE === 'tasks' && p && p.kind === 'event') { raw = 'task ' + raw; p = preview(raw); }
   if (MODE === 'tasks' && p && p.kind === 'task') {
     if (TLIST === 'urgent' && !p.urgent) { raw = 'urgent ' + raw; p = preview(raw); }
     const tl = !p.listSaid && tLists().find(l => l.id === TLIST && !l.id.startsWith('newlist'));
@@ -1615,7 +1616,7 @@ function pendingItem(pl, raw) {
   const name = p.name || raw;
   if (p.kind === 'task') {
     return { k: 'task', pending: true, id: 'pending' + (++PN), l: p.list && p.list.id, cal: p.list ? p.list.name : '', name, urgent: p.urgent,
-      due: ymd || null, minutes: s, done: false, every: p.every || '', star: MODE === 'tasks' && TLIST === 'star', sort: s == null ? 1440 : s, t1: s == null ? '' : fmtMin(s), when: ymd ? relDay(ymd) : 'No date', notes: '' };
+      due: ymd || null, minutes: s, done: false, rule: p.rule || null, star: MODE === 'tasks' && TLIST === 'star', sort: s == null ? 1440 : s, t1: s == null ? '' : fmtMin(s), when: ymd ? relDay(ymd) : 'No date', notes: '' };
   }
   const allDay = s == null || !!p.r.allDay;
   let e = allDay ? null : p.r.end != null ? p.r.end : s + (p.r.duration || 60);
@@ -1713,11 +1714,12 @@ function openSheet(it) {
   const task = it.k === 'task';
   const sp = task ? null : (it.allDay ? null : { s: it.startMin, e: it.endMin });
   SH = task
-    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false, star: !!it.star, every: it.every || '' }
+    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: false, star: !!it.star, rep: repIn(it.rule) }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
         urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: false, endMode: store.get('qa-endmode', false),
         endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null,
         rep: it.rep && !it.isNew ? undefined : null, rep0: 'null' }; // (a repeating one: how it repeats comes from Google)
+  if (task) SH.rep0 = JSON.stringify(repOut(SH.rep));
   renderSheet();
   openPanel();
   if (!task && it.rep && !it.isNew) loadRep(it);
@@ -1734,7 +1736,6 @@ function daysFrom(a, b) { return Math.round((dateOf(b) - dateOf(a)) / 864e5); }
 function whenText() { return whenBase() + repShort(); }
 /** " · ↻ weekly", " · ↻ every 2 weeks" (nothing when it doesn't repeat) */
 function repShort() {
-  if (CUR.k === 'task') return SH.every ? ' · ↻ ' + EVERY[SH.every].toLowerCase() : '';
   const rp = SH.rep;
   if (rp === undefined) return ' · ↻';
   if (!rp) return '';
@@ -1799,8 +1800,7 @@ function renderSheet() {
     }
   }
   // Repeat: inside When too
-  if (task) f += '<span class="lab">Repeat</span><div class="opts">' + [['', 'Never']].concat(Object.keys(EVERY).map(k => [k, EVERY[k]])).map(([k, lab]) => opt(lab, (SH.every || '') === k, 'data-every="' + k + '"', 'cal')).join('') + '</div>';
-  else f += '<div id="shRep">' + repHtml() + '</div>';
+  f += '<div id="shRep">' + repHtml() + '</div>';
   f += '<div style="height:6px"></div>';
   h += '<button class="whenbtn' + (SH.when ? ' open' : '') + '" id="shWhen"><span class="wl">When</span><span id="shWhenTx">' + esc(whenText()) + '</span><span class="chev" aria-hidden="true">›</span></button>' +
     '<div class="fold' + (SH.when ? ' open' : '') + '" id="shFold"><div class="foldin">' + f + '</div></div>';
@@ -1815,7 +1815,7 @@ function renderSheet() {
       'data-cal="' + esc(c.id) + '"', 'cal')).join('') + '</div>';
   }
   // place and description (events), notes (tasks)
-  h += '<div class="box"><label>Urgent<input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
+  h += '<div class="box"><label>Urgent <span style="margin-right:auto;margin-left:6px">‼️</span><input type="checkbox" id="shUrg"' + (SH.urgent ? ' checked' : '') + '></label>';
   if (task) h += '<label>Starred <span style="color:#fdd663;margin-right:auto;margin-left:6px">★</span><input type="checkbox" id="shStar"' + (SH.star ? ' checked' : '') + '></label>';
   if (task) h += '<label class="tall"><span class="muted">Notes</span><textarea id="shNotes" rows="2" placeholder="Add notes">' + esc(SH.notes) + '</textarea></label>';
   else {
@@ -2002,7 +2002,7 @@ function applyLocal(it, S, descChanged) {
     if (o && o !== it) { if (o.pos && !it.pos) it.pos = o.pos; if (o.parent && !it.parent) it.parent = o.parent; TASKS.items[i] = it; }
   }
   if (it.k === 'task') {
-    it.due = S.date || null; it.minutes = S.time; if (S.star !== undefined) it.star = !!S.star; if (S.every !== undefined) it.every = S.every || ''; it.notes = S.notes; it.sort = S.time == null ? 1440 : S.time; it.t1 = S.time == null ? '' : fmtMin(S.time);
+    it.due = S.date || null; it.minutes = S.time; if (S.star !== undefined) it.star = !!S.star; if (S.rep !== undefined) it.rule = S.rep ? repOut(S.rep) : null; it.notes = S.notes; it.sort = S.time == null ? 1440 : S.time; it.t1 = S.time == null ? '' : fmtMin(S.time);
     if (S.list !== it.l) { const l = ((META && META.lists) || []).find(x => x.id === S.list); it.l = S.list; if (l) it.cal = l.name; }
     if (it.late && (!it.due || it.due >= localYmd())) { delete it.late; if (META) META.overdueItems = (META.overdueItems || []).filter(i => i.id !== it.id); }
     insertLocal(it, it.due);
@@ -2025,11 +2025,11 @@ function saveSheet() {
   // a description is sent only when you changed it (the quick first load doesn't have them)
   const descChanged = !task && S.desc !== (it.notes || '') && (it.notes !== undefined || S.desc.trim() !== '');
   const fields = task
-    ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, star: !!S.star, every: S.every || '', toList: S.list !== it.l ? S.list : '' }
+    ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, star: !!S.star, toList: S.list !== it.l ? S.list : '' }
     : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, endDate: S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : '', start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
-  const repChanged = !task && S.rep !== undefined && JSON.stringify(repOut(S.rep)) !== S.rep0;
-  if (repChanged) fields.repeat = S.rep ? repOut(S.rep) : 'none';
+  const repChanged = S.rep !== undefined && JSON.stringify(repOut(S.rep)) !== S.rep0;
+  if (repChanged) fields[task ? 'rule' : 'repeat'] = S.rep ? repOut(S.rep) : 'none';
   const fromLink = it.fromLink;
   closeSheet();
   if (fromLink) goHome();
@@ -2038,14 +2038,14 @@ function saveSheet() {
   // that save waits for this one, then goes to where this one left it (a new time, or another calendar).
   if (!item._srv && !item.pending) item._srv = itemArgs(item);
   if (local) applyLocal(local, S, descChanged);
-  if (local && repChanged) { repLocal(local, S.rep); render(); }
+  if (local && repChanged && !task) { repLocal(local, S.rep); render(); }
   const p = (item._saving || whenReal(item)).catch(() => {})
     .then(() => api(task ? 'editTask' : 'editEvent', Object.assign({}, item._srv || itemArgs(item), fields)))
     .then(r => { if (r && r.item) item._srv = itemArgs(r.item); return r; });
   item._saving = p;
   const settle = () => { if (item._saving === p) { item._saving = null; item._srv = null; } };
   p.then(settle, settle);
-  background(p, 'Saved: ' + name + (repChanged ? S.rep ? ' · repeats ' + repText(S.rep, S.date) : ' · stops repeating after this one' : ''));
+  background(p, 'Saved: ' + name + (repChanged ? S.rep ? ' · repeats ' + repText(S.rep, S.date || localYmd()) : task ? ' · doesn\'t repeat' : ' · stops repeating after this one' : ''));
 }
 // ---------- an event's Repeat (Google's custom repeat) ----------
 const RUNIT = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
@@ -2112,7 +2112,9 @@ function repClick(d) {
       rp = Object.assign({ interval: 1, days: [], nth: 0, ends: 'never', until: '', times: 13 }, rp || {}, { freq: d.rf });
       if (d.rf === 'weekly' && !rp.days.length) rp.days = [dow(y)];
     }
-    const open = !SH.rep && rp; SH.rep = rp; renderRep();
+    const open = !SH.rep && rp; SH.rep = rp;
+    if (rp && CUR.k === 'task' && !SH.date) { readSheetInputs(); SH.date = localYmd(); renderSheet(); return; } // (a repeat starts on a day: today, unless you pick one)
+    renderRep();
     if (open) { const b = $('shRep').querySelector('.rpbox'); if (b) setTimeout(() => b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); }
     return;
   }
@@ -2125,13 +2127,17 @@ function repClick(d) {
   renderRep();
 }
 /** How a repeating event repeats, from Google, into the open sheet. */
+/** A repeat as the script gives it ({freq, interval, days, nth, wd, until, times}) -> the sheet's (with ends), or null. */
+function repIn(g) {
+  return g && g.freq ? { freq: g.freq, interval: g.interval || 1, days: (g.days || []).slice(), nth: g.nth || 0, wd: g.wd || 0,
+    ends: g.until ? 'on' : g.times ? 'after' : 'never', until: g.until || '', times: g.times || 13 } : null;
+}
 function loadRep(it) {
   whenReal(it).then(() => api('eventRepeat', itemArgs(it))).then(r => {
     if (CUR !== it || !SH || SH.rep !== undefined) return;
     const g = r.rule;
     SH.repOdd = !!(g && g.odd);
-    SH.rep = g && g.freq ? { freq: g.freq, interval: g.interval || 1, days: g.days || [], nth: g.nth || 0, wd: g.wd || 0,
-      ends: g.until ? 'on' : g.times ? 'after' : 'never', until: g.until || '', times: g.times || 13 } : null;
+    SH.rep = repIn(g);
     SH.rep0 = JSON.stringify(repOut(SH.rep));
     renderRep();
   }, () => { if (CUR === it && SH && SH.rep === undefined) { SH.rep = null; SH.rep0 = 'null'; SH.repOdd = true; renderRep(); } });
@@ -2201,7 +2207,7 @@ function newItem() {
   if (MODE === 'tasks') {
     const lists = tLists(), d = (META && META.defaults) || {};
     const l = lists.find(x => x.id === TLIST) || lists.find(x => x.id === d.list) || lists[0] || { id: '', name: '' };
-    openSheet({ k: 'task', isNew: true, id: '', l: l.id, cal: l.name, name: '', urgent: TLIST === 'urgent', star: TLIST === 'star', every: '', notes: '', due: null, minutes: null, done: false });
+    openSheet({ k: 'task', isNew: true, id: '', l: l.id, cal: l.name, name: '', urgent: TLIST === 'urgent', star: TLIST === 'star', rule: null, notes: '', due: null, minutes: null, done: false });
   } else {
     const y = CTX ? CTX.ymd : SEL, m = CTX && CTX.min != null ? CTX.min : y === localYmd() ? Math.min(22 * 60, Math.ceil((nowMin() + 1) / 60) * 60) : 9 * 60;
     const cals = (META && META.calendars) || [], d = (META && META.defaults) || {}, c = cals.find(x => x.id === d.cal) || cals[0] || { id: '', name: '', color: '#a8c7fa' };
@@ -2217,7 +2223,7 @@ function createNew(stub, S) {
   if (task) {
     const l = tLists().find(x => x.id === S.list) || { name: stub.cal };
     const mins = S.date ? S.time : null;
-    it = { k: 'task', pending: true, id: 'pending' + (++PN), l: S.list, cal: l.name, name, urgent: !!S.urgent, star: !!S.star, every: S.every || '', notes: S.notes || '',
+    it = { k: 'task', pending: true, id: 'pending' + (++PN), l: S.list, cal: l.name, name, urgent: !!S.urgent, star: !!S.star, rule: S.rep ? repOut(S.rep) : null, notes: S.notes || '',
       due: S.date || null, minutes: mins, done: false, pos: '', sort: mins == null ? 1440 : mins, t1: mins == null ? '' : fmtMin(mins), when: S.date ? relDay(S.date) : 'No date' };
     if (TASKS) TASKS.items.push(it);
   } else {
@@ -2233,7 +2239,7 @@ function createNew(stub, S) {
   it._ready = new Promise((res, rej) => { it._res = res; it._rej = rej; }); it._ready.catch(() => {});
   smooth(); render();
   const fields = task
-    ? { name, list: S.list, date: S.date || '', time: S.date ? hhmm(S.time) : '', notes: S.notes || '', urgent: !!S.urgent, star: !!S.star, every: S.every || '' }
+    ? { name, list: S.list, date: S.date || '', time: S.date ? hhmm(S.time) : '', notes: S.notes || '', urgent: !!S.urgent, star: !!S.star, rule: S.rep ? repOut(S.rep) : '' }
     : { title: name, urgent: !!S.urgent, cal: S.cal, date: S.date, allDay: !!S.allDay, endDate: S.allDay ? last0(S) : '', start: S.allDay ? '' : hhmm(S.time),
         end: S.allDay ? '' : hhmm(((S.time || 0) + S.len) % 1440), location: S.loc || '', description: S.desc || '', repeat: S.rep ? repOut(S.rep) : '' };
   if (!task && S.rep) { repLocal(it, S.rep); render(); }
@@ -2544,31 +2550,32 @@ function twins(it) {
 function tShown(it) { return TLIST === 'all' || (TLIST === 'urgent' ? !!it.urgent : TLIST === 'star' ? !!it.star : it.l === TLIST); }
 const EVERY = { d1: 'Every day', wd: 'Weekdays', w1: 'Every week', w2: 'Every 2 weeks', m1: 'Every month', y1: 'Every year' };
 /** A repeating task's next day (as the script's nextDue_ works it out): after its due day, and not before today. */
-function nextDue(every, due) {
-  const today = localYmd();
-  const step = y => {
-    if (every === 'd1') return addDays(y, 1);
-    if (every === 'wd') { let n = addDays(y, 1); while (dow(n) > 5) n = addDays(n, 1); return n; }
-    if (every === 'w1') return addDays(y, 7);
-    if (every === 'w2') return addDays(y, 14);
-    let [yr, mo, d] = y.split('-').map(Number);
-    if (every === 'm1') { mo++; if (mo > 12) { mo = 1; yr++; } } else yr++;
-    return yr + '-' + pad2(mo) + '-' + pad2(Math.min(d, new Date(Date.UTC(yr, mo, 0)).getUTCDate()));
-  };
-  let n = step(due || today);
-  for (let i = 0; n < today && i < 400; i++) n = step(n);
-  return n;
+/** The nth (1..4, or -1: last) weekday wd (1 Mon .. 7 Sun) of a month. */
+function nthWeekday(yr, mo, wd, nth) {
+  const last = new Date(yr, mo, 0).getDate(), ym = yr + '-' + pad2(mo) + '-';
+  let d;
+  if (nth > 0) { d = 1 + (wd - dow(ym + '01') + 7) % 7 + (nth - 1) * 7; while (d > last) d -= 7; }
+  else d = last - (dow(ym + pad2(last)) - wd + 7) % 7;
+  return ym + pad2(d);
 }
-/** A repeat a task can keep ('d1' ... 'y1'), or '' (it's a repeating event): as the script's everyOf_. */
-function everyOf(rule) {
-  if (!rule || rule.until || rule.times || rule.forN) return '';
-  const iv = rule.interval || 1, days = rule.days || [];
-  if (rule.freq === 'daily' && iv === 1) return 'd1';
-  if (rule.freq === 'weekly' && iv === 1 && days.join() === '1,2,3,4,5') return 'wd';
-  if (rule.freq === 'weekly' && days.length <= 1) return iv === 1 ? 'w1' : iv === 2 ? 'w2' : '';
-  if (rule.freq === 'monthly' && iv === 1) return 'm1';
-  if (rule.freq === 'yearly' && iv === 1) return 'y1';
-  return '';
+/** A repeating task's next day (as the script's nextDue_ works it out): after its due day, not before today; null past its end. */
+function nextDue(rule, due) {
+  const today = localYmd(), iv = Math.max(1, +rule.interval || 1), from = due || today, d0 = +from.slice(8);
+  const step = y => {
+    if (rule.freq === 'daily') return addDays(y, iv);
+    if (rule.freq === 'weekly') {
+      const days = rule.days && rule.days.length ? rule.days.map(Number) : [dow(from)], m0 = mondayOf(from);
+      for (let n = addDays(y, 1), i = 0; i < 7 * iv + 7; i++, n = addDays(n, 1)) if (days.includes(dow(n)) && Math.round(daysFrom(m0, mondayOf(n)) / 7) % iv === 0) return n;
+      return addDays(y, 7 * iv);
+    }
+    let [yr, mo] = y.split('-').map(Number);
+    if (rule.freq === 'monthly') { mo += iv; while (mo > 12) { mo -= 12; yr++; } } else yr += iv;
+    if (rule.freq === 'monthly' && +rule.nth) return nthWeekday(yr, mo, +rule.wd || dow(from), +rule.nth);
+    return yr + '-' + pad2(mo) + '-' + pad2(Math.min(d0, new Date(yr, mo, 0).getDate()));
+  };
+  let n = step(from);
+  for (let i = 0; n < today && i < 400; i++) n = step(n);
+  return rule.until && n > rule.until ? null : n;
 }
 const TGROUPS = [['late', 'Overdue'], ['today', 'Today'], ['tom', 'Tomorrow'], ['week', 'Next 7 days'], ['later', 'Later'], ['nodate', 'No date']];
 function tGroup(it, today) {
@@ -2643,7 +2650,7 @@ function tRow(it, r, o) {
   else if (it.minutes != null && it.due) sb.push('<span>' + fmtMin(it.minutes) + '</span>');
   if (snoozedUntil(it)) sb.push('<span>💤 until ' + esc(snoozeWhen(it.snooze)) + '</span>');
   if (o.list && it.cal) sb.push('<span>' + esc(it.cal) + '</span>');
-  if (it.every && !o.done) sb.push('<span>↻ ' + esc(EVERY[it.every] || 'Repeats') + '</span>');
+  if (it.rule && it.rule.freq && !o.done) sb.push('<span>↻ ' + esc(repText(it.rule, it.due || localYmd()).replace(/^e/, 'E')) + '</span>');
   if (o.parent) sb.push('<span>↳ ' + esc(o.parent) + '</span>');
   if (it.notes) sb.push('<span class="tnote">' + esc(String(it.notes).split('\n')[0]) + '</span>');
   const grip = (o.done ? '' : '<button class="tstar' + (it.star ? ' on' : '') + (Date.now() - (it._starPop || 0) < 600 ? ' pop' : '') + '" data-star="' + r + '" aria-label="' + (it.star ? 'Unstar' : 'Star') + '">' + (it.star ? '★' : '☆') + '</button>') +
@@ -2940,9 +2947,9 @@ function taskDrag(e) {
 /** Changes a task from the Tasks view (a new day, list or urgent), shown at once; Google catches up behind it. */
 function taskEdit(it, change, okText) {
   if (!it) return;
-  const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l, star: !!it.star, every: it.every || '' }, change);
+  const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l, star: !!it.star }, change);
   if (!S.date) S.time = null;
-  const fields = { name: S.name, date: S.date, time: hhmm(S.time), urgent: S.urgent, star: !!S.star, every: S.every || '', toList: S.list !== it.l ? S.list : '' }; // (notes: left as they are)
+  const fields = { name: S.name, date: S.date, time: hhmm(S.time), urgent: S.urgent, star: !!S.star, toList: S.list !== it.l ? S.list : '' }; // (notes and repeat: left as they are)
   if (!it._srv && !it.pending) it._srv = itemArgs(it);
   smooth();
   if (canMorph()) morph(() => applyLocal(it, S)); else applyLocal(it, S);
