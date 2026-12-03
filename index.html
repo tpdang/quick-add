@@ -304,6 +304,10 @@
   .dragpill.on.dcard { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; border-radius: 12px; background: #3c4a5c; }
   .dragpill.dcard b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .dragpill.dcard small { font-size: 12px; font-weight: 600; color: var(--blue); }
+  /* an item held in the days: where it was stays as an outline (drop it there to put it back exactly) */
+  #days { -webkit-touch-callout: none; }
+  #days .dragsrc { opacity: .4; outline: 2px dashed var(--blue); outline-offset: -2px; transition: opacity .15s; }
+  .dragpill.on.dcard.back { background: #2f3b2f; } .dragpill.on.dcard.back small { color: var(--green); }
   .dragpill.on.dcard.cancel { background: #3c3c3f; } .dragpill.dcard.cancel small { color: var(--muted); }
   .free { transition: min-height .22s cubic-bezier(.2,.8,.2,1), background-color .2s, border-color .2s; }
   .free.dropgap { min-height: 170px; border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); }
@@ -698,7 +702,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.4.5';
+const APP_VERSION = 'v1.4.6';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -2779,31 +2783,11 @@ function taskDrag(e) {
   // finger opens up, so it's easy to aim); hold at the left or right edge for the day before or after; over the
   // day's top card: that day, no time; above the days: put back.
   const placeCard = () => { Object.assign(card.style, { width: '230px', height: '50px', left: Math.max(6, Math.min(innerWidth - 236, X - 70)) + 'px', top: (Y - 78) + 'px' }); };
-  const dayTarget = () => {
-    const daysTop = $('days').getBoundingClientRect().top;
-    if (Y < daysTop - 8) return { cancel: true };
-    const el = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, X)), Y);
-    const col = (el && el.closest('#days .col')) || [...$('days').children].find(c => { const b = c.getBoundingClientRect(); return X >= b.left && X < b.right; });
-    if (!col) return { cancel: true };
-    const y = col.dataset.col, tl = col.querySelector('.tl');
-    if (!tl || Y < tl.getBoundingClientRect().top) return { ymd: y, min: null };
-    const ents = [...tl.querySelectorAll(':scope > .ent')].map(en => {
-      const f = en.querySelector(':scope > [data-free]'), c = en.querySelector(':scope > .it[data-r]');
-      let s = null, e2 = null;
-      if (f) s = +f.dataset.free.split('|')[1];
-      else if (c) { const i = rowItem(c.dataset.r), sp = i && spanIn(i, y); if (sp) { s = sp.s; e2 = sp.e; } }
-      return { f, s, e: e2, r: en.getBoundingClientRect() };
-    }).filter(x => x.s != null);
-    ents.forEach((x, i) => { if (x.e == null) x.e = i + 1 < ents.length ? Math.max(x.s + 15, ents[i + 1].s) : 1440; });
-    const hit = ents.find(x => Y >= x.r.top && Y < x.r.bottom);
-    let min;
-    if (hit) min = hit.s + (Y - hit.r.top) / Math.max(1, hit.r.height) * (hit.e - hit.s);
-    else { const after = ents.find(x => x.r.top > Y); min = after ? after.s : ents.length ? ents[ents.length - 1].e - 15 : 9 * 60; }
-    return { ymd: y, min: Math.max(0, Math.min(1425, Math.round(min / 15) * 15)), gap: hit && hit.f };
-  };
+  const dayTarget = () => dayAt(X, Y);
+  let lastT = null; // (what the card says is where it goes: the opened-up gap moves things under the finger)
   const dayMove = () => {
     placeCard();
-    const t = dayTarget();
+    const t = lastT = dayTarget();
     document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
     if (t.gap) t.gap.classList.add('dropgap');
     card.querySelector('small').textContent = t.cancel ? 'Let go to put it back' : relDay(t.ymd) + (t.min == null ? ' · no time' : ' · ' + fmtMin(t.min));
@@ -2822,7 +2806,7 @@ function taskDrag(e) {
   };
   const dayDrop = ev => {
     clearTimeout(edgeT);
-    const t = ev && ev.type === 'pointerup' ? dayTarget() : { cancel: true };
+    const t = ev && ev.type === 'pointerup' ? lastT || dayTarget() : { cancel: true };
     document.querySelectorAll('#days .free.dropgap').forEach(f => f.classList.remove('dropgap'));
     const c = card; card = null; c.classList.remove('live'); Object.assign(c.style, { opacity: '0', transform: 'scale(.92)' }); setTimeout(() => c.remove(), 230);
     unit.classList.remove('drag'); unit.style.transition = ''; unit.style.opacity = ''; unit.style.transform = '';
@@ -2945,7 +2929,7 @@ function taskDrag(e) {
   raf = requestAnimationFrame(tick);
 }
 /** Changes a task from the Tasks view (a new day, list or urgent), shown at once; Google catches up behind it. */
-function taskEdit(it, change, okText) {
+function taskEdit(it, change, okText, onUndo) {
   if (!it) return;
   const S = Object.assign({ name: it.name, urgent: !!it.urgent, date: it.due || '', time: it.minutes, notes: it.notes || '', list: it.l, star: !!it.star }, change);
   if (!S.date) S.time = null;
@@ -2959,8 +2943,134 @@ function taskEdit(it, change, okText) {
   it._saving = p;
   const settle = () => { if (it._saving === p) { it._saving = null; it._srv = null; } };
   p.then(settle, settle);
-  background(p, okText);
+  background(p, okText, onUndo);
 }
+/**
+ * Where a finger is over the days: {cancel} above them; {ymd, min: null} over a day's top card; else {ymd, min (to 15
+ * minutes), gap (the free slot under it)}. The time comes from the rows of that day's timeline.
+ */
+function dayAt(X, Y) {
+  const daysTop = $('days').getBoundingClientRect().top;
+  if (Y < daysTop - 8) return { cancel: true };
+  const el = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, X)), Y);
+  const col = (el && el.closest('#days .col')) || [...$('days').children].find(c => { const b = c.getBoundingClientRect(); return X >= b.left && X < b.right; });
+  if (!col) return { cancel: true };
+  const y = col.dataset.col, tl = col.querySelector('.tl');
+  if (!tl || Y < tl.getBoundingClientRect().top) return { ymd: y, min: null };
+  const ents = [...tl.querySelectorAll(':scope > .ent')].map(en => {
+    const f = en.querySelector(':scope > [data-free]'), c = en.querySelector(':scope > .it[data-r]');
+    let s = null, e2 = null;
+    if (f) s = +f.dataset.free.split('|')[1];
+    else if (c) { const i = rowItem(c.dataset.r), sp = i && spanIn(i, y); if (sp) { s = sp.s; e2 = sp.e; } }
+    return { f, s, e: e2, r: en.getBoundingClientRect() };
+  }).filter(x => x.s != null);
+  ents.forEach((x, i) => { if (x.e == null) x.e = i + 1 < ents.length ? Math.max(x.s + 15, ents[i + 1].s) : 1440; });
+  const hit = ents.find(x => Y >= x.r.top && Y < x.r.bottom);
+  let min;
+  if (hit) min = hit.s + (Y - hit.r.top) / Math.max(1, hit.r.height) * (hit.e - hit.s);
+  else { const after = ents.find(x => x.r.top > Y); min = after ? after.s : ents.length ? ents[ents.length - 1].e - 15 : 9 * 60; }
+  return { ymd: y, min: Math.max(0, Math.min(1425, Math.round(min / 15) * 15)), gap: hit && hit.f };
+}
+
+/** An event to another day or time (its length kept), at once; Google follows. */
+function eventMove(it, ymd, min, okText, onUndo) {
+  const allDay = !!it.allDay, len = allDay ? 0 : Math.max(5, Math.round((it.end - it.st) / 60000));
+  const span = allDay ? Math.max(0, Math.round((it.end - it.st) / 864e5) - 1) : 0;
+  const S = { name: it.name, urgent: !!it.urgent, date: ymd, time: allDay ? null : min, len, allDay, endDate: allDay ? addDays(ymd, span) : null,
+    cal: it.c, loc: it.location || '', desc: it.notes || '' };
+  const fields = { title: (S.urgent ? '! ' : '') + S.name, date: ymd, allDay, endDate: allDay ? S.endDate : '', start: allDay ? '' : hhmm(min), end: allDay ? '' : hhmm((min + len) % 1440), toCal: '' };
+  if (!it._srv && !it.pending) it._srv = itemArgs(it);
+  smooth();
+  if (canMorph()) morph(() => applyLocal(it, S, false)); else applyLocal(it, S, false);
+  const p = (it._saving || whenReal(it)).catch(() => {})
+    .then(() => api('editEvent', Object.assign({}, it._srv || itemArgs(it), fields)))
+    .then(r => { if (r && r.item) it._srv = itemArgs(r.item); return r; });
+  it._saving = p;
+  const settle = () => { if (it._saving === p) { it._saving = null; it._srv = null; } };
+  p.then(settle, settle);
+  background(p, okText, onUndo);
+}
+
+// ---------- hold an event (or a task) in the days, then drag it anywhere ----------
+// Hold it a moment: it lifts, a card follows your finger saying where it goes (the free time under your finger opens
+// up), and where it was stays as an outline. Let go on the outline: back exactly where it was. Above the days: put
+// back. Hold at the left or right edge: the day before or after. The message after a move has Undo (back exactly).
+const DR = { t: 0, on: false };
+document.addEventListener('touchmove', e => { if (DR.on) e.preventDefault(); }, { passive: false });
+$('days').addEventListener('pointerdown', e => {
+  if (DR.on || SW.drag || e.button > 0) return;
+  const el = e.target.closest('.it[data-r], .kid[data-r]');
+  if (!el || e.target.closest('[data-ck]')) return;
+  const it = rowItem(el.dataset.r);
+  if (!it || it.ghost || (it.k === 'task' && it.done)) return;
+  const x0 = e.clientX, y0 = e.clientY, pid = e.pointerId;
+  const off = () => { clearTimeout(DR.t); removeEventListener('pointermove', pre); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
+  const pre = ev => { if (ev.pointerId === pid && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) off(); }; // a scroll, not a hold
+  addEventListener('pointermove', pre); addEventListener('pointerup', off); addEventListener('pointercancel', off);
+  DR.t = setTimeout(() => { off(); holdDrag(it, el, x0, y0, pid); }, 420);
+});
+function holdDrag(it, src, X, Y, pid) {
+  DR.on = true; SW.drag = true; LP.fired = Date.now(); TRAY = null;
+  const isEv = it.k === 'event', len = isEv && !it.allDay ? Math.max(5, Math.round((it.end - it.st) / 60000)) : 0;
+  const orig = isEv ? { ymd: it.date, min: it.allDay ? null : it.startMin } : { ymd: it.due || '', min: it.minutes };
+  src.classList.add('dragsrc');
+  const b0 = src.getBoundingClientRect();
+  const card = document.createElement('div'); card.className = 'dragpill on dcard'; card.innerHTML = '<b></b><small></small>';
+  card.querySelector('b').textContent = it.name;
+  if (isEv) card.style.borderLeft = '4px solid ' + calColor(it);
+  Object.assign(card.style, { left: b0.left + 'px', top: b0.top + 'px', width: b0.width + 'px', height: Math.min(b0.height, 70) + 'px' });
+  document.body.appendChild(card); card.offsetHeight;
+  setTimeout(() => { if (card.isConnected) card.classList.add('live'); }, 230);
+  let raf = 0, edgeT = 0, t = null;
+  const target = () => {
+    const sr = src.isConnected ? src.getBoundingClientRect() : null;
+    if (sr && sr.width && X >= sr.left && X <= sr.right && Y >= sr.top && Y <= sr.bottom) return { back: true }; // on its outline
+    const a = dayAt(X, Y);
+    if (a.cancel) return a;
+    if (it.allDay) a.min = null; // (an all-day event: just the day)
+    else if (a.min == null) { if (isEv) { a.min = orig.min; a.same = true; } } // over a day's top card: that day (an event keeps its time)
+    else if (a.ymd === orig.ymd && orig.min != null && Math.abs(a.min - orig.min) <= 10) return { back: true }; // (its own time, exactly)
+    if (a.ymd === orig.ymd && a.min === orig.min) return { back: true };
+    return a;
+  };
+  const label = a => a.back ? 'Back where it was' : a.cancel ? 'Let go to put it back'
+    : relDay(a.ymd) + ' · ' + (it.allDay ? 'all day' : a.min == null ? 'no time' : fmtMin(a.min) + (isEv ? '–' + fmtMin(a.min + len) : '') + (a.same ? ' (same time)' : ''));
+  const move = () => {
+    Object.assign(card.style, { width: '240px', height: '52px', left: Math.max(6, Math.min(innerWidth - 246, X - 80)) + 'px', top: (Y - 84) + 'px' });
+    t = target();
+    document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
+    if (t.gap) t.gap.classList.add('dropgap');
+    card.querySelector('small').textContent = label(t);
+    card.classList.toggle('cancel', !!t.cancel); card.classList.toggle('back', !!t.back);
+  };
+  const onMove = ev => { if (ev.pointerId !== pid) return; X = ev.clientX; Y = ev.clientY; move(); };
+  const tick = () => { // scroll near the top and bottom; hold at the left or right edge for the day before or after
+    if (!DR.on) return;
+    const v = Y > innerHeight - 150 ? Math.min(14, (Y - innerHeight + 150) / 6) : Y < 110 && scrollY > 0 ? -Math.min(14, (110 - Y) / 6) : 0;
+    if (v) { scrollBy(0, v); move(); }
+    const edge = X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
+    if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (DR.on) { selectDay(addDays(SEL, edge), true); setTimeout(move, 350); } }, 600);
+    else if (!edge && edgeT) { clearTimeout(edgeT); edgeT = 0; }
+    raf = requestAnimationFrame(tick);
+  };
+  const end = ev => {
+    if (ev.pointerId !== pid) return;
+    removeEventListener('pointermove', onMove); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    cancelAnimationFrame(raf); clearTimeout(edgeT);
+    const a = ev.type === 'pointerup' ? t || target() : { cancel: true }; // (what the card says)
+    document.querySelectorAll('#days .free.dropgap').forEach(f => f.classList.remove('dropgap'));
+    card.classList.remove('live'); Object.assign(card.style, { opacity: '0' }); setTimeout(() => card.remove(), 240);
+    src.classList.remove('dragsrc');
+    DR.on = false; SW.drag = false; LP.fired = Date.now();
+    if (a.back || a.cancel) { letGo(); return; }
+    const okText = 'Moved: ' + it.name + ' · ' + label(a).replace(' (same time)', '');
+    if (isEv) eventMove(it, a.ymd, a.min, okText, () => eventMove(it, orig.ymd, orig.min, 'Put back: ' + it.name));
+    else taskEdit(it, { date: a.ymd, time: a.min }, okText, () => taskEdit(it, { date: orig.ymd, time: orig.min }, 'Put back: ' + it.name));
+  };
+  addEventListener('pointermove', onMove); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  move(); raf = requestAnimationFrame(tick);
+}
+
 /** To another list; its subtasks go along. */
 function moveToList(it, l) {
   allTasks().forEach(k => { if (k.parent === it.id) { k.l = l.id; k.cal = l.name; k.busy = true; } });
