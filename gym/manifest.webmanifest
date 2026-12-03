@@ -1,6 +1,6 @@
 {
-  "name": "QuickCal Gym",
-  "short_name": "Gym",
+  "name": "QuickGym",
+  "short_name": "QuickGym",
   "scope": "../",
   "display": "standalone",
   "background_color": "#1f1f1f",
