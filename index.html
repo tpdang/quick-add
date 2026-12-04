@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   :root { color-scheme: dark; --bg:#1f1f1f; --card:#2b2b2b; --chip:#3c3c3f; --line:#3a3a3a; --text:#e3e3e3; --muted:#9aa0a6; --dim:#8e918f;
-          --blue:#a8c7fa; --onblue:#062e6f; --red:#f28b82; --green:#81c995; --now:#ea4335; --mon:#fcad70; }
+          --blue:#a8c7fa; --onblue:#062e6f; --red:#f28b82; --green:#81c995; --now:#ea4335; --mon:#fff; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
@@ -648,8 +648,8 @@
      with none: the hours right up to it); a layer of their own, under the days as the hours scroll and under the times
      on the left as the days do */
   .wpl { position: sticky; top: var(--hh, 60px); z-index: 3; height: 0; margin-left: var(--gw); width: calc(var(--cw) * var(--n)); }
-  .wpl svg { position: absolute; left: 0; top: -1px; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,.6)); }
-  .wpl path { fill: var(--bg); pointer-events: visiblePainted; }
+  .wpl > .wsh { position: absolute; left: 0; top: -1px; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,.6)); }
+  .wsh path { fill: var(--bg); pointer-events: visiblePainted; } /* (the shape only: not the shared mark on an item in it) */
   .wab { position: absolute; height: 19px; border-radius: 5px; padding: 0 5px; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 19px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .wab.past { opacity: .55; }
@@ -708,7 +708,7 @@
   .mrow { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; margin: 1px 1px 0; }
   .mrow .mc { box-shadow: 0 0 0 1px #3d3f42; }
   .mln { position: absolute; z-index: 1; background: #e8eaed; box-shadow: 0 0 0 .5px #e8eaed; pointer-events: none; }
-  .mc .n.mo, .mc.wkend .n.mo { width: auto; padding: 0 6px; border-radius: 11px; color: var(--mon); white-space: nowrap; }
+  .mc .n.mo, .mc.wkend .n.mo { width: auto; padding: 0 6px; border-radius: 11px; color: var(--mon); white-space: nowrap; } /* (white, a weekend too) */
   #vHome.mmode #wkLabel { font-size: 22px; font-weight: 700; line-height: 32px; letter-spacing: -.01em; }
   .mc.today .n.mo { color: var(--onblue); }
   .mgrid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -931,7 +931,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.6.3';
+const APP_VERSION = 'v1.6.4';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -3686,7 +3686,7 @@ function renderWeek() {
     if (t.length > shown) { ah += '<button class="wtp more" data-go="' + days[d] + '" aria-label="' + t.length + ' tasks with no time, open the day" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (3 + n * 21) + 'px">+' + (t.length - shown) + '</button>'; n++; }
     hs[d] = n ? n * 21 + 5 : 0;
   });
-  const wa = B.querySelector('.wpl'), mh = Math.max(0, ...hs), wh = '<svg width="' + WK.n * WK.cw + '" height="' + (mh + 2) + '" aria-hidden="true"><path d="' + pileShape(hs, WK.cw) + '"/></svg>' + ah;
+  const wa = B.querySelector('.wpl'), mh = Math.max(0, ...hs), wh = '<svg class="wsh" width="' + WK.n * WK.cw + '" height="' + (mh + 2) + '" aria-hidden="true"><path d="' + pileShape(hs, WK.cw) + '"/></svg>' + ah;
   if (wa._h !== wh) { wa.innerHTML = wh; wa._h = wh; }
   const hh = B.querySelector('.whead').offsetHeight + 'px'; if (S.style.getPropertyValue('--hh') !== hh) S.style.setProperty('--hh', hh);
   // the hours: a column a day (the one you're holding stays as it is)
