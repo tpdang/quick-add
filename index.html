@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   :root { color-scheme: dark; --bg:#1f1f1f; --card:#2b2b2b; --chip:#3c3c3f; --line:#3a3a3a; --text:#e3e3e3; --muted:#9aa0a6; --dim:#8e918f;
-          --blue:#a8c7fa; --onblue:#062e6f; --red:#f28b82; --green:#81c995; --now:#ea4335; }
+          --blue:#a8c7fa; --onblue:#062e6f; --red:#f28b82; --green:#81c995; --now:#ea4335; --mon:#fcad70; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
@@ -341,31 +341,64 @@
   .opts button.cal.on { background: var(--chip); color: var(--text); border-color: var(--blue); }
   .opts button.more { background: transparent; border: 1px solid #444746; color: var(--blue); }
   .opts input { margin-top: 6px; }
-  /* the edit sheet's day / start / length strips: swipe sideways, the middle one is chosen */
-  .slhd { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; }
-  .slhd .lab { margin: 0; flex: 1; }
-  .slhd .mini, .slhd .pick.mini { font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 14px; background: var(--chip); border: 0; color: var(--text); }
-  .slhd .pick.mini { position: relative; overflow: hidden; color: var(--blue); background: transparent; border: 1px solid #444746; }
-  .slhd .mini.on { background: var(--blue); color: var(--onblue); }
-  .slhd .ampm { display: flex; gap: 4px; }
-  .slhd .pick input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; margin: 0; padding: 0; border: 0; -webkit-appearance: none; appearance: none; }
-  /* The edges fade with two gradient covers, not a mask: a mask made the first opening of "When" stall for a frame
-     (about 100ms on a phone) while every chip was painted through it. */
-  .slw { position: relative; margin: 0 -18px; }
-  /* length: hours and minutes side by side, each its own strip */
-  .slpair { display: flex; gap: 6px; margin: 0 -18px; } .slpair .slw { margin: 0; flex: 1 1 0; min-width: 0; }
-  .slpair .slide .si { min-width: 58px; }
-  .slw::before, .slw::after { content: ''; position: absolute; top: 0; bottom: 0; width: 18%; z-index: 1; pointer-events: none; }
-  .slw::before { left: 0; background: linear-gradient(90deg, var(--card), transparent); }
-  .slw::after { right: 0; background: linear-gradient(270deg, var(--card), transparent); }
-  .slide { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
-  .slide::-webkit-scrollbar { display: none; }
-  .slide .track { display: flex; gap: 6px; width: max-content; padding: 4px calc(50% - 34px); }
-  .slide .si { flex: 0 0 auto; min-width: 68px; scroll-snap-align: center; padding: 9px 10px; border-radius: 14px; background: var(--chip); color: #c4c7c5;
-    font-size: 15px; font-weight: 600; line-height: 1.15; text-align: center; transition: background-color .15s, color .15s, transform .15s; }
-  .slide .si small { display: block; font-size: 11px; font-weight: 500; opacity: .75; }
-  .slide .si.on { background: var(--blue); color: var(--onblue); transform: scale(1.08); }
-  .slide.none .si.on { background: var(--chip); color: #c4c7c5; transform: none; outline: 2px dashed #5f6368; }
+  /* When: All day (a switch that stays where it is), then Starts and Ends, each a day and a time (a task: its day and
+     time). A tap opens, under its line, a month you swipe sideways or wheels you turn; one at a time. */
+  .adrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 2px 2px; font-size: 15px; font-weight: 600; }
+  .tgl { position: relative; flex: 0 0 auto; width: 51px; height: 31px; border-radius: 16px; background: #5f6368; transition: background-color .22s ease; }
+  .tgl i { position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.35);
+    transition: transform .26s cubic-bezier(.3,1.3,.5,1); }
+  .tgl.on { background: var(--blue); } .tgl.on i { transform: translateX(20px); }
+  .serow { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  .serow .sl { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .serow .sl small { display: block; font-size: 12px; font-weight: 500; color: var(--dim); }
+  .sbtn { flex: 0 1 auto; min-width: 0; max-width: 190px; height: 38px; padding: 0 12px; border-radius: 12px; background: var(--chip); color: var(--text); font-size: 15px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+    transition: background-color .18s, color .18s, max-width .28s cubic-bezier(.2,.8,.2,1), padding .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+  .sbtn:active { transform: scale(.97); }
+  .sbtn.open { background: var(--blue); color: var(--onblue); }
+  .sbtn.none:not(.open) { background: transparent; color: var(--blue); box-shadow: inset 0 0 0 1px #444746; }
+  .se.ad .sbtn.tm, .se.nodate .sbtn.tm { max-width: 0; padding: 0; margin-left: -6px; opacity: 0; pointer-events: none; }
+  .pkf { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
+  .pkf.open { grid-template-rows: 1fr; opacity: 1; }
+  .pkin { overflow: hidden; min-height: 0; }
+  .cal { padding: 10px 0 2px; }
+  .calsc { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .calsc::-webkit-scrollbar { display: none; }
+  .calm { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+  .calt { display: flex; align-items: center; justify-content: space-between; padding: 0 0 4px; font-size: 15px; }
+  .calnav { width: 38px; height: 32px; font-size: 22px; line-height: 1; color: var(--blue); }
+  .calg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; text-align: center; }
+  .calg span { font-size: 11px; font-weight: 600; color: var(--muted); padding: 2px 0 4px; }
+  .calg button { position: relative; isolation: isolate; height: 38px; font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; transition: color .15s, background-color .15s; }
+  .calg button::before { content: ''; position: absolute; z-index: -1; top: 2px; left: 50%; width: 34px; height: 34px; margin-left: -17px; border-radius: 17px; transition: background-color .15s, transform .15s; }
+  .calg button:active::before { transform: scale(.88); background: rgba(255,255,255,.08); }
+  .calg button.today { color: var(--blue); }
+  .calg button.inr { background: rgba(168,199,250,.12); }
+  .calg button.dis { color: #5f6368; }
+  .calg button.on { color: var(--onblue); } .calg button.on::before { background: var(--blue); }
+  .calclear { display: block; margin: 8px auto 2px; padding: 7px 16px; border-radius: 15px; font-size: 14px; font-weight: 600; color: var(--blue); box-shadow: inset 0 0 0 1px #444746; }
+  .whs { position: relative; display: flex; justify-content: center; gap: 2px; height: 180px; margin: 8px 0 2px; }
+  .whs::before, .whs::after { content: ''; position: absolute; left: 0; right: 0; height: 62px; z-index: 2; pointer-events: none; }
+  .whs::before { top: 0; background: linear-gradient(var(--card), transparent); }
+  .whs::after { bottom: 0; background: linear-gradient(transparent, var(--card)); }
+  .whband { position: absolute; left: 50%; width: 236px; margin-left: -118px; top: 72px; height: 36px; border-radius: 10px; background: rgba(168,199,250,.13); pointer-events: none; }
+  .wh { position: relative; z-index: 1; width: 76px; height: 180px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .wh::-webkit-scrollbar { display: none; }
+  .whtr { padding: 72px 0; }
+  .wi { display: block; width: 100%; height: 36px; scroll-snap-align: center; font-size: 21px; font-weight: 600; color: #8e918f; font-variant-numeric: tabular-nums; transition: color .12s; }
+  .wi.on { color: var(--text); }
+  /* a draft: the editor swiped away with changes in it; tap to carry on, × or a swipe sideways throws it away */
+  #draft { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pvh, 0px)); z-index: 29; display: flex; align-items: center; max-width: calc(100% - 40px);
+    transform: translateX(-50%); border-radius: 22px; background: #3c4a5c; box-shadow: 0 6px 20px rgba(0,0,0,.5); touch-action: pan-y;
+    transition: bottom .22s cubic-bezier(.2,.8,.2,1), opacity .2s ease; animation: dpin .28s cubic-bezier(.2,.8,.2,1); }
+  #draft[hidden] { display: none; }
+  @keyframes dpin { from { opacity: 0; translate: 0 14px; } }
+  #draft.out { opacity: 0; }
+  #toast:not([hidden]) ~ #draft { bottom: calc(env(safe-area-inset-bottom) + 146px + var(--pvh, 0px)); }
+  #draft .dpo { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 11px 4px 11px 16px; font-size: 14px; font-weight: 600; color: var(--text); }
+  #draft .dpo .dpi { color: var(--blue); }
+  #draft .dpo .dpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #draft .dpx { flex: 0 0 auto; width: 42px; height: 42px; font-size: 20px; line-height: 1; color: #c4c7c5; }
   .box { margin-top: 16px; background: var(--bg); border-radius: 14px; }
   .box label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; font-size: 15px; }
   .box label + label { border-top: 1px solid var(--line); }
@@ -608,12 +641,18 @@
   .wt.ghost { opacity: .6; }
   .wnowl { position: absolute; left: -1px; right: 0; height: 2px; margin-top: -1px; background: var(--now); z-index: 7; pointer-events: none; }
   .wnowl::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--now); }
-  .wghost { position: absolute; left: 1px; right: 1px; z-index: 8; border-radius: 5px; border: 2px solid var(--blue); background: rgba(168,199,250,.22); pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  .wghost { position: absolute; z-index: 8; border-radius: 5px; border: 2px solid var(--blue); background: rgba(168,199,250,.22); pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45);
+    transition: top .1s ease-out, left .16s cubic-bezier(.2,.8,.2,1), height .1s ease-out; }
+  .wghost.lift { border: 0; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 52%, var(--bg)); padding: 1px 2px 1px 3px; overflow: hidden; transform: scale(1.04);
+    box-shadow: 0 10px 24px rgba(0,0,0,.6); animation: lift .16s ease-out; } @keyframes lift { from { transform: none; } }
+  .wghost.lift b { display: block; font-size: 10px; font-weight: 700; line-height: 12px; color: #fff; overflow-wrap: anywhere; }
+  .wghost.lift small { display: block; font-size: 9px; line-height: 11px; color: #e8eaed; font-variant-numeric: tabular-nums; }
+  .dragpill.dcard.hide { opacity: 0; }
   .wslot { position: absolute; left: 1px; right: 1px; z-index: 5; border-radius: 5px; border: 1.5px dashed var(--blue); background: rgba(168,199,250,.12); color: var(--blue);
     font-size: 10px; font-weight: 700; padding: 0 4px; pointer-events: none; animation: fadein .15s ease; }
   /* held empty time: the new event, drawn as you drag */
   .wnew { position: absolute; left: 1px; right: 1px; z-index: 8; border-radius: 6px; border: 1.5px solid var(--blue); background: color-mix(in srgb, var(--blue) 32%, var(--bg));
-    padding: 2px 3px; overflow: hidden; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45); animation: wnew .18s cubic-bezier(.2,.8,.2,1); }
+    padding: 2px 3px; overflow: hidden; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45); animation: wnew .18s cubic-bezier(.2,.8,.2,1); transition: top .08s ease-out, height .08s ease-out; }
   @keyframes wnew { from { opacity: 0; transform: scale(.92); } }
   .wnew b { display: block; font-size: 10px; font-weight: 700; line-height: 12px; color: #fff; }
   .wnew small { display: block; font-size: 9px; line-height: 11px; color: #d3e3fd; font-variant-numeric: tabular-nums; }
@@ -626,8 +665,9 @@
   /* a week a row, no gaps between months; the 1st shows its month ("Jan 1"), and a line steps round where each month starts */
   .mrow { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; margin: 1px 1px 0; }
   .mrow .mc { box-shadow: 0 0 0 1px #3d3f42; }
-  .mln { position: absolute; z-index: 1; background: #80868b; pointer-events: none; }
-  .mc .n.mo { width: auto; padding: 0 6px; border-radius: 11px; color: var(--blue); white-space: nowrap; }
+  .mln { position: absolute; z-index: 1; background: color-mix(in srgb, var(--mon) 62%, #3d3f42); pointer-events: none; }
+  .mc .n.mo { width: auto; padding: 0 6px; border-radius: 11px; color: var(--mon); white-space: nowrap; }
+  #vHome.mmode #wkLabel { font-size: 22px; font-weight: 700; line-height: 32px; letter-spacing: -.01em; }
   .mc.today .n.mo { color: var(--onblue); }
   .mgrid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .mc { position: relative; min-width: 0; overflow: hidden; padding-top: 2px; cursor: pointer; background: var(--bg); }
@@ -658,12 +698,12 @@
   .dts i { width: 6px; height: 6px; border-radius: 3px; background: var(--c); }
   .dts i.tk { width: 7px; height: 7px; background: none; border: 1.5px solid var(--muted); } .dts i.tk.star { border-color: #fdd663; } .dts i.tk.urgent { border-color: var(--red); }
   .mdbar { position: absolute; height: 3px; border-radius: 2px; background: var(--c); pointer-events: none; }
-  #mAgenda { margin: 4px -14px 0; overflow: hidden; }
-  /* dots: the day you picked below, or two or three days from it (1 · 2 · 3 above them); swipe them sideways */
-  .agrow { display: flex; align-items: flex-start; touch-action: pan-y; will-change: transform; }
-  .agrow > .col { flex: 0 0 100%; }
-  #mAgenda.two .agrow > .col { flex-basis: 50%; padding: 0 7px; }
-  #mAgenda.three .agrow > .col { flex-basis: 33.333%; padding: 0 3px; }
+  /* dots: the days below in a row you scroll sideways, one, two or three across (1 · 2 · 3 above them) */
+  #mAgenda { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 4px -14px 0;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  #mAgenda::-webkit-scrollbar { display: none; }
+  #mAgenda.two > .col { flex-basis: 50%; padding: 0 7px; scroll-snap-stop: normal; }
+  #mAgenda.three > .col { flex-basis: 33.333%; padding: 0 3px; }
   #vHome:not(.mdmode) #dSeg { display: none; }
   .dseg { display: flex; justify-content: flex-end; margin-top: 6px; }
   .dseg .seg { display: inline-flex; background: var(--chip); border-radius: 15px; padding: 2px; }
@@ -673,8 +713,6 @@
   .mgrid.dots .mc.selx .n { background: rgba(168,199,250,.22); }
   /* the week: a day at the top held for something new */
   .wdays button.held .n { box-shadow: inset 0 0 0 2px var(--blue); background: rgba(168,199,250,.2); transform: scale(1.1); }
-  .agin { animation: agin .2s cubic-bezier(.2,.8,.2,1); } @keyframes agin { from { opacity: 0; translate: 26px 0; } }
-  .agback { animation: agback .2s cubic-bezier(.2,.8,.2,1); } @keyframes agback { from { opacity: 0; translate: -26px 0; } }
   /* + : a new one can be an event or a task */
   .nkind { display: flex; gap: 6px; margin-top: 10px; }
   .nkind button { font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 15px; background: var(--chip); color: var(--text); transition: background-color .15s, color .15s; }
@@ -684,6 +722,7 @@
 <body>
 <div id="pull">Release to refresh</div>
 <div id="toast" role="status" hidden><span></span><button id="toastBtn" hidden>Undo</button></div>
+<div id="draft" hidden><button class="dpo" aria-label="Open the draft"><span class="dpi" aria-hidden="true">✎</span><span class="dpt"></span></button><button class="dpx" aria-label="Throw the draft away">×</button></div>
 
 <!-- First run: no key on this device yet -->
 <section id="vKey" hidden>
@@ -849,7 +888,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.5.8';
+const APP_VERSION = 'v1.5.9';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -941,18 +980,6 @@ function show(view) {
   window.scrollTo(0, 0);
 }
 /** Replays a short entrance animation on an element. */
-/**
- * A light tick from the phone (iPhone: Safari ticks when a switch control is clicked; it only does so while a real
- * tap or touch is being handled, so it's called as you let go, not when a hold starts or while scrolling).
- */
-function haptic() {
-  try {
-    if (navigator.vibrate) { navigator.vibrate(8); return; }
-    const l = document.createElement('label'), i = document.createElement('input');
-    l.ariaHidden = 'true'; l.style.display = 'none'; i.type = 'checkbox'; i.setAttribute('switch', '');
-    l.appendChild(i); document.head.appendChild(l); l.click(); l.remove();
-  } catch (e) { /* no ticks here */ }
-}
 function slideIn(el, cls) { el.classList.remove('vin', 'vback', 'pop', 'fadein'); void el.offsetWidth; el.classList.add(cls); }
 let toastTimer = 0;
 function toast(text, onUndo, bad) {
@@ -1864,12 +1891,12 @@ let PANEL_T = 0, PANEL_STILL = false;
 function openPanel() {
   clearTimeout(PANEL_T);
   const s = $('sheet'), c = $('scrim');
-  s.hidden = false; c.hidden = false; s.style.transform = ''; s.scrollTop = 0;
+  s.hidden = false; c.hidden = false; s.style.transform = ''; s.style.minHeight = ''; s.scrollTop = 0;
   // a blank one (+): it fades in where it stays, so its name box is in place when the keyboard comes up
   s.classList.toggle('still', PANEL_STILL); PANEL_STILL = false;
   if (s.classList.contains('still')) setTimeout(() => s.classList.remove('still'), 350);
   s.querySelectorAll('textarea').forEach(grow); // now that it can be measured
-  s.querySelectorAll('.fold.open .slide').forEach(x => { const on = x.querySelector('.si.on'); if (on) x.scrollLeft = centerOf(x, on); }); // (When already open: its strips on what's picked)
+  pkPlace(); // (a month or wheels already open: on what's picked)
   void s.offsetHeight; // start from below the screen
   s.classList.add('open'); c.classList.add('open');
   $('bar').hidden = true; $('answer').hidden = true;
@@ -1887,12 +1914,14 @@ function openSheet(it) {
   const task = it.k === 'task';
   const sp = task ? null : (it.allDay ? null : { s: it.startMin, e: it.endMin });
   SH = task
-    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: !!it.isNew, star: !!it.star, rep: repIn(it.rule) }
-    : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? ((sp.e - sp.s + 1440) % 1440 || 1440) : 60, allDay: !!it.allDay, cal: it.c,
-        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: !!it.isNew, endMode: store.get('qa-endmode', false),
+    ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: !!it.isNew, pick: null, star: !!it.star, rep: repIn(it.rule) }
+    : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? Math.max(5, Math.round((it.end - it.st) / 60000)) || 60 : 60, allDay: !!it.allDay, cal: it.c,
+        urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: !!it.isNew, pick: null, eday: null,
         endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null,
         rep: it.rep && !it.isNew ? undefined : null, rep0: 'null' }; // (a repeating one: how it repeats comes from Google)
   if (task) SH.rep0 = JSON.stringify(repOut(SH.rep));
+  if (!task && !SH.allDay && SH.len >= 1440) SH.eday = Math.floor((SH.time + SH.len) / 1440); // (over a day: it ends on its own day)
+  SH0 = sheetSig();
   renderSheet();
   openPanel();
   if (!task && it.rep && !it.isNew) loadRep(it);
@@ -1920,6 +1949,7 @@ function whenBase() {
   const d = relDay(SH.date);
   if (CUR.k === 'task') return d + (SH.time != null ? ' · ' + fmtMin(SH.time) : '');
   if (SH.allDay) { const n = daysFrom(SH.date, lastDay()); return n ? d + ' – ' + relDay(lastDay()) + ' · ' + (n + 1) + ' days' : d + ' · All day'; }
+  if (SH.len > 1440) { const e = endAt(); return d + ' ' + fmtMin(SH.time) + ' – ' + relDay(e.ymd) + ' ' + fmtMin(e.min); }
   return d + ' · ' + fmtMin(SH.time) + '–' + fmtMin(SH.time + SH.len) + ' (' + fmtDur(SH.len) + ')';
 }
 function renderSheet() {
@@ -1928,51 +1958,14 @@ function renderSheet() {
   if (it.isNew) h += '<div class="nkind" role="group" aria-label="Event or task">' + opt('Event', !task, 'data-kind="event"') + opt('Task', task, 'data-kind="task"') + '</div>';
   if (it.rep) h += '<div class="muted" style="margin-top:8px">↻ Repeats. Changes here apply to this one only; a change to Repeat applies to all of them.</div>';
 
-  // when: one line; tap it for the day, time and length, each a strip you swipe sideways
+  // when: one line; tap it for All day (a switch), Starts and Ends (a task: its day and time). Each day or time is a
+  // button that opens, under its line, a month you swipe sideways or wheels you turn up and down.
   let f = '';
-  const days = []; for (let i = -30; i <= 120; i++) days.push(addDays(today, i));
-  if (SH.date && !days.includes(SH.date)) { days.push(SH.date); days.sort(); }
-  const dayLab = y => (y === today ? 'Today' : esc(dayName(y))) + '<small>' + esc(monthDay(y)) + '</small>';
-  f += '<div class="slhd"><span class="lab">Day</span>' + (task ? opt('No date', !SH.date, 'data-date=""', 'mini') : '') + picker('Pick…', 'date', 'shDate', SH.date || today, false).replace('class="pick', 'class="pick mini') + '</div>' +
-    slider('date', days.map(y => ({ v: y, html: dayLab(y) })), SH.date, today);
-  const times = []; for (let m = 0; m < 1440; m += 15) times.push(m);
-  if (SH.time != null && !times.includes(SH.time)) { times.push(SH.time); times.sort((a, b) => a - b); }
-  const timeSlider = slider('time', times.map(m => ({ v: m, html: esc(fmtMin(m)) })), SH.time, 9 * 60);
-  // AM / PM: the same time in the other half of the day (4:30pm -> 4:30am)
-  const halves = '<span class="ampm">' + opt('AM', SH.time != null && SH.time < 720, 'data-half="am"', 'mini') + opt('PM', SH.time != null && SH.time >= 720, 'data-half="pm"', 'mini') + '</span>';
-  if (task) {
-    const hs = []; for (let x = 0; x < 24; x++) hs.push(x);
-    const ms = []; for (let x = 0; x < 60; x += 5) ms.push(x);
-    if (SH.time != null && !ms.includes(SH.time % 60)) { ms.push(SH.time % 60); ms.sort((a, b) => a - b); }
-    f += '<div class="slhd"><span class="lab">Time</span>' + halves + opt('No time', SH.time == null, 'data-time=""', 'mini') + '</div>' +
-      '<div class="slpair">' + slider('th', hs.map(x => ({ v: x, html: esc(fmtMin(x * 60)) })), SH.time == null ? null : Math.floor(SH.time / 60), 9) +
-      slider('tm', ms.map(x => ({ v: x, html: ':' + pad2(x) })), SH.time == null ? null : SH.time % 60, 0) + '</div>';
-  } else {
-    if (!SH.allDay) f += '<div class="slhd"><span class="lab">Starts</span>' + halves + '</div>' + timeSlider;
-    // Length: hours and minutes, each a strip (1h + 20m). Or Ends: the end time, every 5 minutes after the start.
-    const endMode = !!SH.endMode, len = SH.len || 60;
-    f += '<div class="slhd"><span class="ampm">' + opt('Length', !endMode, 'data-lmode="len"', 'mini') + opt('Ends', endMode, 'data-lmode="end"', 'mini') +
-      '</span><span class="lab"></span>' + opt('All day', SH.allDay, 'data-len="allday"', 'mini') + '</div>';
-    if (SH.allDay) { // all day: through which day (a trip, a conference)
-      const last = lastDay(), ends = []; for (let i = 0; i <= 60; i++) ends.push(addDays(SH.date, i));
-      if (!ends.includes(last)) { ends.push(last); ends.sort(); }
-      f += '<div class="slhd"><span class="lab">Through</span></div>' +
-        slider('edate', ends.map(y => ({ v: y, html: (y === SH.date ? 'Same day' : esc(dayName(y))) + '<small>' + esc(monthDay(y)) + '</small>' })), last, SH.date);
-    }
-    if (endMode) {
-      const st = SH.time == null ? 9 * 60 : SH.time, ends = [];
-      for (let m = 5; m <= 16 * 60; m += 5) ends.push(m);
-      if (!ends.includes(len)) { ends.push(len); ends.sort((a, b) => a - b); }
-      f += slider('len', ends.map(m => ({ v: m, html: esc(fmtMin((st + m) % 1440)) + '<small>' + esc(fmtDur(m)) + '</small>' })), SH.allDay ? null : len, 60);
-    } else {
-      const hs = []; for (let h = 0; h <= 16; h++) hs.push(h);
-      const ms = []; for (let m = 0; m < 60; m += 5) ms.push(m);
-      if (!ms.includes(len % 60)) { ms.push(len % 60); ms.sort((a, b) => a - b); }
-      const hrsOf = Math.min(16, Math.floor(len / 60));
-      f += '<div class="slpair">' + slider('lenh', hs.map(h => ({ v: h, html: h + ' hr' })), SH.allDay ? null : hrsOf, 1) +
-        slider('lenm', ms.map(m => ({ v: m, html: m + ' min' })), SH.allDay ? null : len % 60, 0) + '</div>';
-    }
-  }
+  if (!task) f += '<div class="adrow"><span>All day</span><button type="button" class="tgl' + (SH.allDay ? ' on' : '') + '" id="shAD" role="switch" aria-checked="' + !!SH.allDay + '" aria-label="All day"><i></i></button></div>';
+  const pkf = row => { const on = !!SH.pick && SH.pick[0] === row; return '<div class="pkf' + (on ? ' open' : '') + '" data-row="' + row + '"><div class="pkin">' + (on ? pickHtml(SH.pick) : '') + '</div></div>'; };
+  const btn = (k, cls) => '<button type="button" class="sbtn' + (cls ? ' ' + cls : '') + '" data-pk="' + k + '" id="pk' + k.toUpperCase() + '"></button>';
+  f += '<div class="se' + (!task && SH.allDay ? ' ad' : '') + (task && !SH.date ? ' nodate' : '') + '" id="shSE"><div class="serow"><span class="sl">' + (task ? 'Day' : 'Starts') + '</span>' + btn('sd') + btn('st', 'tm') + '</div>' + pkf('s') +
+    (task ? '' : '<div class="serow"><span class="sl">Ends<small id="pkDur"></small></span>' + btn('ed') + btn('et', 'tm') + '</div>' + pkf('e')) + '</div>';
   // Repeat: inside When too
   f += '<div id="shRep">' + repHtml() + '</div>';
   f += '<div style="height:6px"></div>';
@@ -2009,64 +2002,140 @@ function renderSheet() {
     (it.rep ? '<button data-do="deleteSeries">Delete all</button>' : '<span class="muted" style="align-self:center">Swipe down to close</span>') + '</div><div class="msg" id="shMsg"></div>';
   $('sheet').innerHTML = h;
   $('sheet').querySelectorAll('textarea').forEach(grow);
-  $('sheet').querySelectorAll('.slide').forEach(initSlide);
+  seUpdate(); pkWire(); pkPlace();
 }
-/**
- * A strip of choices you swipe sideways: whatever stops in the middle is chosen (a tap slides one there).
- * `cur` is chosen now; `rest` is where it sits when nothing is (No date, No time, All day).
- */
-function slider(key, items, cur, rest) {
-  const pick = cur != null && cur !== '' ? String(cur) : String(rest);
-  return '<div class="slw"><div class="slide' + (cur == null || cur === '' ? ' none' : '') + '" data-k="' + key + '"><div class="track">' +
-    items.map(x => '<button type="button" class="si' + (String(x.v) === pick ? ' on' : '') + '" data-sv="' + esc(String(x.v)) + '">' + x.html + '</button>').join('') + '</div></div></div>';
-}
-function centerOf(s, el) { return el.offsetLeft + el.offsetWidth / 2 - s.clientWidth / 2; }
-function initSlide(s) {
-  const on = s.querySelector('.si.on'); if (on) s.scrollLeft = centerOf(s, on);
-  const user = () => { s._user = true; };
-  s.addEventListener('touchstart', user, { passive: true }); s.addEventListener('pointerdown', user); s.addEventListener('wheel', user, { passive: true });
-  s.addEventListener('scroll', () => {
-    cancelAnimationFrame(s._r);
-    s._r = requestAnimationFrame(() => { // the one under the middle lights up as it passes
-      const mid = s.scrollLeft + s.clientWidth / 2; let best = null, bd = 1e9;
-      s.querySelectorAll('.si').forEach(b => { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = b; } });
-      if (best && !best.classList.contains('on')) { s.querySelectorAll('.si.on').forEach(b => b.classList.remove('on')); best.classList.add('on'); }
-    });
-    clearTimeout(s._t);
-    s._t = setTimeout(() => { if (s._user) slideChose(s); }, 150);
-  }, { passive: true });
-}
-/** The strip stopped: its middle choice becomes the item's day, start or length. */
-function slideChose(s) {
-  const on = s.querySelector('.si.on'); if (!on || !SH) return;
-  readSheetInputs();
-  const v = on.dataset.sv, k = s.dataset.k, redraw = SH.allDay && (/^len/.test(k) || k === 'date');
-  s.classList.remove('none');
-  if (k === 'date') { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = v; SH.endDate = n ? addDays(v, n) : SH.endDate && SH.endDate < v ? v : SH.endDate; renderRep(); } // (a 3-day trip stays 3 days; "on day 3" follows the day)
-  else if (k === 'edate') SH.endDate = v;
-  else if (k === 'time') { SH.time = +v; if (CUR.k === 'event') SH.allDay = false; }
-  else if (k === 'th' || k === 'tm') { // a task's hour or minutes (the other stays)
-    const t = SH.time == null ? 9 * 60 : SH.time;
-    SH.time = k === 'th' ? +v * 60 + t % 60 : Math.floor(t / 60) * 60 + +v;
-    s.closest('.slpair').querySelectorAll('.slide').forEach(x => x.classList.remove('none'));
+/** An event's end: its day and time (a timed one can end days later). */
+function endAt() { const e = (SH.time != null ? SH.time : 9 * 60) + (SH.len || 60); return { ymd: addDays(SH.date, Math.floor(e / 1440)), min: e % 1440 }; }
+/** A timed event's last day: the day it ends on ('' when that's its first). */
+function endDayOf(S) { const y = addDays(S.date, Math.floor(((S.time || 0) + S.len) / 1440)); return y > S.date ? y : ''; }
+/** "Wed, Dec 3" (with the year when it isn't this one) */
+function fmtD(y) { return dateOf(y).toLocaleDateString('en-US', y.slice(0, 4) === localYmd().slice(0, 4) ? { weekday: 'short', month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
+/** "1 hour", "1h 30m", "2 days 3h" */
+function durText(min) { if (min < 1440) return fmtDur(min); const d = Math.floor(min / 1440), r = min % 1440; return d + (d === 1 ? ' day' : ' days') + (r ? ' ' + fmtDur(r).replace(/ hours?$/, 'h') : ''); }
+function pickHtml(k) { return k[1] === 'd' ? calHtml(k) : wheelHtml(k); }
+/** The When lines say what's picked (nothing drawn again: the switch slides, the times fold away or come back). */
+function seUpdate() {
+  const se = $('shSE'); if (!se || !SH) return;
+  const set = (id, t) => { const el = $(id); if (el && el.textContent !== t) el.textContent = t; };
+  if (CUR.k === 'task') {
+    set('pkSD', SH.date ? fmtD(SH.date) : 'No date'); set('pkST', SH.time != null ? fmtMin(SH.time) : 'Add time');
+    $('pkSD').classList.toggle('none', !SH.date); $('pkST').classList.toggle('none', SH.time == null);
+    se.classList.toggle('nodate', !SH.date);
+  } else {
+    const e = endAt(), ad = !!SH.allDay, t = $('shAD'), n = daysFrom(SH.date, lastDay()) + 1;
+    se.classList.toggle('ad', ad); t.classList.toggle('on', ad); t.setAttribute('aria-checked', String(ad));
+    set('pkSD', fmtD(SH.date)); set('pkST', fmtMin(SH.time != null ? SH.time : 9 * 60));
+    set('pkED', fmtD(ad ? lastDay() : e.ymd)); set('pkET', fmtMin(e.min));
+    set('pkDur', ad ? (n > 1 ? n + ' days' : '') : durText(SH.len));
   }
-  else if (/^len/.test(k)) {
-    const was = SH.len || 60;
-    SH.len = k === 'lenh' ? +v * 60 + was % 60 : k === 'lenm' ? Math.floor(was / 60) * 60 + +v : +v;
-    if (SH.len < 5) { // 0 hr 0 min: at least 5 minutes (the minutes strip slides to it)
-      SH.len = 5;
-      const m = $('sheet').querySelector('.slide[data-k="lenm"]'), five = m && m.querySelector('.si[data-sv="5"]');
-      if (five) m.scrollTo({ left: centerOf(m, five), behavior: 'smooth' });
-    }
-    SH.allDay = false; if (SH.time == null) SH.time = 9 * 60;
-  }
-  if (redraw) { renderSheet(); return; } // the Starts strip comes back
-  // the end times follow the start (the length stays)
-  if (k === 'time' && SH.endMode && !SH.allDay) { renderSheet(); return; }
+  se.querySelectorAll('[data-pk]').forEach(b => b.classList.toggle('open', SH.pick === b.dataset.pk));
+  se.querySelectorAll('.cal').forEach(calMarks);
   $('shWhenTx').textContent = whenText();
-  $('sheet').querySelectorAll('.mini[data-date=""], .mini[data-time=""], .mini[data-len="allday"]').forEach(b => b.classList.toggle('on',
-    b.dataset.date === '' ? !SH.date : b.dataset.time === '' ? SH.time == null : !!SH.allDay));
-  $('sheet').querySelectorAll('.mini[data-half]').forEach(b => b.classList.toggle('on', SH.time != null && (b.dataset.half === 'pm') === (SH.time >= 720)));
+}
+/** The editor keeps the height it has while something in it folds away (a sheet on the bottom would drop, and what you tapped with it). */
+function sheetHold() { const s = $('sheet'); if (BAR_LIFT) return; s.style.minHeight = Math.max(parseFloat(s.style.minHeight) || 0, s.offsetHeight) + 'px'; }
+/** A day or a time tapped: its month or its wheels open under its line (any other one shuts); tapped again, it shuts. */
+function pickOpen(k) {
+  sheetHold(); SH.pick = SH.pick === k ? null : k;
+  if (SH.pick === 'st' && CUR.k === 'task' && SH.time == null) SH.time = SH.date === localYmd() ? Math.min(22 * 60, Math.ceil((nowMin() + 1) / 60) * 60) : 9 * 60; // (Add time: the next hour, or 9am)
+  $('shSE').querySelectorAll('.pkf').forEach(f => {
+    const on = !!SH.pick && SH.pick[0] === f.dataset.row, inn = f.firstElementChild;
+    if (on && f._k !== SH.pick) { const swap = f.classList.contains('open'); inn.innerHTML = pickHtml(SH.pick); f._k = SH.pick; pkWire(f); if (swap) slideIn(inn, 'fadein'); }
+    if (!on) f._k = null;
+    f.classList.toggle('open', on);
+  });
+  pkPlace(); seUpdate();
+}
+/** A month a page, swiped sideways (‹ › too), from a year before the day picked to two years after it. */
+function calHtml(k) {
+  const today = localYmd(), sel = k === 'ed' ? (SH.allDay ? lastDay() : endAt().ymd) : SH.date || today, ym = monthOf(sel);
+  let h = '<div class="cal" data-k="' + k + '"><div class="calsc" data-ym0="' + ym + '">';
+  for (let i = -12; i <= 24; i++) {
+    const m = addMonths(ym, i), f = m + '-01', n = daysInMonth(f);
+    h += '<div class="calm" data-ym="' + m + '"><div class="calt"><button type="button" class="calnav" data-cnav="-1" aria-label="Month before">‹</button><b>' +
+      esc(dateOf(f).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })) + '</b><button type="button" class="calnav" data-cnav="1" aria-label="Month after">›</button></div><div class="calg">' +
+      'SMTWTFS'.split('').map(x => '<span>' + x + '</span>').join('') + '<i></i>'.repeat(dow(f) % 7);
+    for (let d = 1; d <= n; d++) { const y = m + '-' + pad2(d); h += '<button type="button" data-cd="' + y + '"' + (y === today ? ' class="today"' : '') + '>' + d + '</button>'; }
+    h += '</div></div>';
+  }
+  return h + '</div>' + (CUR.k === 'task' ? '<button type="button" class="calclear" data-nodate>No date</button>' : '') + '</div>';
+}
+/** The day picked filled in; an event over several days shaded across them; before its start greyed (picking its end). */
+function calMarks(c) {
+  if (!c || !SH) return;
+  const k = c.dataset.k, ev = CUR.k === 'event', a = SH.date, z = ev ? (SH.allDay ? lastDay() : endAt().ymd) : a, on = k === 'ed' ? z : a;
+  c.querySelectorAll('[data-cd]').forEach(b => {
+    const y = b.dataset.cd, o = y === on, r = ev && z > a && y >= a && y <= z, d = k === 'ed' && y < a;
+    if (b.classList.contains('on') !== o) b.classList.toggle('on', o);
+    if (b.classList.contains('inr') !== r) b.classList.toggle('inr', r);
+    if (b.classList.contains('dis') !== d) b.classList.toggle('dis', d);
+  });
+}
+/** Hours, minutes (every 5) and AM / PM, each a wheel you turn up and down; the band across the middle is the time. */
+function wheelHtml(k) {
+  const m = k === 'et' ? endAt().min : SH.time != null ? SH.time : 9 * 60, h12 = Math.floor(m / 60) % 12 || 12, mm = m % 60;
+  const mins = []; for (let x = 0; x < 60; x += 5) mins.push(x);
+  if (!mins.includes(mm)) { mins.push(mm); mins.sort((a, b) => a - b); }
+  const wheel = (w, items, cur) => '<div class="wh" data-w="' + w + '"><div class="whtr">' + items.map(([v, l]) => '<button type="button" class="wi' + (v === cur ? ' on' : '') + '" data-wv="' + v + '">' + l + '</button>').join('') + '</div></div>';
+  return '<div class="whs" data-k="' + k + '"><i class="whband"></i>' + wheel('h', [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => [x, String(x)]), h12) +
+    wheel('m', mins.map(x => [x, pad2(x)]), mm) + wheel('ap', [[0, 'AM'], [1, 'PM']], m >= 720 ? 1 : 0) + '</div>' +
+    (CUR.k === 'task' ? '<button type="button" class="calclear" data-notime>No time</button>' : '');
+}
+/** The wheels: the one in the band lights up as it passes; when they stop, that's the time. */
+function pkWire(root) {
+  root = root || $('shSE'); if (!root) return;
+  root.querySelectorAll('.pkf.open').forEach(f => { f._k = SH.pick; });
+  root.querySelectorAll('.wh').forEach(w => {
+    if (w._w) return; w._w = true;
+    const user = () => { w._user = true; };
+    w.addEventListener('touchstart', user, { passive: true }); w.addEventListener('pointerdown', user); w.addEventListener('wheel', user, { passive: true });
+    w.addEventListener('scroll', () => {
+      cancelAnimationFrame(w._r);
+      w._r = requestAnimationFrame(() => { const b = w.querySelectorAll('.wi')[Math.round(w.scrollTop / 36)]; if (b && !b.classList.contains('on')) { w.querySelectorAll('.wi.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
+      clearTimeout(w._t); w._t = setTimeout(() => { if (w._user) wheelChose(w.closest('.whs')); }, 140);
+    }, { passive: true });
+  });
+}
+/** An open month on the month picked, open wheels on the time picked (once, when they can be measured). */
+function pkPlace() {
+  const se = $('shSE'); if (!se || !SH) return;
+  se.querySelectorAll('.pkf.open .calsc').forEach(sc => { if (sc._placed || !sc.clientWidth) return; const i = [...sc.children].findIndex(m => m.dataset.ym === sc.dataset.ym0); sc.scrollLeft = Math.max(0, i) * sc.clientWidth; sc._placed = true; });
+  se.querySelectorAll('.pkf.open .wh').forEach(w => { if (w._placed || !w.clientHeight) return; const on = w.querySelector('.wi.on'); if (on) w.scrollTop = on.offsetTop - 72; w._placed = true; });
+}
+/** The wheels stopped: the start (the end moves with it, the length stays) or the end (after the start: the next day when it's earlier, unless you picked its day). */
+function wheelChose(whs) {
+  if (!whs || !SH) return;
+  const v = w => { const b = whs.querySelector('.wh[data-w="' + w + '"] .wi.on'); return b ? +b.dataset.wv : 0; };
+  const m = (v('h') % 12 + 12 * v('ap')) * 60 + v('m');
+  if (whs.dataset.k === 'st') { SH.time = m; if (SH.eday != null) SH.eday = Math.floor((m + SH.len) / 1440); }
+  else { let e = SH.eday != null ? SH.eday * 1440 + m : m; while (e <= SH.time) e += 1440; SH.len = e - SH.time; }
+  seUpdate();
+}
+/** A day tapped in the month: the start (an event's end moves with it) or the end; a moment to see it, then it folds away. */
+function calChose(b) {
+  const v = b.dataset.cd, k = b.closest('.cal').dataset.k;
+  if (k === 'sd') {
+    if (SH.allDay) { const n = daysFrom(SH.date, lastDay()); SH.date = v; SH.endDate = addDays(v, n); } else SH.date = v;
+    renderRep();
+  } else if (SH.allDay) SH.endDate = v < SH.date ? SH.date : v;
+  else { const d = Math.max(0, daysFrom(SH.date, v)); let e = d * 1440 + endAt().min; while (e <= SH.time) e += 1440; SH.len = e - SH.time; SH.eday = Math.floor(e / 1440); }
+  seUpdate();
+  setTimeout(() => { if (SH && SH.pick === k) pickOpen(k); }, 220);
+}
+/** All day on or off: the times fold away or come back; the switch stays where it is. */
+function allDayToggle() {
+  if (!SH.allDay) { // through the day it ends on (a timed one over midnight: both days)
+    const e = endAt(), last = e.min ? e.ymd : addDays(e.ymd, -1);
+    sheetHold(); SH.allDay = true; SH.endDate = last > SH.date ? last : SH.date; SH.tlen = SH.time != null ? SH.len : 0;
+    if (SH.pick && SH.pick[1] === 't') pickOpen(SH.pick); // (an open time shuts)
+  } else { // the times it had (when its days are the same); else an hour (the next one, when it had none), over several days from the first to the last
+    const n = daysFrom(SH.date, lastDay()), had = SH.time != null;
+    SH.allDay = false;
+    if (!had) SH.time = SH.date === localYmd() ? Math.min(22 * 60, Math.ceil((nowMin() + 1) / 60) * 60) : 9 * 60;
+    SH.len = had && SH.tlen && Math.floor((SH.time + SH.tlen - 1) / 1440) === n ? SH.tlen : n ? n * 1440 + 60 : had && SH.len < 1440 ? SH.len : 60;
+    SH.eday = SH.len >= 1440 ? Math.floor((SH.time + SH.len) / 1440) : null;
+  }
+  seUpdate();
 }
 /** Fits a text box to its text (up to about 9 lines, then it scrolls). Only while it's on screen: hidden, it measures 0. */
 function grow(t) {
@@ -2090,30 +2159,25 @@ function sheetClick(e) {
   const pk = e.target.closest('.pick input');
   if (pk) { if (!('ontouchstart' in window) && pk.showPicker) try { pk.showPicker(); } catch (err) { /* opens on its own */ } return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.classList.contains('si')) { const s = b.closest('.slide'); s._user = true; s.scrollTo({ left: centerOf(s, b), behavior: 'smooth' }); if (Math.abs(s.scrollLeft - centerOf(s, b)) < 2) slideChose(s); return; }
-  if (b.id === 'shWhen') { // open or close the day/time/length choices without drawing the sheet again (so it slides)
-    SH.when = !SH.when; b.classList.toggle('open', SH.when); $('shFold').classList.toggle('open', SH.when);
-    if (SH.when) $('shFold').querySelectorAll('.slide').forEach(s => { const on = s.querySelector('.si.on'), x = on && centerOf(s, on); if (on && Math.abs(s.scrollLeft - x) > 1) s.scrollLeft = x; });
+  const dd = b.dataset;
+  if (b.id === 'shWhen') { SH.when = !SH.when; b.classList.toggle('open', SH.when); $('shFold').classList.toggle('open', SH.when); return; } // (it slides open: nothing drawn again)
+  if (dd.pk) { pickOpen(dd.pk); return; }
+  if (b.id === 'shAD') { allDayToggle(); return; }
+  if (dd.cd) { calChose(b); return; }
+  if (dd.cnav) { const sc = b.closest('.calsc'); sc.scrollBy({ left: +dd.cnav * sc.clientWidth, behavior: 'smooth' }); return; }
+  if (b.classList.contains('wi')) { // a tap on a time: the wheel turns to it
+    const w = b.closest('.wh'), top = b.offsetTop - 72; w._user = true;
+    if (Math.abs(w.scrollTop - top) < 2) { w.querySelectorAll('.wi.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); wheelChose(w.closest('.whs')); }
+    else w.scrollTo({ top, behavior: 'smooth' });
     return;
   }
-  if (b.dataset.half) { // AM / PM: slide the Starts strip to the same time in that half
-    const t = SH.time == null ? 9 * 60 : SH.time, pm = b.dataset.half === 'pm', to = pm ? (t < 720 ? t + 720 : t) : (t >= 720 ? t - 720 : t);
-    const tk = CUR.k === 'task', s = $('sheet').querySelector('.slide[data-k="' + (tk ? 'th' : 'time') + '"]'), el = s && s.querySelector('.si[data-sv="' + (tk ? Math.floor(to / 60) : to) + '"]');
-    if (!el) return;
-    s._user = true;
-    if (Math.abs(s.scrollLeft - centerOf(s, el)) < 2) { s.querySelectorAll('.si.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); slideChose(s); }
-    else s.scrollTo({ left: centerOf(s, el), behavior: 'smooth' });
-    return;
-  }
+  if ('nodate' in dd) { SH.date = ''; SH.time = null; pickOpen(SH.pick); renderRep(); return; }
+  if ('notime' in dd) { SH.time = null; pickOpen(SH.pick); return; }
   if ('rf' in b.dataset || b.dataset.riv || b.dataset.rday || 'rnth' in b.dataset || b.dataset.rend || b.dataset.rct) { repClick(b.dataset); return; }
   if (b.dataset.kind) { newKind(b.dataset.kind); return; }
   readSheetInputs();
   const d = b.dataset;
-  if ('date' in d) SH.date = d.date;
-  else if ('time' in d) SH.time = d.time === '' ? null : +d.time;
-  else if (d.lmode) { SH.endMode = d.lmode === 'end'; store.set('qa-endmode', SH.endMode); }
-  else if (d.len) { if (d.len === 'allday') { SH.allDay = true; SH.endDate = lastDay(); } else { SH.len = +d.len; if (SH.allDay) { SH.allDay = false; if (SH.time == null) SH.time = 9 * 60; } } }
-  else if ('every' in d) { SH.every = d.every; if (d.every && !SH.date) SH.date = localYmd(); } // (a repeat starts on a day: today, unless you pick one)
+  if ('every' in d) { SH.every = d.every; if (d.every && !SH.date) SH.date = localYmd(); } // (a repeat starts on a day: today, unless you pick one)
   else if (d.cal) SH.cal = d.cal;
   else if (d.list) SH.list = d.list;
   else if (b.id === 'shSave') return saveSheet();
@@ -2125,15 +2189,66 @@ function sheetClick(e) {
 function sheetChange(e) {
   if (!SH) return;
   const t = e.target;
-  if (t.id === 'shDate' && t.value) { const n = SH.allDay ? daysFrom(SH.date, lastDay()) : 0; SH.date = t.value; if (n) SH.endDate = addDays(t.value, n); }
-  else if (t.id === 'shUntil' && t.value && SH.rep) { SH.rep.until = t.value; if (document.activeElement === t) t.addEventListener('blur', () => renderRep(), { once: true }); else renderRep(); return; }
-  else if (t.id === 'shTime' && t.value) { const p = t.value.split(':'); SH.time = +p[0] * 60 + +p[1]; if (CUR.k === 'event') SH.allDay = false; }
+  if (t.id === 'shUntil' && t.value && SH.rep) { SH.rep.until = t.value; if (document.activeElement === t) t.addEventListener('blur', () => renderRep(), { once: true }); else renderRep(); return; }
   else return;
   readSheetInputs();
   $('shWhenTx').textContent = whenText();
   if (document.activeElement === t) t.addEventListener('blur', () => { if (SH) { readSheetInputs(); renderSheet(); } }, { once: true });
   else renderSheet();
 }
+
+// ---------- a draft: the editor swiped away with changes in it ----------
+// Swipe the editor down (or tap beside it) after changing something: it waits as a pill above the add bar. Tap it to
+// carry on where you were; × or a swipe sideways throws it away.
+let SH0 = '', DRAFT = null;
+/** What the editor holds (not what's open in it, nor the repeat as it arrives from Google), to see what you changed. */
+function sheetSig() {
+  if (!SH) return '';
+  const o = Object.assign({}, SH); ['when', 'pick', 'eday', 'tlen', 'rep', 'rep0', 'repOdd'].concat(SH.allDay ? ['time', 'len'] : ['endDate']).forEach(k => { delete o[k]; });
+  return JSON.stringify(o);
+}
+function sheetChanged() { return sheetSig() !== SH0 || (SH.rep !== undefined && JSON.stringify(repOut(SH.rep)) !== SH.rep0); }
+function dismissSheet() {
+  if (SH && CUR && !SORT) { readSheetInputs(); if (sheetChanged()) DRAFT = { it: CUR, sh: SH, sh0: SH0 }; }
+  closeSheet(); render(); showDraft();
+}
+function showDraft() {
+  const p = $('draft');
+  if (!DRAFT) { if (!p.hidden && !p.classList.contains('out')) { p.classList.add('out'); setTimeout(() => { if (!DRAFT) { p.hidden = true; p.classList.remove('out'); } }, 220); } return; }
+  p.querySelector('.dpt').textContent = 'Draft · ' + (DRAFT.sh.name.trim() || (DRAFT.it.k === 'task' ? 'New task' : 'New event'));
+  p.classList.remove('out'); p.style.transition = ''; p.style.translate = ''; p.style.opacity = ''; p.hidden = false;
+}
+function openDraft() {
+  const d = DRAFT; if (!d) return;
+  DRAFT = null; $('draft').hidden = true;
+  CUR = d.it; SH = d.sh; SH0 = d.sh0; SH.pick = null;
+  renderSheet(); openPanel();
+  if (CUR.k === 'event' && CUR.rep && !CUR.isNew && SH.rep === undefined) loadRep(CUR);
+}
+/** Thrown away: off the side it was swiped to (or it fades). */
+function dropDraft(dir) {
+  DRAFT = null;
+  const p = $('draft');
+  if (!dir) { showDraft(); return; }
+  p.style.transition = 'translate .22s ease-in, opacity .22s ease-in'; p.style.translate = dir * innerWidth + 'px 0'; p.style.opacity = '0';
+  setTimeout(() => { if (!DRAFT) { p.hidden = true; p.style.transition = ''; p.style.translate = ''; p.style.opacity = ''; } }, 240);
+}
+(() => {
+  const p = $('draft'); let x0 = 0, y0 = 0, dx = 0, on = false, swiped = 0;
+  p.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
+  p.addEventListener('touchmove', e => {
+    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (!on && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { on = true; p.style.transition = 'none'; }
+    if (on) { e.preventDefault(); p.style.translate = dx + 'px 0'; p.style.opacity = String(Math.max(.25, 1 - Math.abs(dx) / 260)); }
+  }, { passive: false });
+  p.addEventListener('touchend', () => {
+    if (!on) return;
+    on = false; swiped = Date.now();
+    if (Math.abs(dx) > 80) dropDraft(Math.sign(dx));
+    else { p.style.transition = 'translate .22s cubic-bezier(.2,.8,.2,1), opacity .2s'; p.style.translate = ''; p.style.opacity = ''; }
+  });
+  p.addEventListener('click', e => { if (Date.now() - swiped < 400) return; if (e.target.closest('.dpx')) dropDraft(0); else openDraft(); });
+})();
 
 // ---------- changes shown before Google confirms them ----------
 let OP_AT = 0; // when the last change was sent: a load that started before it is out of date
@@ -2187,8 +2302,9 @@ function applyLocal(it, S, descChanged) {
     it.date = S.date; it.allDay = S.allDay;
     if (S.allDay) Object.assign(it, { st: dateOf(S.date).getTime(), end: dateOf(addDays(S.endDate > S.date ? S.endDate : S.date, 1)).getTime(), startMin: null, endMin: null, sort: -1, t1: 'All day', t2: '' });
     else { const e = S.time + S.len; Object.assign(it, { st: dateOf(S.date, S.time).getTime(), end: dateOf(S.date, e).getTime(), startMin: S.time, endMin: e % 1440, sort: S.time, t1: fmtMin(S.time), t2: fmtMin(e) }); }
-    // every day it covers (all day over several days)
-    for (let y = S.date, last = S.allDay && S.endDate > S.date ? S.endDate : S.date; y <= last; y = addDays(y, 1)) insertLocal(it, y);
+    // every day it covers (all day over several days; a timed one up to the day it ends)
+    const last = S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : addDays(S.date, Math.floor((S.time + S.len - 1) / 1440));
+    for (let y = S.date; y <= last; y = addDays(y, 1)) insertLocal(it, y);
   }
   render();
 }
@@ -2201,7 +2317,7 @@ function saveSheet() {
   const descChanged = !task && S.desc !== (it.notes || '') && (it.notes !== undefined || S.desc.trim() !== '');
   const fields = task
     ? { name, date: S.date, time: hhmm(S.time), notes: S.notes, urgent: S.urgent, star: !!S.star, toList: S.list !== it.l ? S.list : '' }
-    : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, endDate: S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : '', start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
+    : Object.assign({ title: (S.urgent ? '! ' : '') + name, date: S.date, allDay: S.allDay, endDate: S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : endDayOf(S), start: hhmm(S.time), end: hhmm(((S.time || 0) + S.len) % 1440),
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
   const repChanged = S.rep !== undefined && JSON.stringify(repOut(S.rep)) !== S.rep0;
   if (repChanged) fields[task ? 'rule' : 'repeat'] = S.rep ? repOut(S.rep) : 'none';
@@ -2409,7 +2525,7 @@ function newKind(k) {
   const foc = document.activeElement && document.activeElement.id === 'shTitle', name = SH.name;
   const y = SH.date || (CTX ? CTX.ymd : SEL), m = SH.allDay || (CUR.autoTime && SH.time === CUR.startMin) ? null : SH.time;
   const it = k === 'task' ? newTask(y, m) : newEvent(y, m, null);
-  it.name = name; openSheet(it); // (in place: the sheet stays open)
+  it.name = name; openSheet(it); if (name.trim()) SH0 = ''; // (in place: the sheet stays open)
   if (foc && $('shTitle')) $('shTitle').focus({ preventScroll: true });
 }
 /** What the blank editor made: on the page at once (and the message), then at Google. */
@@ -2424,7 +2540,7 @@ function createNew(stub, S) {
     if (TASKS) TASKS.items.push(it);
   } else {
     const c = ((META && META.calendars) || []).find(x => x.id === S.cal) || { name: stub.cal, color: stub.color };
-    const last = S.allDay && S.endDate > S.date ? S.endDate : S.date, e = (S.time || 0) + S.len;
+    const e = (S.time || 0) + S.len, last = S.allDay ? (S.endDate > S.date ? S.endDate : S.date) : addDays(S.date, Math.floor((e - 1) / 1440));
     it = { k: 'event', pending: true, id: 'pending' + (++PN), c: S.cal, cal: c.name, color: c.color, name, urgent: !!S.urgent, date: S.date, allDay: !!S.allDay,
       endDate: last > S.date ? last : null, location: S.loc || '', notes: S.desc || '' };
     if (S.allDay) Object.assign(it, { st: dateOf(S.date).getTime(), end: dateOf(addDays(last, 1)).getTime(), startMin: null, endMin: null, sort: -1, t1: 'All day', t2: '' });
@@ -2436,7 +2552,7 @@ function createNew(stub, S) {
   smooth(); render();
   const fields = task
     ? { name, list: S.list, date: S.date || '', time: S.date ? hhmm(S.time) : '', notes: S.notes || '', urgent: !!S.urgent, star: !!S.star, rule: S.rep ? repOut(S.rep) : '' }
-    : { title: name, urgent: !!S.urgent, cal: S.cal, date: S.date, allDay: !!S.allDay, endDate: S.allDay ? last0(S) : '', start: S.allDay ? '' : hhmm(S.time),
+    : { title: name, urgent: !!S.urgent, cal: S.cal, date: S.date, allDay: !!S.allDay, endDate: S.allDay ? last0(S) : endDayOf(S), start: S.allDay ? '' : hhmm(S.time),
         end: S.allDay ? '' : hhmm(((S.time || 0) + S.len) % 1440), location: S.loc || '', description: S.desc || '', repeat: S.rep ? repOut(S.rep) : '' };
   if (!task && S.rep) { repLocal(it, S.rep); render(); }
   const p = api(task ? 'newTask' : 'newEvent', fields).then(r => {
@@ -2976,11 +3092,16 @@ function taskDrag(e) {
   // finger opens up, so it's easy to aim); hold at the left or right edge for the day before or after; over the
   // day's top card: that day, no time; above the days: put back.
   const placeCard = () => { Object.assign(card.style, { width: '230px', height: '50px', left: Math.max(6, Math.min(innerWidth - 236, X - 70)) + 'px', top: (Y - 78) + 'px' }); };
-  const dayTarget = () => dayAt(X, Y);
+  const dayTarget = () => { // the day view, the week or the month: whichever you were last in
+    if (MODE === 'week') { const a = weekAt(X, Y, 8); return a.cancel ? a : { ymd: a.ymd, min: a.min }; }
+    if (MODE === 'month') { const a = monthAt(X, Y); return a.cancel || a.back ? { cancel: true } : { ymd: a.ymd, min: a.keep ? (it.due ? it.minutes : null) : a.min, gap: a.gap }; }
+    return dayAt(X, Y);
+  };
   let lastT = null; // (what the card says is where it goes: the opened-up gap moves things under the finger)
   const dayMove = () => {
     placeCard();
     const t = lastT = dayTarget();
+    card.classList.toggle('hide', wkGhost(t, 30, it)); // (the week: it shows where it lands itself)
     document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
     if (t.gap) t.gap.classList.add('dropgap', 'opened');
     card.querySelector('small').textContent = t.cancel ? 'Let go to put it back' : relDay(t.ymd) + (t.min == null ? ' · no time' : ' · ' + fmtMin(t.min));
@@ -2998,7 +3119,7 @@ function taskDrag(e) {
     dayMove();
   };
   const dayDrop = ev => {
-    clearTimeout(edgeT);
+    clearTimeout(edgeT); wkGhost(null);
     const t = ev && ev.type === 'pointerup' ? lastT || dayTarget() : { cancel: true };
     document.querySelectorAll('#days .free.dropgap, #days .free.opened').forEach(f => f.classList.remove('dropgap', 'opened'));
     const c = card; card = null; c.classList.remove('live'); Object.assign(c.style, { opacity: '0', transform: 'scale(.92)' }); setTimeout(() => c.remove(), 230);
@@ -3043,11 +3164,13 @@ function taskDrag(e) {
   };
   const tick = () => { // scroll near the edges (and the lists bar sideways, to reach a list off to one side)
     if (ended) return;
-    if (day) { // the days: up and down near the edges; hold at the left or right edge for the day before or after
-      const v = Y > innerHeight - 150 ? Math.min(14, (Y - innerHeight + 150) / 6) : Y < 110 && scrollY > 0 ? -Math.min(14, (110 - Y) / 6) : 0;
-      if (v) { scrollBy(0, v); dayMove(); }
-      const edge = X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
-      if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (!ended && day) { selectDay(addDays(SEL, edge), true); dayMove(); } }, 600);
+    if (day) { // the days: up and down near the edges; hold at the left or right edge for the day (or month) before or after; the week scrolls itself
+      if (MODE === 'week') { if (wkAuto(X, Y, true)) dayMove(); raf = requestAnimationFrame(tick); return; }
+      const L = isMList() ? $('mlist') : null, lt = L ? L.getBoundingClientRect().top : 0;
+      const v = Y > innerHeight - 150 ? Math.min(14, (Y - innerHeight + 150) / 6) : L ? (Y < lt + 36 && Y > lt - 10 && L.scrollTop > 0 ? -Math.min(9, (lt + 36 - Y) / 4) : 0) : Y < 110 && scrollY > 0 ? -Math.min(14, (110 - Y) / 6) : 0;
+      if (v) { if (L) L.scrollTop += v; else scrollBy(0, v); dayMove(); }
+      const edge = L ? 0 : X < 28 ? -1 : X > innerWidth - 28 ? 1 : 0;
+      if (edge && !edgeT) edgeT = setTimeout(() => { edgeT = 0; if (!ended && day) { if (MODE === 'month') gridGo(edge); else selectDay(addDays(SEL, edge), true); setTimeout(() => { if (!ended && day) dayMove(); }, 350); } }, MODE === 'month' ? 800 : 600);
       else if (!edge && edgeT) { clearTimeout(edgeT); edgeT = 0; }
       raf = requestAnimationFrame(tick); return;
     }
@@ -3172,7 +3295,7 @@ function eventMove(it, ymd, min, okText, onUndo) {
   const span = allDay ? Math.max(0, Math.round((it.end - it.st) / 864e5) - 1) : 0;
   const S = { name: it.name, urgent: !!it.urgent, date: ymd, time: allDay ? null : min, len, allDay, endDate: allDay ? addDays(ymd, span) : null,
     cal: it.c, loc: it.location || '', desc: it.notes || '' };
-  const fields = { title: (S.urgent ? '! ' : '') + S.name, date: ymd, allDay, endDate: allDay ? S.endDate : '', start: allDay ? '' : hhmm(min), end: allDay ? '' : hhmm((min + len) % 1440), toCal: '' };
+  const fields = { title: (S.urgent ? '! ' : '') + S.name, date: ymd, allDay, endDate: allDay ? S.endDate : endDayOf(S), start: allDay ? '' : hhmm(min), end: allDay ? '' : hhmm((min + len) % 1440), toCal: '' };
   if (!it._srv && !it.pending) it._srv = itemArgs(it);
   smooth();
   if (canMorph()) morph(() => applyLocal(it, S, false)); else applyLocal(it, S, false);
@@ -3237,7 +3360,7 @@ function holdDrag(it, src, X, Y, pid) {
     : relDay(a.ymd) + ' · ' + (it.allDay ? 'all day' : a.min == null ? 'no time' : fmtMin(a.min) + (isEv ? '–' + fmtMin(a.min + len) : '') + (a.same ? ' (same time)' : ''));
   const move = () => {
     Object.assign(card.style, { width: '240px', height: '52px', left: Math.max(6, Math.min(innerWidth - 246, X - 80)) + 'px', top: (Y - 84) + 'px' });
-    t = target(); wkGhost(t, len || 30);
+    t = target(); card.classList.toggle('hide', wkGhost(t, len || 30, it));
     document.querySelectorAll('.free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
     if (t.gap) t.gap.classList.add('dropgap', 'opened');
     card.querySelector('small').textContent = label(t);
@@ -3268,7 +3391,6 @@ function holdDrag(it, src, X, Y, pid) {
     src.classList.remove('dragsrc');
     DR.on = false; SW.drag = false; LP.fired = Date.now();
     if (a.back || a.cancel) { letGo(); return; }
-    haptic(); // (dropped somewhere new)
     const okText = 'Moved: ' + it.name + ' · ' + label(a).replace(' (same time)', '');
     if (isEv) eventMove(it, a.ymd, a.min, okText, () => eventMove(it, orig.ymd, orig.min, 'Put back: ' + it.name));
     else taskEdit(it, { date: a.ymd, time: a.min }, okText, () => taskEdit(it, { date: orig.ymd, time: orig.min }, 'Put back: ' + it.name));
@@ -3525,14 +3647,23 @@ function weekAt(X, Y, grabY) {
   const ph = G.height / 24;
   return { ymd: y, min: Math.max(0, Math.min(1425, Math.round((Y - grabY - G.top) / ph * 60 / 15) * 15)) };
 }
-/** While dragging in the week: where it would land, drawn in its day. */
-function wkGhost(a, len) {
+/** While dragging in the week: where it would land, drawn as the item itself, gliding from slot to slot and day to day. True when drawn. */
+function wkGhost(a, len, it) {
   let g = document.querySelector('.wghost');
-  const col = MODE === 'week' && a && !a.back && !a.cancel && a.min != null && document.querySelector('#wsc .wcol[data-col="' + a.ymd + '"]');
-  if (!col) { if (g) g.remove(); return; }
+  const grid = MODE === 'week' && a && !a.back && !a.cancel && a.min != null && $('wsc').querySelector('.wgrid'), i = grid ? daysFrom(WK.start, a.ymd) : -1;
+  if (!grid || i < 0 || i >= WK.n) { if (g) g.remove(); return false; }
+  const fresh = !g || g.parentNode !== grid;
   if (!g) { g = document.createElement('div'); g.className = 'wghost'; }
-  if (g.parentNode !== col) col.appendChild(g);
+  if (fresh) { g.style.transition = 'none'; grid.appendChild(g); }
+  g.style.left = 'calc(var(--cw) * ' + i + ' + 1px)'; g.style.width = 'calc(var(--cw) - 3px)';
   g.style.top = 'calc(var(--ph) * ' + (a.min / 60).toFixed(3) + ')'; g.style.height = 'calc(var(--ph) * ' + (Math.max(15, len) / 60).toFixed(3) + ' - 1px)';
+  if (it) {
+    const h = '<b>' + esc(it.name) + '</b><small>' + fmtMin(a.min) + (it.k === 'event' ? '–' + fmtMin(a.min + len) : '') + '</small>';
+    if (g._h !== h) { g.innerHTML = h; g._h = h; }
+    g.classList.add('lift'); g.style.setProperty('--c', it.k === 'event' ? calColor(it) : '#8ab4f8');
+  }
+  if (fresh) { void g.offsetWidth; g.style.transition = ''; }
+  return true;
 }
 /**
  * Hold empty time in the week, then drag up or down: a new event from where you held to where you let go (to 15
@@ -3564,7 +3695,7 @@ function wkCreate(col, X, Y, pid) {
     cancelAnimationFrame(raf);
     DR.on = false; SW.drag = false; LP.fired = Date.now();
     if (ev.type !== 'pointerup') { box.remove(); return; }
-    haptic(); newItem({ ymd: y, min: s, len: e - s });
+    newItem({ ymd: y, min: s, len: e - s });
     setTimeout(() => box.remove(), 350);
   };
   draw(); WK.lastK = '';
@@ -3580,7 +3711,7 @@ function wkTopHold(X, pid) {
     if (ev.pointerId !== pid) return;
     removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
     DR.on = false; SW.drag = false; LP.fired = Date.now(); if (b) b.classList.remove('held');
-    if (ev.type === 'pointerup') { haptic(); newItem({ ymd: y, allDay: true }); }
+    if (ev.type === 'pointerup') newItem({ ymd: y, allDay: true });
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }
@@ -3629,6 +3760,7 @@ function wkTopHold(X, pid) {
 // No gaps between months: a month's days follow straight on from the one before's, a week a row. The 1st shows its
 // month's name with its number ("Jan 1"), and a line steps round where each month starts.
 const ML = { start: '', n: 60, init: false, t: 0, raf: 0, mh: 90, touch: false, goal: null, goalAt: 0 }; // (goal: the week a ‹ › or Today is sliding to)
+const AG = { start: '', n: 61, dn: 0, t: 0, raf: 0, prog: false, touch: false, at: 0 }; // (dots: the row of days below; prog: sliding to a day tapped)
 function mlRows() { return [...$('mlist').children]; }
 function mlTopRow() { const L = $('mlist'), y = L.scrollTop + 1; return mlRows().find(r => r.offsetTop + r.offsetHeight > y); }
 /** The month at the top of the list: the one its top week ends in. */
@@ -3761,21 +3893,29 @@ function renderDots() {
   t.querySelectorAll('.mc').forEach(c => { const on = c.dataset.day === SEL; if (c.classList.contains('sel') !== on) c.classList.toggle('sel', on); });
   if (moved) t.scrollLeft = 2 * t.clientWidth;
   t.style.height = t.children[gridIdx()].offsetHeight + 'px'; // (as tall as the one on screen: a 6-week month next door leaves no gap)
-  // the day you picked below, or two or three days from it (sliding in from the side they're on)
+  // below: the days in a row you scroll sideways, one, two or three across (1 · 2 · 3); the first one on screen is the one picked above
   const n = DOTSN, ag = $('mAgenda'), today = localYmd(), ds = [];
   for (let i = 0; i < n; i++) ds.push(addDays(SEL, i));
   t.querySelectorAll('.mc').forEach(c => { const x = ds.indexOf(c.dataset.day) > 0; if (c.classList.contains('selx') !== x) c.classList.toggle('selx', x); });
   ag.classList.toggle('two', n > 1); ag.classList.toggle('three', n === 3);
   document.querySelectorAll('#dSeg [data-dn]').forEach(b => b.classList.toggle('on', +b.dataset.dn === n));
-  const h = '<div class="agrow">' + ds.map(y => '<div class="col' + (y === SEL ? ' sel' : '') + '" data-col="' + y + '">' + colHtml(y, today) + '</div>').join('') + '</div>';
-  if (ag._h !== h) {
-    ag.innerHTML = h; ag._h = h;
-    if (ag._day && ag._day !== SEL) ag.firstElementChild.classList.add(SEL > ag._day ? 'agin' : 'agback');
-    ag._day = SEL;
+  const i0 = AG.start ? daysFrom(AG.start, SEL) : -1, fresh = i0 < 6 || i0 > AG.n - 10 || ag.children.length !== AG.n;
+  if (fresh) { // lined up again around the day picked
+    AG.start = addDays(SEL, -30); let h = '';
+    for (let k = 0; k < AG.n; k++) h += '<div class="col" data-col="' + addDays(AG.start, k) + '"></div>';
+    ag.innerHTML = h;
   }
-  const tc = ag.querySelector('.col[data-col="' + today + '"]'); if (tc) placeNow(tc);
+  [...ag.children].forEach(c => {
+    const y = c.dataset.col, h = colHtml(y, today);
+    if (c._h !== h) { c.innerHTML = h; c._h = h; }
+    if (c.classList.contains('sel') !== (y === SEL)) c.classList.toggle('sel', y === SEL);
+    if (y === today) placeNow(c);
+  });
+  if (fresh || AG.dn !== n) agTo(SEL, false);
+  else if (agDay() !== SEL && !AG.touch && Date.now() - AG.at > 200) agTo(SEL, Math.abs(daysFrom(agDay(), SEL)) <= 7); // (a day tapped above: there, sliding when it's near)
+  AG.dn = n; agFit();
 }
-/** Dots: a tap on a day picks it (its circle fills, its days slide in below, and 1 · 2 · 3 above them pops). */
+/** Dots: a tap on a day picks it (its circle fills, the days below go to it, and 1 · 2 · 3 above them pops). */
 function dotsPick(y) {
   SEL = y; CTX = null; renderPreview(); render();
   const d = $('dSeg'); d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop');
@@ -3784,35 +3924,45 @@ $('dSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-dn]'); if (!b || +b.dataset.dn === DOTSN) return;
   DOTSN = +b.dataset.dn; store.set('qa-dotsn', DOTSN); render(); slideIn($('mAgenda'), 'fadein');
 });
-// dots: swipe the days below sideways for the day after (left) or before (right); they follow your finger
-const DS = { x: 0, y: 0, on: false, dead: true };
-$('mAgenda').addEventListener('touchstart', e => {
-  DS.on = false; DS.dead = MODE !== 'month' || isMList() || e.touches.length > 1 || DR.on;
-  if (!DS.dead) { DS.x = e.touches[0].clientX; DS.y = e.touches[0].clientY; }
+function agW() { const c = $('mAgenda').firstElementChild; return (c && c.offsetWidth) || 1; }
+function agDay() { return addDays(AG.start, Math.max(0, Math.min(AG.n - 1, Math.round($('mAgenda').scrollLeft / agW())))); }
+function agTo(y, smooth) {
+  const ag = $('mAgenda'), left = daysFrom(AG.start, y) * agW();
+  if (Math.abs(ag.scrollLeft - left) < 2) return;
+  if (smooth) { AG.prog = true; ag.scrollTo({ left, behavior: 'smooth' }); } else ag.scrollLeft = left;
+}
+/** As tall as the days on screen and the ones either side (not the tallest of all of them). */
+function agFit() {
+  const ag = $('mAgenda'), i = daysFrom(AG.start, SEL); let h = 0;
+  for (let j = i - 1; j <= i + DOTSN; j++) { const c = ag.children[j]; if (c) h = Math.max(h, c.offsetHeight); }
+  const px = h ? h + 'px' : ''; if (ag.style.height !== px) ag.style.height = px;
+}
+/** The day at the left as they scroll: picked above at once (its circle fills); the rest waits till they stop. */
+function agSel(y) {
+  SEL = y; CTX = null;
+  const ds = []; for (let i = 0; i < DOTSN; i++) ds.push(addDays(y, i));
+  $('wtrack').querySelectorAll('.mc').forEach(c => { const d = c.dataset.day, x = ds.indexOf(d) > 0; if (c.classList.contains('sel') !== (d === y)) c.classList.toggle('sel', d === y); if (c.classList.contains('selx') !== x) c.classList.toggle('selx', x); });
+  [...$('mAgenda').children].forEach(c => { if (c.classList.contains('sel') !== (c.dataset.col === y)) c.classList.toggle('sel', c.dataset.col === y); });
+  agFit();
+}
+/** They stopped: into another month, the month above follows; near the end of the row, it's lined up again. */
+function agSettle() {
+  AG.prog = false;
+  if (MODE !== 'month' || isMList() || !$('mAgenda').clientWidth) return;
+  if (AG.touch) { AG.t = setTimeout(agSettle, 130); return; }
+  const y = agDay(), i = daysFrom(AG.start, y), page = $('wtrack').children[gridIdx()];
+  if (y !== SEL) agSel(y);
+  if (i < 6 || i > AG.n - 10 || !page || page.dataset.pk !== monthOf(y)) { renderPreview(); render(); } else agFit();
+}
+$('mAgenda').addEventListener('scroll', () => {
+  if (MODE !== 'month' || isMList() || !$('mAgenda').clientWidth) return;
+  AG.at = Date.now();
+  clearTimeout(AG.t); AG.t = setTimeout(agSettle, 130);
+  if (AG.prog) return;
+  cancelAnimationFrame(AG.raf); AG.raf = requestAnimationFrame(() => { const y = agDay(); if (y !== SEL) agSel(y); });
 }, { passive: true });
-$('mAgenda').addEventListener('touchmove', e => {
-  if (DS.dead || DR.on) return;
-  if (e.touches.length > 1) { DS.dead = true; return; }
-  const dx = e.touches[0].clientX - DS.x, dy = e.touches[0].clientY - DS.y;
-  if (!DS.on) {
-    if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { DS.dead = true; return; } // (scrolling the page)
-    if (Math.abs(dx) < 12 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-    DS.on = true; clearTimeout(DR.t); clearTimeout(LP.t);
-  }
-  e.preventDefault();
-  const r = $('mAgenda').firstElementChild; if (r) { r.style.transition = 'none'; r.style.transform = 'translateX(' + dx + 'px)'; }
-}, { passive: false });
-['touchend', 'touchcancel'].forEach(n => $('mAgenda').addEventListener(n, e => {
-  if (!DS.on) return;
-  DS.on = false; LP.fired = Date.now();
-  const dx = e.changedTouches[0].clientX - DS.x, r = $('mAgenda').firstElementChild;
-  if (!r) return;
-  if (e.type === 'touchend' && Math.abs(dx) > 60) {
-    haptic();
-    r.style.transition = 'transform .13s ease-in, opacity .13s ease-in'; r.style.transform = 'translateX(' + (dx < 0 ? -36 : 36) + '%)'; r.style.opacity = '0';
-    setTimeout(() => dotsPick(addDays(SEL, dx < 0 ? 1 : -1)), 110);
-  } else { r.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; r.style.transform = ''; }
-}));
+$('mAgenda').addEventListener('touchstart', () => { AG.touch = true; AG.prog = false; }, { passive: true });
+['touchend', 'touchcancel'].forEach(n => $('mAgenda').addEventListener(n, e => { AG.touch = e.touches.length > 0; clearTimeout(AG.t); AG.t = setTimeout(agSettle, 130); }, { passive: true }));
 /** ‹ › and holding at the edge while dragging (dots): the month before or after, sliding. */
 function gridGo(dir) {
   const t = $('wtrack'), i = gridIdx() + dir;
@@ -4070,12 +4220,6 @@ function dayClick(e) {
   if (r) { const it = rowItem(r.dataset.r); if (it && it.ghost) ghostNote(it); else if (it) openSheet(it); } // (saving, or just added: it opens all the same)
 }
 $('days').addEventListener('click', dayClick);
-// a tick as a swipe through the days lets go
-(() => {
-  let x = 0, y = 0;
-  $('days').addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
-  $('days').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; if (!DR.on && Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) haptic(); }, { passive: true });
-})();
 // The next time of a repeating task: Google Tasks only lets anything see it (and tick it off) on its day.
 /** Until when a task is snoozed, or 0: "7pm" today, else "Thu 9am". */
 function snoozedUntil(it) { return it && it.k === 'task' && !it.done && it.snooze > Date.now() ? it.snooze : 0; }
@@ -4121,25 +4265,25 @@ $('ansX').onclick = () => { $('answer').hidden = true; };
 $('sheet').addEventListener('click', sheetClick);
 $('sheet').addEventListener('change', e => { if (SORT && e.target.id === 'sortDate') { if (e.target.value) sortAct('move', e.target.value); return; } sheetChange(e); });
 $('sheet').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
-$('scrim').onclick = () => { if (Date.now() - LP.fired < 500) return; closeSheet(); if (SORT === null) render(); }; // (not the tap that let go of a hold)
+$('scrim').onclick = () => { if (Date.now() - LP.fired < 500) return; dismissSheet(); }; // (not the tap that let go of a hold)
 const SS = { y: 0, x: 0, top: 0, drag: false };
 $('sheet').addEventListener('touchstart', e => { SS.y = e.touches[0].clientY; SS.x = e.touches[0].clientX; SS.top = $('sheet').scrollTop; SS.drag = false; }, { passive: true });
 $('sheet').addEventListener('touchmove', e => {
   const dy = e.touches[0].clientY - SS.y, dx = e.touches[0].clientX - SS.x;
-  if (!SS.drag && (SS.top > 0 || dy < 8 || Math.abs(dy) < 2 * Math.abs(dx) || e.target.closest('input, textarea, #sortCard, .slide'))) return;
+  if (!SS.drag && (SS.top > 0 || dy < 8 || Math.abs(dy) < 2 * Math.abs(dx) || e.target.closest('input, textarea, #sortCard, .wh, .calsc'))) return;
   SS.drag = true; e.preventDefault();
   $('sheet').classList.add('drag'); $('sheet').style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
 }, { passive: false });
 $('sheet').addEventListener('touchend', e => {
   const dy = e.changedTouches[0].clientY - SS.y, dx = e.changedTouches[0].clientX - SS.x;
-  if (SS.drag) { SS.drag = false; $('sheet').classList.remove('drag'); if (dy > 90) { closeSheet(); render(); } else $('sheet').style.transform = ''; return; }
+  if (SS.drag) { SS.drag = false; $('sheet').classList.remove('drag'); if (dy > 90) dismissSheet(); else $('sheet').style.transform = ''; return; }
   const card = e.target.closest('#sortCard');
   if (card && SORT && Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) { // swipe a sorter card
     card.style.transform = 'translateX(' + (dx > 0 ? 120 : -120) + '%)'; card.style.opacity = '0';
     setTimeout(() => sortAct(dx > 0 ? 'done' : 'move', addDays(localYmd(), 1)), 180);
     return;
   }
-  if (dy > 90 && SS.top <= 0 && Math.abs(dy) > 2 * Math.abs(dx) && !e.target.closest('input, textarea, .slide')) { closeSheet(); render(); }
+  if (dy > 90 && SS.top <= 0 && Math.abs(dy) > 2 * Math.abs(dx) && !e.target.closest('input, textarea, .wh, .calsc')) dismissSheet();
 });
 
 // item page and settings
@@ -4186,7 +4330,7 @@ function liftBar(lift) {
   const tr = lift ? 'translateY(' + -lift + 'px)' : '';
   ['bar', 'answer', 'toast'].forEach(id => { $(id).style.transform = tr; });
   const sh = $('sheet'), vv = window.visualViewport;
-  sh.style.paddingBottom = lift ? (lift + 22) + 'px' : ''; sh.style.maxHeight = lift && vv ? Math.round(vv.height + lift - 8) + 'px' : '';
+  sh.style.paddingBottom = lift ? (lift + 22) + 'px' : ''; sh.style.maxHeight = lift && vv ? Math.round(vv.height + lift - 8) + 'px' : ''; if (lift) sh.style.minHeight = '';
 }
 // The keyboard starts going away when the box lets go: the bar starts down with it (unless another box took over).
 $('ask').addEventListener('blur', () => setTimeout(() => {
