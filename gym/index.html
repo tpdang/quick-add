@@ -181,6 +181,22 @@
   .pk .tick { width: 26px; height: 26px; border-radius: 13px; border: 2px solid #5f6368; color: transparent; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
   .pk.sel .tick { background: var(--blue); border-color: var(--blue); color: var(--onblue); }
   .pk.add b { color: var(--blue); }
+  .pk .tick { transition: background .15s, border-color .15s, transform .15s; } .pk.sel .tick { transform: scale(1.08); }
+  /* the exercise finder: muscle pills that stay at the top; what you picked in a tray at the bottom (the list never moves) */
+  .pkchips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px 8px; padding: 0 14px; scrollbar-width: none; flex: none; }
+  .pkchips::-webkit-scrollbar { display: none; }
+  .pkchips button { flex: none; padding: 6px 12px; border-radius: 15px; background: var(--chip); font-size: 13px; transition: background .15s, color .15s; }
+  .pkchips button.on { background: var(--blue); color: var(--onblue); }
+  .making .pkchips, .making .pktray { display: none; }
+  .plist.tray { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+  .pktray { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px);
+            background: #2f3033; border-top: 1px solid var(--line); box-shadow: 0 -8px 20px rgba(0,0,0,.35); transform: translateY(110%); transition: transform .24s cubic-bezier(.2,.85,.25,1); }
+  .pktray.on { transform: none; }
+  .pkpills { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .pkpills::-webkit-scrollbar { display: none; }
+  .pkpills button { flex: none; padding: 7px 10px 7px 12px; border-radius: 15px; background: var(--chip); font-size: 13px; animation: popin .25s cubic-bezier(.2,1.4,.4,1); }
+  .pkpills button i { font-style: normal; color: var(--muted); margin-left: 6px; }
+  .pkadd { flex: none; background: var(--blue); color: var(--onblue); border-radius: 18px; padding: 10px 16px; font-size: 15px; }
   .srow { display: flex; align-items: center; gap: 10px; background: var(--card2); border-radius: 12px; padding: 0 6px 0 4px; height: 52px; margin-top: 6px; transition: transform .16s; position: relative; }
   .srow.lift { transition: none; z-index: 5; box-shadow: 0 8px 24px rgba(0,0,0,.5); background: #3d3d41; }
   .grip { touch-action: none; color: var(--dim); font-size: 20px; width: 34px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: grab; }
@@ -219,6 +235,32 @@
   .planh { display: grid; grid-template-columns: 34px 1fr 1fr 30px; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); text-align: center; margin-top: 8px; }
   .srow .sub { font-size: 12px; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -4px; }
   .srow .dots { width: 34px; }
+  /* a routine's exercise: tap it (or ⌄) and its settings open under it */
+  .srow.rx { display: block; height: auto; padding: 0; }
+  .rxh { display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 0 4px; }
+  .rxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; cursor: pointer; }
+  .rxt .sub { margin-top: 0; }
+  .rchev { width: 38px; height: 44px; border-radius: 12px; color: var(--muted); font-size: 20px; flex: none; transition: transform .25s cubic-bezier(.2,.8,.2,1), color .2s; }
+  .rx.open .rchev { transform: rotate(180deg); color: var(--blue); }
+  .rpanel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.2,.8,.2,1); }
+  .rx.open .rpanel { grid-template-rows: 1fr; }
+  .rpi { overflow: hidden; min-height: 0; }
+  .rpb { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 14px; border-top: 1px solid var(--line); margin: 0 8px; padding-left: 4px; padding-right: 4px; opacity: 0; transition: opacity .2s; }
+  .rx.open .rpb { opacity: 1; }
+  .rlab { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
+  .rpb > div > .rlab { margin-top: 8px; }
+  .rnote { font-size: 15px; padding: 9px 11px; background: var(--bg); }
+  .racts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .racts .pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .pill.red { background: rgba(242,139,130,.12); color: var(--red); }
+  .rpre { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--chip); border-radius: 12px; padding: 10px 12px; }
+  .rpre > span:first-child { flex: 1; min-width: 0; } .rpre small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rpre .chev { color: var(--dim); }
+  /* stats: the columns follow your finger, the week before and after on each side, and settle on one */
+  .chart.cara { overflow: hidden; padding: 8px 0 4px; touch-action: pan-y; }
+  .ctrk { display: flex; transform: translateX(-100%); will-change: transform; }
+  .cpan { flex: 0 0 100%; padding: 0 6px; min-width: 0; }
+  .period[data-pswipe] b { transition: opacity .15s; }
   .period { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 2px; touch-action: pan-y; }
   .period button { color: var(--blue); font-size: 22px; width: 40px; height: 34px; }
   .period button:disabled { color: var(--chip); }
@@ -294,7 +336,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.6.0'; // the same number as QuickCal's
+const VERSION = 'v1.6.1'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
@@ -367,7 +409,7 @@ function fromServer(d) {
   return {
     sets: (d.sets || []).map(s => ({ id: s[0], wid: s[1], date: s[2], ex: s[3], n: s[4], w: s[5], r: s[6], note: s[7] || '', t: s[8] || '', done: s[9] === undefined ? (s[5] != null || s[6] != null) : !!s[9] })),
     workouts: (d.workouts || []).map(w => ({ id: w[0], date: w[1], name: w[2], start: w[3], end: w[4], notes: w[5] || '', routine: w[6] || '', order: w[7] || [] })),
-    exercises: (d.exercises || []).map(e => ({ name: e[0], group: e[1] || '', rest: e[2] == null ? null : e[2], note: e[3] || '', muscles: e[4] || [], fav: !!e[5], type: e[6] || '', bw: e[7] == null ? null : !!e[7] })),
+    exercises: (d.exercises || []).map(e => ({ name: e[0], group: e[1] || '', rest: e[2] == null ? null : e[2], note: e[3] || '', muscles: e[4] || [], fav: !!e[5], type: e[6] || '', bw: e[7] == null ? null : !!e[7], main: e[8] || 1 })),
     routines: (d.routines || []).map(r => ({ id: r[0], name: r[1], items: (r[2] || []).map(i => ({ ex: i[0], sets: i[1] || 0, reps: i[2] || '',
       plan: r[4] && r[4][i[0]] ? r[4][i[0]].map(p => ({ t: p[0] || '', r: p[1], w: p[2] })) : null })), pos: r[3] || 0 })),
     body: (d.body || []).map(b => ({ date: b[0], w: b[1] })),
@@ -387,7 +429,7 @@ function applyOp(o) {
   else if (o.op === 'exInfo') {
     let e = exRow(o.name); if (!e) { e = { name: o.name, group: o.group || '', muscles: [], fav: false, type: '', bw: null }; D.exercises.push(e); }
     e.rest = num(o.rest); e.note = o.note || '';
-    if (Array.isArray(o.muscles)) { e.muscles = o.muscles.slice(); if (o.muscles[0]) e.group = o.muscles[0]; e.fav = !!o.fav; e.type = o.type || ''; e.bw = o.bw == null ? null : !!o.bw; }
+    if (Array.isArray(o.muscles)) { e.muscles = o.muscles.slice(); if (o.muscles[0]) e.group = o.muscles[0]; e.fav = !!o.fav; e.type = o.type || ''; e.bw = o.bw == null ? null : !!o.bw; e.main = o.main || 1; }
   }
   else if (o.op === 'routine') upsert(D.routines, { id: o.id, name: o.name, items: (o.items || []).map(i => Object.assign({}, i, { plan: i.plan ? i.plan.map(p => Object.assign({}, p)) : null })), pos: o.pos || 0 });
   else if (o.op === 'delRoutine') D.routines = D.routines.filter(x => x.id !== o.id);
@@ -493,21 +535,25 @@ function pastSessions(ex, wid, n) {
     .filter(x => x.key < k).sort((a, b) => a.key < b.key ? 1 : -1).slice(0, n || 1);
 }
 const lastSession = (ex, wid) => pastSessions(ex, wid, 1)[0] || null;
-/** Muscle group (yours if you set them, the main one first; also: the others it works), a body-weight exercise, its rest
- * time, its note, a favorite, the set type it starts as (a: assisted…). */
+/** Muscles (yours if you set them): mains, the ones it works most (each counts a set; group: the first), also: the others
+ * (half a set each); a body-weight exercise, its rest time, its note, a favorite, the set type it starts as (a: assisted…). */
 function exMeta(name) {
   const lib = LIBMAP[String(name).toLowerCase()], mine = exRow(name), mus = mine && mine.muscles && mine.muscles.length ? mine.muscles : null;
-  return { name, group: mus ? mus[0] : (lib && lib[1]) || (mine && mine.group) || 'Other', also: mus ? mus.slice(1) : [], custom: !!mus, lib: !!lib,
+  const n = mus ? Math.max(1, Math.min(mus.length, mine.main || 1)) : 1, mains = mus ? mus.slice(0, n) : [(lib && lib[1]) || (mine && mine.group) || 'Other'];
+  return { name, group: mains[0], mains, also: mus ? mus.slice(n) : [], custom: !!mus, lib: !!lib,
     bw: mine && mine.bw != null ? mine.bw : !!(lib && lib[2]), rest: mine && mine.rest != null ? mine.rest : null, note: (mine && mine.note) || '',
     fav: !!(mine && mine.fav), type: (mine && mine.type) || '' };
 }
 /** An exercise's settings changed (only what's in patch): kept on the phone and in the Sheet. */
 function exSave(name, patch) {
   const m = exMeta(name), mine = exRow(name) || {};
-  const o = Object.assign({ op: 'exInfo', name, group: m.group, rest: m.rest, note: m.note, muscles: (mine.muscles || []).slice(), fav: m.fav, type: m.type, bw: mine.bw == null ? null : mine.bw }, patch);
+  const o = Object.assign({ op: 'exInfo', name, group: m.group, rest: m.rest, note: m.note, muscles: (mine.muscles || []).slice(), main: mine.main || 1, fav: m.fav, type: m.type, bw: mine.bw == null ? null : mine.bw }, patch);
   if (o.muscles.length) o.group = o.muscles[0];
+  o.main = Math.max(1, Math.min(o.muscles.length || 1, o.main || 1));
   change(o);
 }
+/** Its muscles in a few words: "Chest, Triceps · also Shoulders". */
+const musText = m => m.mains.join(', ') + (m.also.length ? ' · also ' + m.also.join(', ') : '');
 const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'];
 /** Every muscle to pick from: the usual ones, then any you added. */
 const allMuscles = () => { const out = MUSCLES.slice(); D.exercises.forEach(e => (e.muscles || []).forEach(m => { if (!out.some(x => x.toLowerCase() === m.toLowerCase())) out.push(m); })); return out; };
@@ -563,13 +609,17 @@ function render() {
   const V = { workout: () => workoutHtml(workout(VIEW.id)), summary: () => summaryHtml(workout(VIEW.id)), exercise: () => exerciseHtml(VIEW.ex), routine: () => routineHtml(VIEW.id),
     stats: statsHtml, grid: gridHtml }[VIEW.v] || homeHtml;
   $('app').innerHTML = V();
-  if (VIEW.v === 'routine') sortable($('rlist'), names => { const r = D.routines.find(x => x.id === VIEW.id); r.items = names.map(n => r.items.find(i => i.ex === n)); routineOp(r); });
+  if (VIEW.v === 'routine') { sortable($('rlist'), names => { const r = D.routines.find(x => x.id === VIEW.id); r.items = names.map(n => r.items.find(i => i.ex === n)); routineOp(r); }); document.querySelectorAll('.rnote').forEach(autosize); }
   if (VIEW.v === 'grid') { const g = $('gw'); if (g) g.scrollLeft = g.scrollWidth; }
   if (VIEW.v === 'workout') document.querySelectorAll('[data-exbox]').forEach(b => { const x = PREVX[b.dataset.exbox]; if (x) b.querySelectorAll('.trk').forEach(t => { t.style.transition = 'none'; t.style.transform = 'translateX(' + (-50 * x) + '%)'; }); });
   status(); ticker(); wake(VIEW.v === 'workout' && VIEW.id === CUR);
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (PEND && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#app input, #app textarea'))) render(); }, 0));
 function go(v) {
+  // a routine made with + New and left as it came (no name, nothing in it): not kept
+  const r0 = VIEW.v === 'routine' && !(v.v === 'routine' && v.id === VIEW.id) && D.routines.find(x => x.id === VIEW.id);
+  if (r0 && !r0.items.length && r0.name === 'New routine') change({ op: 'delRoutine', id: r0.id });
+  if (VIEW.v === 'routine' && v.v !== 'routine') OPENR.clear();
   VIEW = v; save(); render.force = true; render(); scrollTo(0, 0);
   const a = $('app'); a.classList.remove('enter'); void a.offsetWidth; a.classList.add('enter'); // (a new screen fades in)
 }
@@ -711,20 +761,43 @@ function routineHtml(id) {
   const r = D.routines.find(x => x.id === id);
   let h = '<div class="top"><button class="back" data-home>‹ QuickGym</button><span class="sp"></span><span class="st" id="st"></span></div>';
   h += '<input class="wname" id="rname" value="' + esc(r.name) + '" enterkeyhint="done" autocomplete="off" aria-label="Routine name">';
-  h += '<p class="muted hint" style="margin-top:6px">Drag ≡ to change the order. Reps can be a range (8-10). ••• presets each set (kind, reps, weight) and the exercise\'s own settings.</p>';
+  h += '<p class="muted hint" style="margin-top:6px">Tap an exercise for its rest timer, note, what its sets start as and each set\'s preset. Drag ≡ to change the order. Reps can be a range (8-10).</p>';
   h += '<div id="rlist">' + r.items.map(it => {
-    const m = exMeta(it.ex), sub = it.plan ? 'Preset: ' + planText(it.plan) : m.type ? TYPES[m.type] + ' sets' : '';
-    return '<div class="srow tall" data-name="' + esc(it.ex) + '"><span class="grip" aria-label="Drag">≡</span><div class="sm"><span class="nm">' + (m.fav ? '<span style="color:var(--yellow)">★</span> ' : '') + esc(it.ex) + '</span>' +
-      (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '<div class="ctl">' +
+    const m = exMeta(it.ex), bits = [];
+    if (it.plan) bits.push('Preset: ' + planText(it.plan)); else if (m.type) bits.push(TYPES[m.type] + ' sets');
+    if (m.rest != null) bits.push('rest ' + (m.rest ? secs(m.rest) : 'off'));
+    if (m.note) bits.push('📌 ' + m.note);
+    const open = OPENR.has(it.ex);
+    return '<div class="srow rx' + (open ? ' open' : '') + '" data-name="' + esc(it.ex) + '"><div class="rxh"><span class="grip" aria-label="Drag">≡</span><div class="sm"><div class="rxt" data-rtoggle="' + esc(it.ex) + '"><span class="nm">' + (m.fav ? '<span style="color:var(--yellow)">★</span> ' : '') + esc(it.ex) + '</span>' +
+      (bits.length ? '<span class="sub">' + esc(bits.join(' · ')) + '</span>' : '') + '</div><div class="ctl">' +
       '<span class="step"><button data-rsets="-1" data-rex="' + esc(it.ex) + '" aria-label="Fewer sets">−</button><span>' + (it.sets || 3) + ' sets</span><button data-rsets="1" data-rex="' + esc(it.ex) + '" aria-label="More sets">+</button></span>' +
       '<input class="reps" data-rreps="' + esc(it.ex) + '" value="' + esc(it.reps) + '" placeholder="8-10" inputmode="text" autocomplete="off" aria-label="Reps"><span class="muted" style="font-size:13px">reps</span></div></div>' +
-      '<button class="dots" data-rmenu="' + esc(it.ex) + '" aria-label="Options for ' + esc(it.ex) + '">•••</button></div>';
+      '<button class="rchev" data-rtoggle="' + esc(it.ex) + '" aria-expanded="' + open + '" aria-label="Settings for ' + esc(it.ex) + '">⌄</button></div>' +
+      '<div class="rpanel"><div class="rpi">' + rpanelHtml(it, m) + '</div></div></div>';
   }).join('') + '</div>';
   h += '<button class="btn alt" data-pick style="margin-top:12px">+ Add exercises</button>';
   if (!CUR && r.items.length) h += '<button class="btn" data-startr="' + esc(r.id) + '">Start this routine</button>';
   h += '<button class="danger" data-delr="' + esc(r.id) + '">Delete routine</button>';
   return h;
 }
+/** Which of the routine's exercises are open (kept while you're on it). */
+const OPENR = new Set();
+const REST_CHIPS = [60, 90, 120, 180];
+/** Under an open exercise: rest (one tap), what its sets start as, each set's preset, its note (type right there), muscles, ★, remove. */
+function rpanelHtml(it, m) {
+  const ex = esc(it.ex), cur = m.rest, other = cur != null && cur !== 0 && !REST_CHIPS.includes(cur);
+  const chip = (v, label, on) => '<button data-rrest="' + ex + '" data-rv="' + v + '"' + (on ? ' class="on"' : '') + '>' + label + '</button>';
+  return '<div class="rpb">' +
+    '<div><span class="rlab">Rest after each set</span><div class="seg small">' + chip('def', 'Default · ' + (SET.rest ? secs(SET.rest) : 'off'), cur == null) + chip(0, 'Off', cur === 0) +
+      REST_CHIPS.map(v => chip(v, secs(v), cur === v)).join('') + (other ? chip(cur, secs(cur), true) : '') + chip('more', 'Other…', false) + '</div></div>' +
+    '<div><span class="rlab">Its sets start as <small style="font-weight:500">(everywhere you do it)</small></span><div class="seg small">' +
+      [['', 'Working sets'], ['a', 'Assisted'], ['f', 'To failure']].map(([k, l]) => '<button data-rtype="' + ex + '" data-rv="' + k + '"' + (m.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
+    '<button class="rpre" data-rplan="' + ex + '"><span>Preset each set<small>' + esc(it.plan ? planText(it.plan) : 'Kind, reps and weight for every set (now: last time\'s numbers)') + '</small></span><span class="chev">›</span></button>' +
+    '<textarea class="rnote" data-rnote="' + ex + '" rows="1" placeholder="📌 Note: seat height, grip… (shows every time)">' + esc(m.note) + '</textarea>' +
+    '<div class="racts">' + starHtml(it.ex) + '<button class="pill" data-rmus="' + ex + '">💪 ' + esc(musText(m)) + ' ›</button><button class="pill red" data-rrm="' + ex + '">Remove</button></div>' +
+    '</div>';
+}
+const autosize = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 
 function exerciseHtml(ex) {
   const all0 = D.sets.filter(s => s.ex === ex && counts(s)), all = all0.filter(s => s.t !== 'a'), ses = sessionsOf(ex).slice().reverse(); // oldest first (assisted: left out of the weight numbers)
@@ -732,7 +805,7 @@ function exerciseHtml(ex) {
   const best = all.reduce((b, s) => e1rm(s) > e1rm(b || {}) ? s : b, null), heavy = all.reduce((b, s) => (s.w || 0) > ((b && b.w) || 0) ? s : b, null);
   const most = all.reduce((b, s) => (s.r || 0) > ((b && b.r) || 0) ? s : b, null), bestVol = all.reduce((b, s) => (s.w || 0) * (s.r || 0) > ((b && b.w) || 0) * ((b && b.r) || 0) ? s : b, null);
   let h = '<div class="top"><button class="back" data-back>‹ Back</button><span class="sp"></span><span class="st" id="st"></span>' + starHtml(ex) + '<button class="pill" data-exedit="' + esc(ex) + '">Edit</button></div><h1 style="white-space:normal">' + esc(ex) + '</h1>';
-  h += '<div class="muted" style="margin:0 2px">' + esc(meta.group + (meta.also.length ? ' + ' + meta.also.join(', ') : '')) + (meta.type ? ' · ' + TYPES[meta.type].toLowerCase() : '') + ' · rest ' + (restFor(ex) ? secs(restFor(ex)) : 'off') + '</div>';
+  h += '<div class="muted" style="margin:0 2px">' + esc(musText(meta)) + (meta.type ? ' · ' + TYPES[meta.type].toLowerCase() : '') + ' · rest ' + (restFor(ex) ? secs(restFor(ex)) : 'off') + '</div>';
   h += '<div class="pin" data-exnote="' + esc(ex) + '" style="margin:8px 2px">' + (meta.note ? '📌 ' + esc(meta.note) : '<span class="muted">📌 Add a note (seat height, grip…)</span>') + '</div>';
   h += '<div class="stats">' + (bw ? '' : '<div class="stat"><b>' + (best ? Math.round(e1rm(best)) : '—') + '</b><small>est. 1RM</small></div><div class="stat"><b>' + (heavy ? fmtSet(heavy) : '—') + '</b><small>heaviest</small></div>' +
     '<div class="stat"><b>' + (bestVol && bestVol.w ? fmtSet(bestVol) : '—') + '</b><small>best set</small></div>') +
@@ -811,10 +884,20 @@ function periodOf(r, off) {
   return { from, to, label, sub, cols, now: cols.findIndex(c => c.from <= today && today <= c.to) };
 }
 let STATR = { r: 'week', off: 0 }, STATM = 'workouts', EXR = 'all';
+/** A stretch's workouts, sets that count, timed workouts, and what each column can show (workouts, sets, volume, time). */
+function periodData(r, off) {
+  const P = periodOf(r, off), inP = y => y >= P.from && y <= P.to;
+  const ws = finished().filter(w => inP(w.date)), sets = D.sets.filter(s => counts(s) && inP(s.date)), timed = ws.filter(w => w.end && w.start);
+  const MM = { workouts: ['Workouts', c => ws.filter(w => w.date >= c.from && w.date <= c.to).length, String], sets: ['Sets', c => sets.filter(s => s.date >= c.from && s.date <= c.to).length, String],
+    vol: ['Volume', c => volOf(sets.filter(s => s.date >= c.from && s.date <= c.to)), kfmt], time: ['Time', c => mins(timed.filter(w => w.date >= c.from && w.date <= c.to).reduce((t, w) => t + w.end - w.start, 0)), v => v >= 60 ? Math.floor(v / 60) + 'h' + (v % 60 ? pad2(v % 60) : '') : v + 'm'] };
+  return { P, ws, sets, timed, MM };
+}
+const statM = () => ['workouts', 'sets', 'vol', 'time'].includes(STATM) ? STATM : 'workouts';
+/** The columns of a stretch (off: how many back), as a picture. */
+function statBars(off) { const x = periodData(STATR.r, off), M = statM(); return bars(x.P.cols.map(x.MM[M][1]), x.P.cols.map(c => c.lab), x.MM[M][2], x.P.now); }
 
 function statsHtml() {
-  const today = localYmd(), month = today.slice(0, 7), P = periodOf(STATR.r, STATR.off), inP = y => y >= P.from && y <= P.to;
-  const allWs = finished(), ws = allWs.filter(w => inP(w.date)), sets = D.sets.filter(s => counts(s) && inP(s.date)), vol = volOf(sets), timed = ws.filter(w => w.end && w.start);
+  const today = localYmd(), month = today.slice(0, 7), { P, ws, sets, timed, MM } = periodData(STATR.r, STATR.off), allWs = finished(), vol = volOf(sets);
   const time = timed.reduce((t, w) => t + w.end - w.start, 0);
   let h = '<div class="top"><button class="back" data-home>‹ QuickGym</button><span class="sp"></span><span class="st" id="st"></span></div><h1>Stats</h1>';
   // the stretch of time: week, month, year, all; ‹ › or a swipe for the ones before
@@ -825,18 +908,18 @@ function statsHtml() {
     '<div class="stat"><b>' + kfmt(vol) + '</b><small>' + UNIT + ' lifted</small></div><div class="stat"><b>' + (timed.length ? dur(time / timed.length) : '—') + '</b><small>average</small></div>' +
     '<div class="stat"><b>' + (time ? dur(time) : '—') + '</b><small>in the gym</small></div>' +
     (STATR.r === 'all' || STATR.off === 0 ? '<div class="stat"><b>' + (streak() ? '🔥' + streak() : '0') + '</b><small>week streak</small></div>' : '<div class="stat"><b>' + new Set(ws.map(w => w.date)).size + '</b><small>days</small></div>') + '</div>';
-  // its columns: workouts, sets, volume or time in each day (week, month) or month (year, all)
-  const MM = { workouts: ['Workouts', c => ws.filter(w => w.date >= c.from && w.date <= c.to).length, String], sets: ['Sets', c => sets.filter(s => s.date >= c.from && s.date <= c.to).length, String],
-    vol: ['Volume', c => volOf(sets.filter(s => s.date >= c.from && s.date <= c.to)), kfmt], time: ['Time', c => mins(timed.filter(w => w.date >= c.from && w.date <= c.to).reduce((t, w) => t + w.end - w.start, 0)), v => v >= 60 ? Math.floor(v / 60) + 'h' + (v % 60 ? pad2(v % 60) : '') : v + 'm'] };
-  const M = MM[STATM] ? STATM : 'workouts';
+  // its columns: workouts, sets, volume or time in each day (week, month) or month (year, all); the stretch before and
+  // after sit on each side, so a drag shows them coming in
+  const M = statM(), side = STATR.r !== 'all';
   h += '<div class="seg small" style="margin:12px 0 8px">' + Object.keys(MM).map(k => '<button data-stm="' + k + '"' + (M === k ? ' class="on"' : '') + '>' + MM[k][0] + '</button>').join('') + '</div>';
-  h += '<div class="chart" data-pswipe>' + bars(P.cols.map(MM[M][1]), P.cols.map(c => c.lab), MM[M][2], P.now) + '</div>';
-  // muscles: the main one counts a set, each other one it works half
+  h += side ? '<div class="chart cara" data-pswipe><div class="ctrk" id="ctrk"><div class="cpan">' + statBars(STATR.off - 1) + '</div><div class="cpan">' + statBars(STATR.off) + '</div><div class="cpan">' + (STATR.off < 0 ? statBars(STATR.off + 1) : '') + '</div></div></div>'
+    : '<div class="chart">' + statBars(0) + '</div>';
+  // muscles: each main one counts a set, each other one it works half
   const byG = {};
-  sets.forEach(s => { const m = exMeta(s.ex); byG[m.group] = (byG[m.group] || 0) + 1; m.also.forEach(g => { byG[g] = (byG[g] || 0) + 0.5; }); });
+  sets.forEach(s => { const m = exMeta(s.ex); m.mains.forEach(g => { byG[g] = (byG[g] || 0) + 1; }); m.also.forEach(g => { byG[g] = (byG[g] || 0) + 0.5; }); });
   const gs = Object.keys(byG).sort((a, b) => byG[b] - byG[a]), gmax = Math.max(1, ...Object.values(byG)), half = v => v % 1 ? Math.floor(v) + '½' : String(v);
   h += '<h2>Sets per muscle · ' + esc(P.label.toLowerCase()) + '</h2>' + (gs.length ? '<div class="bars">' + gs.map(g => '<div class="bar"><span>' + esc(g) + '</span><i style="width:' + (byG[g] / gmax * 100) + '%"></i><span>' + half(byG[g]) + '</span></div>').join('') + '</div>' +
-    (D.exercises.some(e => e.muscles && e.muscles.length > 1) ? '<p class="muted hint" style="margin-top:6px;font-size:13px">Other muscles an exercise works count half a set.</p>' : '')
+    (D.exercises.some(e => e.muscles && e.muscles.length > (e.main || 1)) ? '<p class="muted hint" style="margin-top:6px;font-size:13px">Each main muscle counts a set; the others an exercise also works, half.</p>' : '')
     : '<p class="muted hint">No sets in this stretch. Set the muscles each exercise works in Exercises.</p>');
   const ws0 = allWs;
   // the month
@@ -865,7 +948,9 @@ function gridHtml() {
   const rs = D.routines.slice().sort((a, b) => a.pos - b.pos), r = GRID && rs.find(x => x.id === GRID);
   const ws = finished().concat(CUR && workout(CUR) ? [workout(CUR)] : []).filter(w => (!r || w.routine === r.id) && D.sets.some(s => s.wid === w.id && counts(s))).sort((a, b) => wKey(a) < wKey(b) ? -1 : 1);
   let h = '<div class="top"><button class="back" data-home>‹ QuickGym</button><span class="sp"></span><span class="st" id="st"></span></div><h1>Log</h1>';
-  h += '<div class="chips"><button data-grid=""' + (!r ? ' class="on"' : '') + '>All</button>' + rs.map(x => '<button data-grid="' + esc(x.id) + '"' + (r && r.id === x.id ? ' class="on"' : '') + '>' + esc(x.name) + '</button>').join('') + '</div>';
+  const done = new Set(finished().concat(CUR && workout(CUR) ? [workout(CUR)] : []).filter(w => D.sets.some(s => s.wid === w.id && counts(s))).map(w => w.routine));
+  const chips = rs.filter(x => done.has(x.id) || x === r);
+  if (chips.length) h += '<div class="chips"><button data-grid=""' + (!r ? ' class="on"' : '') + '>All</button>' + chips.map(x => '<button data-grid="' + esc(x.id) + '"' + (r && r.id === x.id ? ' class="on"' : '') + '>' + esc(x.name) + '</button>').join('') + '</div>';
   if (!ws.length) return h + '<p class="muted hint">Every workout shows here side by side: exercises down the left, a column for each day, the newest on the right. Your Sheet has the same on its Log tab.</p>';
   const seen = {}, order = [];
   if (r) r.items.forEach(i => { if (!seen[i.ex]) { seen[i.ex] = 1; order.push(i.ex); } });
@@ -913,17 +998,47 @@ document.addEventListener('pointerup', prevsEnd); document.addEventListener('poi
 let NOCLICK = 0; // (a swipe isn't a tap)
 document.addEventListener('click', e => { if (Date.now() - NOCLICK < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 
-/** Stats: swipe the week (month, year) sideways for the one before or after. */
-let PS = null;
-document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('[data-pswipe]'); PS = el && STATR.r !== 'all' ? { x0: e.clientX, y0: e.clientY, id: e.pointerId } : null; });
-document.addEventListener('pointerup', e => {
-  if (!PS || e.pointerId !== PS.id) return;
-  const dx = e.clientX - PS.x0, dy = e.clientY - PS.y0; PS = null;
-  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const off = Math.min(0, STATR.off + (dx < 0 ? 1 : -1)); if (off === STATR.off) return;
-  NOCLICK = Date.now(); STATR.off = off; redraw();
-  const c = document.querySelector('.chart[data-pswipe]'); if (c) c.animate([{ opacity: 0, transform: 'translateX(' + (dx < 0 ? 24 : -24) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+/** Stats: drag the columns (or the week's name) sideways: they follow your finger, the week before (after) comes in
+ * beside them, and on letting go they settle on whichever is most in view (a quick flick is enough). */
+let PS = null, PSBUSY = false;
+const SNAP = 'transform .3s cubic-bezier(.2,.8,.2,1)';
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('[data-pswipe]'), trk = $('ctrk');
+  PS = el && trk && !PSBUSY ? { el, trk, x0: e.clientX, y0: e.clientY, id: e.pointerId, on: false, x: 0, w: trk.parentNode.clientWidth || 1, last: [[e.clientX, e.timeStamp]] } : null;
 });
+document.addEventListener('pointermove', e => {
+  if (!PS || e.pointerId !== PS.id) return;
+  const dx = e.clientX - PS.x0, dy = e.clientY - PS.y0;
+  if (!PS.on) {
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { PS = null; return; }
+    if (Math.abs(dx) < 6) return;
+    PS.on = true; PS.trk.style.transition = 'none'; try { PS.el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+  }
+  let x = dx; if (x < 0 && STATR.off >= 0) x = x / 3; // (nothing after this week: a little give)
+  PS.x = x; PS.trk.style.transform = 'translateX(calc(-100% + ' + x + 'px))';
+  const lab = document.querySelector('.period[data-pswipe] b'); if (lab) lab.style.opacity = String(1 - Math.min(.6, Math.abs(x) / PS.w));
+  PS.last.push([e.clientX, e.timeStamp]); if (PS.last.length > 5) PS.last.shift();
+});
+function pswipeEnd(e) {
+  if (!PS || e.pointerId !== PS.id) return;
+  const s = PS; PS = null; if (!s.on) return;
+  NOCLICK = Date.now();
+  const a = s.last[0], b = s.last[s.last.length - 1], vel = (b[0] - a[0]) / Math.max(1, b[1] - a[1]); // px per ms
+  let dir = 0;
+  if (e.type !== 'pointercancel') { if (s.x < -s.w * .3 || (vel < -.3 && s.x < -10)) dir = 1; else if (s.x > s.w * .3 || (vel > .3 && s.x > 10)) dir = -1; }
+  statStep(dir);
+}
+document.addEventListener('pointerup', pswipeEnd); document.addEventListener('pointercancel', pswipeEnd);
+/** Settle the columns: on the stretch after (1), before (−1), or back where they were (0); then everything shows it. */
+function statStep(dir) {
+  const trk = $('ctrk'), lab = document.querySelector('.period[data-pswipe] b');
+  if (dir > 0 && STATR.off >= 0) dir = 0;
+  if (!trk) { if (dir) { STATR.off += dir; redraw(); } return; }
+  trk.style.transition = SNAP; trk.style.transform = 'translateX(' + (-100 - 100 * dir) + '%)';
+  if (!dir) { if (lab) lab.style.opacity = ''; return; }
+  PSBUSY = true;
+  setTimeout(() => { PSBUSY = false; STATR.off += dir; redraw(); const l = document.querySelector('.period[data-pswipe] b'); if (l) l.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160 }); }, 300);
+}
 /** History: swipe a workout right to delete it (Undo for a few seconds), left to start it again. */
 let SW = null;
 document.addEventListener('pointerdown', e => {
@@ -1006,84 +1121,126 @@ function toast(t, undo) {
   setTimeout(() => fadeOut(d), undo ? 5000 : 2800);
 }
 
-/** Find exercises: tap a few, then Add. mode: add (to the workout), routine (to it), replace (swap one), edit (your exercises: tap one to change it). */
+/** Find exercises: tap a few, then Add. mode: add (to the workout), routine (to it), replace (swap one), edit (your exercises: tap one to change it).
+ * Muscle pills stay at the top (All, ★, Chest…: just those); what you pick goes in a tray at the bottom, so the list never moves. */
+let PKF = ''; // (the pill you picked last: kept)
 function openPicker(mode, target) {
   PK = { mode, target, sel: [] }; EDIT = null;
-  overlay('<div class="prow"><input id="q" placeholder="' + (mode === 'edit' ? 'Search your exercises, or make one' : 'Search, or type a new one') + '" autocomplete="off" enterkeyhint="search"><button class="lnk" data-pkdone id="pkdone">' + (mode === 'edit' ? 'Done' : 'Cancel') + '</button></div><div class="plist" id="plist"></div>', 'tall');
+  const many = mode === 'add' || mode === 'routine';
+  overlay('<div class="prow"><input id="q" placeholder="' + (mode === 'edit' ? 'Search your exercises, or make one' : 'Search, or type a new one') + '" autocomplete="off" enterkeyhint="search">' +
+    (mode === 'edit' ? '<button class="lnk" data-pkdone>Done</button>' : '<button class="lnk" data-ovclose>Cancel</button>') + '</div>' +
+    '<div class="pkchips" id="pkchips"></div><div class="plist' + (many ? ' tray' : '') + '" id="plist"></div>' + (many ? '<div class="pktray" id="pktray"></div>' : ''), 'tall');
   drawPick();
+}
+/** The muscle pills: All, ★ (if you have favorites), then each muscle with an exercise. */
+function drawChips() {
+  const box = $('pkchips'); if (!box) return;
+  const names = allNames(), used = new Set(); names.forEach(n => exMeta(n).mains.forEach(m => used.add(m)));
+  const mus = allMuscles().filter(m => used.has(m)).concat([...used].filter(m => !allMuscles().includes(m)));
+  if (PKF && PKF !== '★' && !mus.includes(PKF)) PKF = '';
+  const chips = [['', 'All']].concat(names.some(isFav) ? [['★', '★ Favorites']] : []).concat(mus.map(m => [m, m]));
+  box.innerHTML = chips.map(([k, l]) => '<button data-pkf="' + esc(k) + '"' + (PKF === k ? ' class="on"' : '') + '>' + esc(l) + '</button>').join('');
 }
 function drawPick() {
   const box = $('plist'); if (!box || !PK) return;
-  if (PK.make) { box.innerHTML = newExHtml(PK.make); return; }
+  box.parentNode.classList.toggle('making', !!PK.make);
+  if (PK.make) { box.innerHTML = newExHtml(PK.make); box.scrollTop = 0; return; }
+  drawChips();
   const q = ($('q') && $('q').value || '').trim(), ql = q.toLowerCase(), names = allNames();
   const lastDone = {}; D.sets.filter(counts).forEach(s => { if (!lastDone[s.ex] || lastDone[s.ex] < s.date) lastDone[s.ex] = s.date; });
   const item = n => {
     const meta = exMeta(n), ls = lastSession(n, '__none'), on = PK.sel.includes(n);
-    const what = meta.group + (meta.also.length ? ' + ' + meta.also.join(', ') : '') + (meta.type ? ' · ' + TYPES[meta.type].toLowerCase() : '');
+    const what = musText(meta) + (meta.type ? ' · ' + TYPES[meta.type].toLowerCase() : '');
     return '<div class="li pk' + (on ? ' sel' : '') + '" data-pk="' + esc(n) + '" role="button">' + starHtml(n) + '<span class="m"><b>' + esc(n) + '</b><small>' + esc(what) + (ls ? ' · last: ' + esc(compact(ls.sets.filter(s => s.t !== 'w')).join(', ')) : '') + '</small></span>' +
       (PK.mode === 'replace' ? '' : PK.mode === 'edit' ? '<span class="chev">›</span>' : '<span class="tick">✓</span>') + '</div>';
   };
+  const abc = list => list.sort((a, b) => a.localeCompare(b));
   let h = '';
   if (ql) {
     const hits = favFirst(names.filter(n => n.toLowerCase().includes(ql)).sort((a, b) => a.toLowerCase().indexOf(ql) - b.toLowerCase().indexOf(ql) || (lastDone[b] || '').localeCompare(lastDone[a] || '')));
     h = hits.map(item).join('');
     if (!hits.some(n => n.toLowerCase() === ql)) h += '<div class="li pk add" data-pk="' + esc(q) + '" data-new="1" role="button"><span class="m"><b>+ Create “' + esc(q) + '”</b><small>a new exercise: pick the muscles it works next</small></span></div>';
+  } else if (PKF === '★') {
+    h = '<div class="grp">★ Favorites</div>' + abc(names.filter(isFav)).map(item).join('');
+  } else if (PKF) {
+    const main = names.filter(n => exMeta(n).mains.includes(PKF)), also = names.filter(n => exMeta(n).also.includes(PKF));
+    h = '<div class="grp">' + esc(PKF) + '</div>' + favFirst(abc(main)).map(item).join('') + (also.length ? '<div class="grp">Also work ' + esc(PKF.toLowerCase()) + '</div>' + favFirst(abc(also)).map(item).join('') : '');
   } else {
     const favs = names.filter(isFav), recent = Object.keys(lastDone).sort((a, b) => lastDone[a] < lastDone[b] ? 1 : -1).filter(n => !isFav(n)).slice(0, 8);
-    if (PK.sel.length) h += '<div class="grp">Picked</div>' + PK.sel.map(item).join('');
-    if (favs.length) h += '<div class="grp">★ Favorites</div>' + favs.sort((a, b) => a.localeCompare(b)).map(item).join('');
+    if (favs.length) h += '<div class="grp">★ Favorites</div>' + abc(favs).map(item).join('');
     if (recent.length && PK.mode !== 'edit') h += '<div class="grp">Recent</div>' + recent.map(item).join('');
-    const groups = {}; names.forEach(n => { const g = exMeta(n).group; (groups[g] = groups[g] || []).push(n); });
-    Object.keys(groups).sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b)).forEach(g => { h += '<div class="grp">' + esc(g) + '</div>' + favFirst(groups[g].sort((a, b) => a.localeCompare(b))).map(item).join(''); });
+    const groups = {}; names.forEach(n => exMeta(n).mains.forEach(g => { (groups[g] = groups[g] || []).push(n); })); // (under each muscle it mainly works)
+    Object.keys(groups).sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b)).forEach(g => { h += '<div class="grp">' + esc(g) + '</div>' + favFirst(abc(groups[g])).map(item).join(''); });
     if (PK.mode === 'edit') h = '<p class="muted hint" style="padding:12px 14px 0">Tap one to set the muscles it works, ★ it, or what its sets start as. Type a name above to make your own.</p>' + h;
   }
   box.innerHTML = h;
-  const b = $('pkdone'); if (b && PK.mode !== 'edit') { b.textContent = PK.sel.length ? 'Add ' + PK.sel.length : 'Cancel'; b.classList.toggle('go', !!PK.sel.length); }
+  drawTray();
+}
+/** The tray: what you picked (tap one to put it back) and Add. */
+function drawTray() {
+  const t = $('pktray'); if (!t || !PK) return;
+  t.classList.toggle('on', !!PK.sel.length);
+  if (!PK.sel.length) return; // (it slides away showing what it had)
+  const pills = t.querySelector('.pkpills'), had = pills ? [...pills.children].map(b => b.dataset.pkun) : [];
+  t.innerHTML = '<div class="pkpills">' + PK.sel.map(n => '<button data-pkun="' + esc(n) + '"' + (had.includes(n) ? ' style="animation:none"' : '') + '>' + esc(n) + '<i>✕</i></button>').join('') + '</div>' +
+    '<button class="pkadd" data-pkdone>Add ' + PK.sel.length + '</button>';
+  const p = t.querySelector('.pkpills'); if (p && PK.sel.length > had.length) p.scrollLeft = p.scrollWidth; // (the new one in view)
+}
+/** Picked or not: the list's ticks change where they are (nothing moves), and the tray. */
+function pickToggle(name) {
+  const i = PK.sel.indexOf(name); if (i >= 0) PK.sel.splice(i, 1); else PK.sel.push(name);
+  document.querySelectorAll('#plist [data-pk]').forEach(el => { if (el.dataset.pk === name) el.classList.toggle('sel', PK.sel.includes(name)); });
+  drawTray();
 }
 /** A new exercise of your own: its name, the muscles it works, body weight or not. */
 function newExHtml(f) {
-  return '<div class="newex"><h3>' + esc(f.name) + '</h3><p class="muted hint" style="margin:0 0 6px">What does it work?</p>' + musclesHtml(f.main, f.also) +
+  return '<div class="newex"><h3>' + esc(f.name) + '</h3><p class="muted hint" style="margin:0 0 6px">What does it work?</p>' + musclesHtml(f.mains, f.also) +
     '<div class="ff ffrow"><span style="margin:0">Done with your body weight<br><small class="muted">The weight box is extra weight (+' + UNIT + ')</small></span><button class="tog' + (f.bw ? ' on' : '') + '" data-fbw aria-label="Body weight"></button></div>' +
     '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn alt" data-fcancel style="margin:0">Back</button><button class="btn" data-fmake style="margin:0">Create</button></div></div>';
 }
-/** Main muscle (one) and the others it works (any). */
-function musclesHtml(main, also) {
-  const all = allMuscles(); also.concat(main ? [main] : []).forEach(m => { if (!all.includes(m)) all.push(m); });
-  return '<div class="ff"><span>Main muscle</span><div class="seg small">' + all.map(m => '<button data-fmain="' + esc(m) + '"' + (m === main ? ' class="on"' : '') + '>' + esc(m) + '</button>').join('') + '</div></div>' +
-    '<div class="ff"><span>Also works <small>(counts half a set each in your stats)</small></span><div class="seg small">' + all.filter(m => m !== main).map(m => '<button data-falso="' + esc(m) + '"' + (also.includes(m) ? ' class="also"' : '') + '>' + esc(m) + '</button>').join('') + '</div>' +
+/** Main muscles (one or more) and the others it works (any). */
+function musclesHtml(mains, also) {
+  const all = allMuscles(); also.concat(mains).forEach(m => { if (!all.includes(m)) all.push(m); });
+  return '<div class="ff"><span>Main muscles <small>(one or more: each counts a set in your stats)</small></span><div class="seg small">' + all.map(m => '<button data-fmain="' + esc(m) + '"' + (mains.includes(m) ? ' class="on"' : '') + '>' + esc(m) + '</button>').join('') + '</div></div>' +
+    '<div class="ff"><span>Also works <small>(half a set each)</small></span><div class="seg small">' + all.filter(m => !mains.includes(m)).map(m => '<button data-falso="' + esc(m) + '"' + (also.includes(m) ? ' class="also"' : '') + '>' + esc(m) + '</button>').join('') + '</div>' +
     '<div class="addm"><input id="fm" placeholder="Another muscle (Lats, Rear delts…)" autocomplete="off" enterkeyhint="done"><button data-fmadd>Add</button></div></div>';
 }
 function pickTap(name, isNew) {
-  if (isNew) { name = name.replace(/\s+/g, ' ').trim().slice(0, 60); if (!name) return; name = name[0].toUpperCase() + name.slice(1); PK.make = { name, main: '', also: [], bw: false }; drawPick(); if ($('q')) $('q').blur(); return; }
+  if (isNew) { name = name.replace(/\s+/g, ' ').trim().slice(0, 60); if (!name) return; name = name[0].toUpperCase() + name.slice(1); PK.make = { name, mains: PKF && PKF !== '★' ? [PKF] : [], also: [], bw: false }; drawPick(); if ($('q')) $('q').blur(); return; }
   if (PK.mode === 'edit') { exEditor(name, () => openPicker('edit')); return; }
   if (PK.mode === 'replace') { closeOverlay(); replaceExercise(PK.target, name); return; }
-  const i = PK.sel.indexOf(name); if (i >= 0) PK.sel.splice(i, 1); else PK.sel.push(name);
-  drawPick();
+  pickToggle(name);
 }
 /** Create: into your list with its muscles, then picked (or swapped in). */
 function makeEx() {
   const f = PK && PK.make; if (!f) return;
-  const name = f.name, mus =f.main ? [f.main].concat(f.also.filter(m => m !== f.main)) : f.also.slice();
-  change({ op: 'exInfo', name, group: mus[0] || '', rest: null, note: '', muscles: mus, fav: false, type: '', bw: f.bw });
+  const name = f.name, mus = f.mains.concat(f.also.filter(m => !f.mains.includes(m)));
+  change({ op: 'exInfo', name, group: mus[0] || '', rest: null, note: '', muscles: mus, main: Math.max(1, f.mains.length), fav: false, type: '', bw: f.bw });
   PK.make = null; if ($('q')) $('q').value = '';
   if (PK.mode === 'edit') { drawPick(); toast(name + ' made.'); return; }
-  pickTap(name);
+  if (PK.mode === 'replace') { pickTap(name); return; }
+  if (!PK.sel.includes(name)) PK.sel.push(name);
+  drawPick();
 }
-/** A muscle tapped (main, also, a new one) or body weight: in the new-exercise form, or the exercise editor. */
+/** A muscle tapped (main, also, a new one) or body weight: in the new-exercise form, or the exercise editor. A main one
+ * tapped again goes back to the list (the last one stays: it has to work something). */
 function musTap(kind, v) {
   const f = PK && PK.make && $('plist') ? PK.make : null;
   if (kind === 'add') { v = (($('fm') || {}).value || '').replace(/[,\s]+/g, ' ').trim().slice(0, 30); if (!v) return; v = v[0].toUpperCase() + v.slice(1); kind = 'also'; }
   if (f) {
-    if (kind === 'main') { f.main = f.main === v ? '' : v; f.also = f.also.filter(m => m !== v); }
+    if (kind === 'main') { f.mains = f.mains.includes(v) ? f.mains.filter(m => m !== v) : f.mains.concat(v); f.also = f.also.filter(m => m !== v); }
     else if (kind === 'also') f.also = f.also.includes(v) ? f.also.filter(m => m !== v) : f.also.concat(v);
     else if (kind === 'bw') f.bw = !f.bw;
     drawPick(); return;
   }
   if (!EDIT) return;
-  const m = exMeta(EDIT.name); let mus = [m.group].concat(m.also);
-  if (kind === 'main') mus = [v].concat(mus.slice(1).filter(x => x !== v));
-  else if (kind === 'also') mus = mus.slice(1).includes(v) ? mus.filter((x, i) => i === 0 || x !== v) : mus.concat(v);
-  if (kind === 'bw') exSave(EDIT.name, { bw: !m.bw }); else exSave(EDIT.name, { muscles: mus });
+  const m = exMeta(EDIT.name); let mains = m.mains.slice(), also = m.also.slice();
+  if (kind === 'bw') { exSave(EDIT.name, { bw: !m.bw }); drawEditor(); return; }
+  if (kind === 'main') {
+    if (mains.includes(v)) { if (mains.length === 1) { toast('It needs a main muscle: pick another first.'); return; } mains = mains.filter(x => x !== v); }
+    else { mains.push(v); also = also.filter(x => x !== v); }
+  } else also = also.includes(v) ? also.filter(x => x !== v) : also.concat(v);
+  exSave(EDIT.name, { muscles: mains.concat(also), main: mains.length });
   drawEditor();
 }
 
@@ -1098,7 +1255,7 @@ function drawEditor() {
   const box = $('exed'); if (!box || !EDIT) return;
   const ex = EDIT.name, m = exMeta(ex);
   box.innerHTML = '<div class="ff ffrow" style="border:0"><span style="margin:0">Favorite<br><small class="muted">First in every list of exercises</small></span>' + starHtml(ex) + '</div>' +
-    musclesHtml(m.group, m.also) +
+    musclesHtml(m.mains, m.also) +
     '<div class="ff ffrow"><span style="margin:0">Done with your body weight<br><small class="muted">The weight box is extra weight (+' + UNIT + ')</small></span><button class="tog' + (m.bw ? ' on' : '') + '" data-fbw aria-label="Body weight"></button></div>' +
     '<div class="ff"><span>Its sets start as <small>(in new workouts and routines)</small></span><div class="seg small">' + [['', 'Working sets'], ['a', 'Assisted'], ['f', 'To failure']].map(([k, l]) => '<button data-ftype="' + k + '"' + (m.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
     '<div class="ff ffrow"><span style="margin:0">Rest timer</span><button class="lnk" data-frest>' + (restFor(ex) ? secs(restFor(ex)) : 'Off') + (m.rest == null ? ' (default)' : '') + ' ›</button></div>' +
@@ -1117,19 +1274,22 @@ function pickDone() {
 }
 const workingCount = ex => { const l = lastSession(ex, '__none'); return l ? l.sets.filter(s => s.t !== 'w').length : 0; };
 
-/** Drag ≡ to change the order (rows the same height); onDrop(names) after. */
+/** Drag ≡ to change the order (rows can be different heights: an open one is taller); onDrop(names) after. */
 function sortable(box, onDrop) {
   if (!box) return;
   box.addEventListener('pointerdown', e => {
     const g = e.target.closest('.grip'); if (!g || !box.contains(g)) return;
     e.preventDefault();
     const row = g.closest('.srow'), rows = [...box.children].filter(x => x.classList.contains('srow')), i0 = rows.indexOf(row);
-    const H = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : row.offsetHeight;
+    const tops = rows.map(r => r.offsetTop), hs = rows.map(r => r.offsetHeight), mid = j => tops[j] + hs[j] / 2;
+    const H = hs[i0] + (rows.length > 1 ? tops[1] - tops[0] - hs[0] : 0); // (how far the others move: its height and the gap)
     let cur = i0; const y0 = e.clientY;
     row.classList.add('lift'); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
     const mv = ev => {
-      const dy = ev.clientY - y0; row.style.transform = 'translateY(' + dy + 'px)';
-      const to = Math.max(0, Math.min(rows.length - 1, i0 + Math.round(dy / H)));
+      const dy = ev.clientY - y0, c = mid(i0) + dy; row.style.transform = 'translateY(' + dy + 'px)';
+      let to = i0;
+      for (let j = i0 + 1; j < rows.length; j++) if (c > mid(j)) to = j;
+      for (let j = i0 - 1; j >= 0; j--) if (c < mid(j)) to = j;
       if (to !== cur) { cur = to; rows.forEach((r, j) => { if (r === row) return; const sh = i0 < cur && j > i0 && j <= cur ? -H : i0 > cur && j >= cur && j < i0 ? H : 0; r.style.transform = sh ? 'translateY(' + sh + 'px)' : ''; }); }
     };
     const up = () => {
@@ -1394,20 +1554,6 @@ function exMenu(ex) {
     { label: 'Remove exercise', red: true, act: () => removeExercise(ex) }
   ]);
 }
-/** ••• on an exercise in a routine: its sets one by one, and the exercise's own settings. */
-function routineExMenu(ex) {
-  const r = D.routines.find(x => x.id === VIEW.id), it = r && r.items.find(i => i.ex === ex); if (!it) return;
-  const m = exMeta(ex);
-  menu(ex, [
-    { label: 'Preset each set', sub: it.plan ? planText(it.plan) : 'Kind, reps and weight for every set (now: last time\'s numbers)', act: () => planSheet(ex) },
-    { label: 'Its sets start as', sub: (m.type ? TYPES[m.type] : 'Working sets') + ' (everywhere you do it)', act: () => menu('Sets of ' + ex + ' start as', [['', 'Working sets'], ['a', 'Assisted'], ['f', 'To failure']].map(([k, l]) => ({ label: l, on: m.type === k, act: () => { exSave(ex, { type: k }); redraw(); } }))) },
-    { label: 'Rest timer', sub: restFor(ex) ? secs(restFor(ex)) + (m.rest == null ? ' (your default)' : '') : 'Off', act: () => restMenu(ex) },
-    { label: m.note ? 'Change the note' : 'Add a note', sub: m.note || 'Seat height, grip… (shows every time)', act: () => noteFor(ex) },
-    { label: 'Edit exercise', sub: 'Muscles: ' + m.group + (m.also.length ? ' + ' + m.also.join(', ') : ''), act: () => exEditor(ex) },
-    { label: m.fav ? '★ Unfavorite' : '☆ Favorite', act: () => { toggleFav(ex); redraw(); } },
-    { label: 'Remove from this routine', red: true, act: () => { const before = r.items.slice(); r.items = r.items.filter(i => i.ex !== ex); routineOp(r); redraw(); toast(ex + ' removed', () => { r.items = before; routineOp(r); redraw(); }); } }
-  ]);
-}
 /** Each set of an exercise in a routine: its kind (tap the number), reps, weight. Blank: last time's numbers. */
 let PLAN = null;
 function planSheet(ex) {
@@ -1524,7 +1670,7 @@ function newRoutine() {
 }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('button, [data-ovclose], [data-exnote], [data-pk]'); if (!b) return;
+  const b = e.target.closest('button, [data-ovclose], [data-exnote], [data-pk], [data-rtoggle]'); if (!b) return;
   const d = b.dataset;
   if (d.fav) { const on = toggleFav(d.fav, b); if (PK && $('plist')) setTimeout(drawPick, 300); else if (!EDIT) setTimeout(redraw, 300); if (!$('ov')) toast(d.fav + (on ? ' ★ favorite' : ' unfavorited')); return; }
   if ('fmain' in d) { musTap('main', d.fmain); return; }
@@ -1537,7 +1683,7 @@ document.addEventListener('click', e => {
   if ('frest' in d) { if (EDIT) { const e2 = EDIT; EDIT = null; restMenu(e2.name, () => exEditor(e2.name, e2.back)); } return; }
   if ('fnote' in d) { if (EDIT) { const e2 = EDIT; EDIT = null; noteFor(e2.name, () => exEditor(e2.name, e2.back)); } return; }
   if ('fstats' in d) { const n = EDIT && EDIT.name; EDIT = null; closeOverlay(); if (n) go({ v: 'exercise', ex: n, from: VIEW }); return; }
-  if ('freset' in d) { if (EDIT) { exSave(EDIT.name, { muscles: [] }); drawEditor(); } return; }
+  if ('freset' in d) { if (EDIT) { exSave(EDIT.name, { muscles: [], main: 1 }); drawEditor(); } return; }
   if ('edone' in d) { editorDone(); return; }
   if ('exlist' in d) { openPicker('edit'); return; }
   if ('exedit' in d) { exEditor(d.exedit); return; }
@@ -1545,13 +1691,20 @@ document.addEventListener('click', e => {
   if ('plsave' in d) { planSave(false); return; }
   if ('plclear' in d) { planSave(true); return; }
   if ('stat' in d) { STATR = { r: d.stat, off: 0 }; redraw(); return; }
-  if ('stoff' in d) { STATR.off = Math.min(0, STATR.off + +d.stoff); redraw(); return; }
+  if ('stoff' in d) { if (!PSBUSY) statStep(+d.stoff); return; }
   if ('stm' in d) { STATM = d.stm; redraw(); return; }
   if ('exr' in d) { EXR = d.exr; redraw(); return; }
   if ('mi' in d) { const it = MENU[+d.mi]; closeOverlay(); if (it && it.act) it.act(); return; }
   if ('ovclose' in d) { if (EDIT) { editorDone(); return; } closeOverlay(); PK = null; PLAN = null; return; }
+  if ('rtoggle' in d) { const row = b.closest('.srow'); if (!row) return; const on = row.classList.toggle('open'); if (on) OPENR.add(d.rtoggle); else OPENR.delete(d.rtoggle); const c = row.querySelector('.rchev'); if (c) c.setAttribute('aria-expanded', on); if (on) { const t = row.querySelector('.rnote'); if (t) autosize(t); setTimeout(() => { const r = row.getBoundingClientRect(); if (r.bottom > innerHeight - 20) scrollBy({ top: Math.min(r.bottom - innerHeight + 30, r.top - 60), behavior: 'smooth' }); }, 270); } return; }
+  if (d.rrest) { if (d.rv === 'more') { restMenu(d.rrest); return; } exSave(d.rrest, { rest: d.rv === 'def' ? null : +d.rv }); redraw(); return; }
+  if (d.rtype) { exSave(d.rtype, { type: d.rv }); redraw(); return; }
+  if (d.rplan) { planSheet(d.rplan); return; }
+  if (d.rmus) { exEditor(d.rmus); return; }
   if ('asksave' in d) { const v = ($('ask') || {}).value || ''; closeOverlay(); if (ASK) ASK(v); return; }
   if ('pk' in d) { pickTap(d.pk, !!d.new); return; }
+  if ('pkun' in d) { if (PK) pickToggle(d.pkun); return; }
+  if ('pkf' in d) { PKF = d.pkf; if ($('q')) $('q').value = ''; drawPick(); const l = $('plist'); if (l) l.scrollTop = 0; return; }
   if ('pkdone' in d) { pickDone(); return; }
   if ('pbar' in d) { SET.bar = +d.pbar; store.set('gym-set', SET); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawPlates(); return; }
   if ('rest' in d) {
@@ -1599,7 +1752,6 @@ document.addEventListener('click', e => {
     if (it.plan) { const work = it.plan.filter(p => p.t !== 'w'); if (+d.rsets > 0 && work.length < it.sets) it.plan.push(Object.assign({}, work[work.length - 1] || { t: '', r: null, w: null })); else if (+d.rsets < 0 && work.length > it.sets) it.plan.splice(it.plan.lastIndexOf(work[work.length - 1]), 1); }
     routineOp(r); redraw();
   }
-  else if (d.rmenu) routineExMenu(d.rmenu);
   else if (d.rrm) { const r = D.routines.find(x => x.id === VIEW.id), before = r.items.slice(); r.items = r.items.filter(i => i.ex !== d.rrm); routineOp(r); redraw(); toast(d.rrm + ' removed', () => { r.items = before; routineOp(r); redraw(); }); }
   else if (d.delr) {
     if (!arm(b, 'Tap again to delete this routine')) return;
@@ -1623,6 +1775,7 @@ document.addEventListener('change', e => {
   if (t.id === 'wname') { const w = workout(VIEW.id), n = t.value.trim(); if (w && n && n !== w.name) { w.name = n; workoutOp(w); } }
   else if (t.id === 'wnote') { const w = workout(VIEW.id); if (w && t.value !== w.notes) { w.notes = t.value.trim(); workoutOp(w); } }
   else if (t.id === 'rname') { const r = D.routines.find(x => x.id === VIEW.id), n = t.value.trim(); if (r && n && n !== r.name) { r.name = n; routineOp(r); } }
+  else if (t.dataset.rnote) { const v = t.value.trim(); if (v !== exMeta(t.dataset.rnote).note) exSave(t.dataset.rnote, { note: v }); }
   else if (t.dataset.rreps) { const r = D.routines.find(x => x.id === VIEW.id), it = r && r.items.find(i => i.ex === t.dataset.rreps), v = t.value.replace(/\s/g, '').replace(/[–—]/g, '-'); if (it && /^(\d+(-\d+)?)?$/.test(v)) { it.reps = v; routineOp(r); } else t.value = it ? it.reps : ''; }
 });
 document.addEventListener('keydown', e => {
@@ -1639,6 +1792,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'q') drawPick();
   else if (e.target.id === 'pw') drawPlates();
   else if (e.target.id === 'wnote') { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
+  else if (e.target.dataset.rnote) autosize(e.target);
 });
 /** Tap an empty reps or weight box you're already in: it takes its grey number (✓ takes both). */
 document.addEventListener('pointerdown', e => {
