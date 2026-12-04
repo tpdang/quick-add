@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.6.1'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.6.2'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -555,11 +555,13 @@ function block(parent, it, ymd, key, o, W, H, e) {
   const c = parent.addStack(); c.size = new Size(W, H); c.cornerRadius = e.square ? 0 : 4; c.topAlignContent(); c.url = itemUrl(it, key);
   c.backgroundGradient = stripBg(it.color, W);
   if (e.now) { c.borderWidth = 1.5; c.borderColor = C.red; }
-  if (e.slim) { // one line: name, then its start time
+  if (e.slim) { // one line, on the left: name, then its time from start to end (going on now: NOW til 5p)
     c.centerAlignContent(); c.addSpacer(8);
     const n = text(c, (it.urgent ? '‼️ ' : '') + it.name, o.name, C.text, 'semi'); n.minimumScaleFactor = 0.85;
-    c.addSpacer(4); text(c, e.now ? 'NOW' : tShort(startOf(it, ymd) != null ? minOf(Math.max(it.st, dateOf(ymd).getTime())) : 0), o.time, e.now ? C.red : C.muted, e.now ? 'bold' : null);
     c.addSpacer(4);
+    if (e.now) { nowTag(c, o.time); c.addSpacer(3); text(c, 'til ' + tShort(minOf(it.end)), o.time, C.red, 'semi'); }
+    else text(c, rangeShort(it, ymd), o.time, C.muted);
+    c.addSpacer(); // (the rest of the width: without it iOS sets the line in the middle)
     return;
   }
   c.addSpacer(8);

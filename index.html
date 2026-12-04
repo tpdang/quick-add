@@ -19,7 +19,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
-         padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 150px); -webkit-user-select: none; user-select: none; }
+         padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 96px); /* (room for the bar at the bottom, and a little) */ -webkit-user-select: none; user-select: none; }
   input, textarea { -webkit-user-select: text; user-select: text; }
   h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0; }
   /* ↻ in place of the version number while something is on its way to or from Google */
@@ -77,6 +77,12 @@
   .wk .nav button { width: 32px; height: 32px; color: #c4c7c5; font-size: 22px; line-height: 1; }
   .hrsrow { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
   .hrsrow:empty { display: none; }
+  /* the week: beside the dates (a row saved), smaller, sliding sideways when they don't all fit (faded at the edge) */
+  .wk .nav { flex: 0 0 auto; }
+  .wk > #hrs { flex: 1 1 auto; min-width: 0; margin: 0 0 0 6px; gap: 4px; }
+  .wk > #hrs .hc { font-size: 12px; padding: 4px 8px; gap: 5px; border-radius: 9px; }
+  .wk > #hrs .hc i { width: 7px; height: 7px; flex-basis: 7px; }
+  .wk > #hrs.over { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); }
   .hc { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; background: var(--card); border-radius: 10px; padding: 5px 10px; white-space: nowrap; }
   .hc i { width: 8px; height: 8px; border-radius: 3px; flex: 0 0 8px; }
   #strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 8px -14px 0; padding: 0 14px; scroll-padding: 0 14px; }
@@ -523,6 +529,20 @@
   .tchips { -webkit-touch-callout: none; }
   .tchips button.lift { position: relative; z-index: 2; scale: 1.1; box-shadow: 0 6px 18px rgba(0,0,0,.55); transition: scale .15s, box-shadow .15s; }
   .tchips button.drop { background: var(--green); color: #0d3b1e; scale: 1.08; transition: background .15s, color .15s, scale .15s; }
+  /* Snooze held: the times in a row above it; the one you're on in blue, and until when */
+  .snzpane { position: fixed; z-index: 60; padding: 10px 10px 11px; border-radius: 18px; background: #30343b; box-shadow: 0 12px 32px rgba(0,0,0,.55); pointer-events: none;
+    opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .15s ease, transform .18s cubic-bezier(.2,.8,.2,1); }
+  .snzpane.on { opacity: 1; transform: none; }
+  .snzt { text-align: center; font-size: 15px; font-weight: 700; margin: 0 4px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snzpane.out .snzt { color: var(--muted); }
+  .snzs { position: relative; display: flex; }
+  .snzs span { position: relative; flex: 1 1 0; text-align: center; font-size: 12.5px; font-weight: 700; line-height: 32px; color: var(--muted); transition: color .1s; }
+  .snzs span.on { color: var(--onblue); }
+  .snzk { position: absolute; top: 0; height: 32px; border-radius: 16px; background: var(--blue); transition: left .12s cubic-bezier(.2,.8,.2,1), background-color .15s; }
+  .snzpane.out .snzk { background: #5f6368; }
+  .snzpane.out .snzs span.on { color: var(--text); }
+  .acts button.held { transform: scale(.96); }
+  .acts button[data-do="snooze"] { -webkit-touch-callout: none; }
   .dragpill { position: fixed; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: center; padding: 0 14px; overflow: hidden; white-space: nowrap;
     text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: var(--text); background: var(--card); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.6);
     transition: left .22s cubic-bezier(.2,.8,.2,1), top .22s cubic-bezier(.2,.8,.2,1), width .22s cubic-bezier(.2,.8,.2,1), height .22s cubic-bezier(.2,.8,.2,1), border-radius .22s, background .22s, opacity .22s; }
@@ -589,6 +609,9 @@
   #vHome:not(.mmode) #mStyle, #vHome:not(.mmode) #mHd, #vHome:not(.mdmode) #wtrack, #vHome:not(.mdmode) #mAgenda, #vHome:not(.wkmode) #wsc, #vHome:not(.mlmode) #mlist { display: none; }
   /* the week and the month list fill the screen: the page itself doesn't scroll */
   body:has(#vHome.fill:not([hidden])) { padding-bottom: 0; }
+  /* a task dragged over a day in the month: held there a moment (the ring fills), the day opens */
+  .mc.hov { animation: mhov .65s linear forwards; }
+  @keyframes mhov { from { box-shadow: inset 0 0 0 1px rgba(168,199,250,.25); background-color: rgba(168,199,250,.05); } to { box-shadow: inset 0 0 0 2.5px var(--blue); background-color: rgba(168,199,250,.2); } }
   .mstyle { display: inline-flex; background: var(--chip); border-radius: 16px; padding: 2px; }
   .mstyle button { width: 38px; height: 28px; border-radius: 14px; color: #c4c7c5; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
   .mstyle button.on { background: #5f6368; color: var(--text); }
@@ -611,18 +634,10 @@
   .wdays .sel:not(.today) .n { box-shadow: inset 0 0 0 2px var(--blue); }
   .wdays .hb { width: 26px; height: 3px; border-radius: 2px; background: var(--card); overflow: hidden; display: flex; }
   .wdays .hb i { display: block; flex: 0 0 auto; height: 100%; }
-  .wad { position: relative; overflow: hidden; }
-  /* the handle on the line under the all-day rows: drag up for fewer (the rest "+N" a day), right up to fold them to
-     thin lines and counts; tap it to fold or unfold */
-  .wgrab { position: absolute; z-index: 7; left: 50%; width: 72px; height: 22px; margin-left: -36px; display: flex; align-items: center; justify-content: center; touch-action: none; }
-  .wgrab i { width: 36px; height: 5px; border-radius: 3px; background: #6f7378; box-shadow: 0 0 0 3px var(--bg); transition: background-color .15s, width .15s; }
-  .wgrab.on i { background: var(--blue); width: 46px; }
-  #vHome:not(.wkmode) #wGrab { display: none; }
-  .wad.min { cursor: pointer; }
-  .wthin { position: absolute; height: 3px; border-radius: 2px; background: var(--c); }
-  .wtc { position: absolute; width: var(--cw); height: 16px; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 700; color: var(--muted); }
-  .wtc i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); }
-  .wtc.star i { border-color: #fdd663; } .wtc.urgent i { border-color: var(--red); }
+  /* all-day events and tasks with no time: piled under their day, over the top of the hours (a day with none: the
+     hours right up to it) */
+  .wad { position: relative; height: 0; }
+  .wpile { position: absolute; top: 0; width: calc(var(--cw) - 2px); background: var(--bg); border-radius: 0 0 9px 9px; box-shadow: 0 1px 0 var(--line), 0 7px 10px -6px rgba(0,0,0,.7); }
   .wab { position: absolute; height: 19px; border-radius: 5px; padding: 0 5px; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 19px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .wab.past { opacity: .55; }
@@ -668,6 +683,7 @@
   .wnew { position: absolute; left: 1px; right: 1px; z-index: 8; border-radius: 6px; border: 1.5px solid var(--blue); background: color-mix(in srgb, var(--blue) 32%, var(--bg));
     padding: 2px 3px; overflow: hidden; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,.45); animation: wnew .18s cubic-bezier(.2,.8,.2,1); }
   @keyframes wnew { from { opacity: 0; transform: scale(.92); } }
+  .wnew.snap { transition: top .12s ease-out, height .12s ease-out; }
   .wnew b { display: block; font-size: 10px; font-weight: 700; line-height: 12px; color: #fff; }
   .wnew small { display: block; font-size: 9px; line-height: 11px; color: #d3e3fd; font-variant-numeric: tabular-nums; }
   /* the month */
@@ -760,7 +776,7 @@
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
   <div id="days"></div>
-  <div id="wv"><div class="mhd" id="mHd" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div id="wsc"><div id="wbox"></div></div><div id="mlist"></div><div id="wtrack"></div><div class="dseg" id="dSeg" role="group" aria-label="Days shown below"><span class="seg"><button data-dn="1" aria-label="One day">1</button><button data-dn="2" aria-label="Two days">2</button><button data-dn="3" aria-label="Three days">3</button></span></div><div id="mAgenda"></div><button id="wGrab" class="wgrab" aria-label="All-day rows: tap to fold or unfold, drag for more or fewer"><i></i></button></div>
+  <div id="wv"><div class="mhd" id="mHd" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div id="wsc"><div id="wbox"></div></div><div id="mlist"></div><div id="wtrack"></div><div class="dseg" id="dSeg" role="group" aria-label="Days shown below"><span class="seg"><button data-dn="1" aria-label="One day">1</button><button data-dn="2" aria-label="Two days">2</button><button data-dn="3" aria-label="Three days">3</button></span></div><div id="mAgenda"></div></div>
   <div id="tasks"></div>
   <p class="muted" id="status"></p>
 </section>
@@ -905,7 +921,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.6.1';
+const APP_VERSION = 'v1.6.2';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1163,6 +1179,13 @@ function buildCols() {
   $('days').innerHTML = d; $('strip').innerHTML = s;
 }
 
+/** The hours per calendar: in the week beside its dates (‹ Nov 29 – Dec 5 › Work 32h …), elsewhere a row of their own. */
+function hrsPlace() {
+  const h = $('hrs'), wk = document.querySelector('#vHome .wk'), inWk = MODE === 'week';
+  if (inWk && h.parentNode !== wk) wk.appendChild(h); else if (!inWk && h.parentNode === wk) wk.after(h);
+  hrsFade();
+}
+function hrsFade() { const h = $('hrs'), o = h.parentNode.classList.contains('wk') && h.scrollLeft + h.clientWidth < h.scrollWidth - 2; if (h.classList.contains('over') !== o) h.classList.toggle('over', o); }
 function render() {
   if (VIEW !== 'home') return;
   const multi = MODE === 'two' || MODE === 'three', mm = $('mMulti'), mn = MODE === 'two' || (!multi && MULTI === 'two') ? '2' : '3';
@@ -1170,6 +1193,7 @@ function render() {
   mm.textContent = mn; mm.setAttribute('aria-label', (mn === '2' ? 'Two days' : 'Three days') + (multi ? ', tap again for ' + (mn === '2' ? 'three' : 'two') : ''));
   $('segInd').style.transform = 'translateX(' + ({ day: 0, two: 1, three: 1, week: 2, month: 3, tasks: 4 }[MODE] || 0) * 100 + '%)';
   const vh = $('vHome').classList; vh.toggle('tmode', MODE === 'tasks'); vh.toggle('gmode', isGrid()); vh.toggle('mmode', MODE === 'month');
+  hrsPlace();
   vh.toggle('wkmode', MODE === 'week'); vh.toggle('mlmode', isMList()); vh.toggle('mdmode', MODE === 'month' && !isMList()); vh.toggle('fill', MODE === 'week' || isMList());
   $('todayNum').textContent = +localYmd().slice(8);
   if (MODE === 'tasks') {
@@ -1382,18 +1406,28 @@ $('days').addEventListener('scroll', () => {
     fitHeight();
     if (ensureRange()) render();
   }, 130);
+  fitHeight(true);
   if (SC.prog) return;
   const y = dayAtScroll(); if (y !== SEL) setSel(y);
 }, { passive: true });
+$('hrs').addEventListener('scroll', hrsFade, { passive: true });
 $('strip').addEventListener('scroll', () => { if (VIEW !== 'home' || !$('strip').clientWidth) return; cancelAnimationFrame(SC.st); SC.st = requestAnimationFrame(() => { weekHead(); needData(); }); }, { passive: true });
-/** The row of columns is as tall as the tallest one near the selected day (not the tallest of all ten weeks). */
-function fitHeight() {
-  const cols = $('days').children, i = idxOf(SEL); let h = 0;
-  for (let j = i - 1; j <= i + nDays(); j++) if (cols[j]) h = Math.max(h, cols[j].offsetHeight);
-  // at least down to the bottom of the screen (with the page scrolled to the top), so the space under the days is
-  // there to long-press on
-  if (h) h = Math.max(h, Math.round(innerHeight - ($('days').getBoundingClientRect().top + scrollY) - 70));
-  $('days').style.height = h ? h + 'px' : '';
+/**
+ * The row of columns is as tall as the tallest one on screen (not the tallest of all ten weeks, nor the day beside),
+ * and at least down to the bar at the bottom (with the page at the top), so the space under the days is there to
+ * long-press on, and no more: with nothing further down, the page doesn't scroll. While swiping it only grows (as a
+ * taller day comes in); it fits again when the days stop.
+ */
+function fitHeight(swiping) {
+  const D = $('days'); if (!D.clientWidth) return;
+  const cols = D.children, w = colW(); let a = idxOf(SEL), b = a + nDays() - 1, h = 0;
+  if (swiping) { a = Math.floor(D.scrollLeft / w + 0.02); b = Math.ceil((D.scrollLeft + D.clientWidth) / w - 0.02) - 1; }
+  for (let j = a; j <= b; j++) if (cols[j]) h = Math.max(h, cols[j].offsetHeight);
+  if (!h) { D.style.height = ''; return; }
+  const R = D.getBoundingClientRect(), after = document.body.getBoundingClientRect().bottom - R.bottom;
+  h = Math.max(h, Math.floor(innerHeight - (R.top + scrollY) - after));
+  if (swiping && h <= D.offsetHeight) return;
+  if (D.style.height !== h + 'px') D.style.height = h + 'px';
 }
 
 // ---------- one day's column ----------
@@ -1929,6 +1963,7 @@ function closeSheet() {
   if (document.activeElement && s.contains(document.activeElement)) document.activeElement.blur();
   s.classList.remove('open', 'drag'); c.classList.remove('open'); s.style.transform = '';
   SH = null; SORT = null; $('bar').hidden = !KEY || VIEW !== 'home';
+  if (document.body.style.minHeight) document.body.style.minHeight = ''; // (the room a link made to show its item above the editor)
   clearTimeout(PANEL_T);
   PANEL_T = setTimeout(() => { s.hidden = true; c.hidden = true; }, 260);
 }
@@ -2182,6 +2217,7 @@ function readSheetInputs() {
   if (v('shDesc') != null) SH.desc = v('shDesc');
 }
 function sheetClick(e) {
+  if (Date.now() - SNZ.eat < 500) return; // (Snooze held and slid: let go is not a tap)
   if (SORT) return sortClick(e);
   if (!SH) return;
   const pk = e.target.closest('.pick input');
@@ -2608,7 +2644,8 @@ function createNew(stub, S) {
 function last0(S) { return S.endDate > S.date ? S.endDate : S.date; }
 /** When a snooze ends, as the script works it out (1 hour, tonight at 7, tomorrow at 9). */
 function snoozeGuess(arg) {
-  const now = Date.now(), t = localYmd();
+  const now = Date.now(), t = localYmd(), n = /^(\d{1,4})([mh])$/.exec(arg || '');
+  if (n) return now + Math.min(48 * 36e5, Math.max(1, +n[1]) * (n[2] === 'h' ? 36e5 : 6e4));
   if (arg === '3h') return now + 3 * 36e5;
   if (arg === 'tonight') { const s = dateOf(t, 19 * 60).getTime(); return s > now ? s : now + 36e5; }
   if (arg === 'tomorrow') return dateOf(addDays(t, 1), 9 * 60).getTime();
@@ -3136,14 +3173,27 @@ function taskDrag(e) {
   const placeCard = () => { Object.assign(card.style, { width: '230px', height: '50px', left: Math.max(6, Math.min(innerWidth - 236, X - 70)) + 'px', top: (Y - 78) + 'px' }); };
   const dayTarget = () => { // the day view, the week or the month: whichever you were last in
     if (MODE === 'week') { const a = weekAt(X, Y, 8); return a.cancel ? a : { ymd: a.ymd, min: a.min, top: a.top }; }
-    if (MODE === 'month') { const a = monthAt(X, Y); return a.cancel || a.back ? { cancel: true } : { ymd: a.ymd, min: a.keep ? (it.due ? it.minutes : null) : a.min, gap: a.gap }; }
+    if (MODE === 'month') { const a = monthAt(X, Y); return a.cancel || a.back ? { cancel: true } : { ymd: a.ymd, min: a.keep ? (it.due ? it.minutes : null) : a.min, gap: a.gap, el: a.el }; }
     return dayAt(X, Y);
   };
   let lastT = null; // (what the card says is where it goes: the opened-up gap moves things under the finger)
+  let hov = null; // (the month: a day held over a moment opens it, to aim at a time; its ring fills meanwhile)
+  const unhover = () => { if (hov) { clearTimeout(hov.t); hov.el.classList.remove('hov'); hov = null; } };
+  const monthHover = t => {
+    const y = MODE === 'month' && !t.cancel && t.el ? t.ymd : null;
+    if (hov && hov.y === y) return;
+    unhover(); if (!y) return;
+    t.el.classList.add('hov');
+    hov = { y, el: t.el, t: setTimeout(() => {
+      if (ended || !day || MODE !== 'month' || !hov || hov.y !== y) return;
+      unhover(); openDay(y);
+      setTimeout(() => { if (!ended && day) dayMove(); }, 60);
+    }, 650) };
+  };
   const dayMove = () => {
     placeCard();
     const t = lastT = dayTarget();
-    wkGhost(t, 30);
+    wkGhost(t, 30); monthHover(t);
     document.querySelectorAll('#days .free.dropgap').forEach(f => { if (f !== t.gap) f.classList.remove('dropgap'); });
     if (t.gap) t.gap.classList.add('dropgap', 'opened');
     card.querySelector('small').textContent = t.cancel ? 'Let go to put it back' : relDay(t.ymd) + (t.top ? ' · all day' : t.min == null ? ' · no time' : ' · ' + fmtMin(t.min));
@@ -3161,7 +3211,7 @@ function taskDrag(e) {
     dayMove();
   };
   const dayDrop = ev => {
-    clearTimeout(edgeT); wkGhost(null);
+    clearTimeout(edgeT); wkGhost(null); unhover();
     const t = ev && ev.type === 'pointerup' ? lastT || dayTarget() : { cancel: true };
     document.querySelectorAll('#days .free.dropgap, #days .free.opened').forEach(f => f.classList.remove('dropgap', 'opened'));
     const c = card; card = null; c.classList.remove('live'); Object.assign(c.style, { opacity: '0', transform: 'scale(.92)' }); setTimeout(() => c.remove(), 230);
@@ -3535,7 +3585,6 @@ function allDayBars(days) {
 }
 
 // ----- the week -----
-const WAD = { rows: store.get('qa-wad', 0), drag: false, full: 0 }; // (the week's all-day rows: 0 all, N at most N, -1 folded)
 const WK = { start: '', n: 70, cw: 50, gw: 30, init: false, shiftTo: null, t: 0, raf: 0, touch: false, pz: null, ph: 0, top: null, zAt: 0, eAt: 0, lastK: '', ht: 0 };
 const WK_EPOCH = '2023-12-31'; // (a Sunday: days load in six-week blocks counted from it)
 function wkFirst() { return Math.max(0, Math.min(WK.n - 7, Math.round($('wsc').scrollLeft / WK.cw))); }
@@ -3608,44 +3657,26 @@ function renderWeek() {
       '</span><span class="n">' + +y.slice(8) + '</span><span class="hb">' + bar + '</span></button>';
   }).join('');
   const wd = B.querySelector('.wdays'); if (wd._h !== dh) { wd.innerHTML = dh; wd._h = dh; }
-  // all-day events as bars across their days; tasks with no time by name (tap one to open it; "+2" opens the day).
-  // As many rows as you chose with the handle under them ("+N" a day for the rest: tap for all of them), or folded:
-  // each all-day event a thin line in its color, and how many tasks a day.
+  // all-day events as bars across their days, tasks with no time by name (two a day, then "+3" opens the day): piled
+  // under each day over the top of the hours, as tall as that day's pile; tap one to open it
   const ad = allDayBars(days), key = 'wa', list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
   const loose = days.map(y => (itemsOf(y) || []).filter(i => i.k === 'task' && i.minutes == null && !i.done && !(y === today && i.late)));
-  const tl = Math.max(0, ...loose.map(t => Math.min(2, t.length))), full = ad.lanes + tl, fold = WAD.rows < 0 && !WAD.drag;
-  let ah = '', hpx;
-  if (fold) {
-    ad.bars.forEach(b => { ah += '<i class="wthin" style="--c:' + esc(b.it.color || '#a8c7fa') + ';left:calc(var(--cw) * ' + b.d0 + ' + 4px);width:calc(var(--cw) * ' + (b.d1 - b.d0 + 1) + ' - 8px);top:' + (4 + b.lane * 5) + 'px"></i>'; });
-    const ty = ad.lanes ? 5 + ad.lanes * 5 : 2;
-    loose.forEach((t, d) => { if (t.length) ah += '<span class="wtc' + (t.some(i => i.urgent) ? ' urgent' : t.some(i => i.star) ? ' star' : '') + '" style="left:calc(var(--cw) * ' + d + ');top:' + ty + 'px"><i></i>' + t.length + '</span>'; });
-    hpx = Math.max(12, (ad.lanes ? 5 + ad.lanes * 5 : 0) + (loose.some(t => t.length) ? 19 : 0) + 2);
-  } else {
-    const cap = WAD.rows > 0 && WAD.rows < full && !WAD.drag ? WAD.rows : full, cut = cap < full, vis = cut ? cap - 1 : cap, more = days.map(() => 0);
-    ad.bars.forEach(b => {
-      if (b.lane >= vis) { for (let d = b.d0; d <= b.d1; d++) more[d]++; return; }
-      ah += '<div class="wab' + (b.it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';left:calc(var(--cw) * ' + b.d0 + ' + 1px);width:calc(var(--cw) * ' +
-        (b.d1 - b.d0 + 1) + ' - 2px);top:' + b.lane * 21 + 'px">' + shr(b.it) + esc(b.it.name) + '</div>';
+  const used = days.map(() => 0); ad.bars.forEach(b => { for (let d = b.d0; d <= b.d1; d++) used[d] = Math.max(used[d], b.lane + 1); });
+  let bg = '', ah = '';
+  ad.bars.forEach(b => {
+    ah += '<div class="wab' + (b.it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';left:calc(var(--cw) * ' + b.d0 + ' + 2px);width:calc(var(--cw) * ' +
+      (b.d1 - b.d0 + 1) + ' - 4px);top:' + (3 + b.lane * 21) + 'px">' + shr(b.it) + esc(b.it.name) + '</div>';
+  });
+  loose.forEach((t, d) => {
+    const shown = t.length > 2 ? 1 : t.length; let n = used[d];
+    t.slice(0, shown).forEach(it => {
+      ah += '<div class="wtp' + (it.urgent ? ' urgent' : it.star ? ' star' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (3 + n * 21) + 'px"><i></i>' + esc(it.name) + '</div>'; n++;
     });
-    loose.forEach((t, d) => {
-      const shown = t.length > 2 ? 1 : t.length; let k = 0;
-      for (; k < shown && ad.lanes + k < vis; k++) {
-        const it = t[k];
-        ah += '<div class="wtp' + (it.urgent ? ' urgent' : it.star ? ' star' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (ad.lanes + k) * 21 + 'px"><i></i>' + esc(it.name) + '</div>';
-      }
-      const rest = t.length - k;
-      if (!rest) return;
-      if (cut) more[d] += rest;
-      else ah += '<button class="wtp more" data-go="' + days[d] + '" aria-label="' + t.length + ' tasks with no time, open the day" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (ad.lanes + k) * 21 + 'px">+' + rest + '</button>';
-    });
-    if (cut) more.forEach((m, d) => { if (m) ah += '<button class="wtp more" data-wadx="1" aria-label="' + m + ' more: show every row" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + vis * 21 + 'px">+' + m + '</button>'; });
-    hpx = cap * 21 + 2;
-  }
-  const wa = B.querySelector('.wad');
-  WAD.full = full;
-  if (wa.classList.contains('min') !== fold) wa.classList.toggle('min', fold);
-  if (wa._h !== ah) { wa.innerHTML = ah; wa._h = ah; }
-  if (!WAD.drag && wa.style.height !== hpx + 'px') wa.style.height = hpx + 'px';
+    if (t.length > shown) { ah += '<button class="wtp more" data-go="' + days[d] + '" aria-label="' + t.length + ' tasks with no time, open the day" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (3 + n * 21) + 'px">+' + (t.length - shown) + '</button>'; n++; }
+    if (n) bg += '<i class="wpile" style="left:calc(var(--cw) * ' + d + ' + 1px);height:' + (n * 21 + 4) + 'px"></i>';
+  });
+  const wa = B.querySelector('.wad'), wh = bg + ah;
+  if (wa._h !== wh) { wa.innerHTML = wh; wa._h = wh; }
   // the hours: a column a day (the one you're holding stays as it is)
   const g = B.querySelector('.wgrid');
   if (g.children.length !== WK.n) { g.innerHTML = '<div class="wcol"></div>'.repeat(WK.n); }
@@ -3660,35 +3691,10 @@ function renderWeek() {
   if (!WK.pz && !DR.on) { const ph = wkPh().toFixed(2) + 'px'; if (S.style.getPropertyValue('--ph') !== ph) { S.style.setProperty('--ph', ph); S.classList.toggle('fine', parseFloat(ph) >= 64); } }
   if (WK.shiftTo != null) { S.scrollLeft = WK.shiftTo * WK.cw; WK.shiftTo = null; }
   if (!WK.init) { WK.init = true; S.scrollTop = WK.top != null ? WK.top : 7 * wkPh(); }
-  wkGrab();
+  wkClip();
 }
-/** The handle sits on the line under the all-day rows, in the middle. */
-function wkGrab() { const S = $('wsc'); if (MODE !== 'week' || !S.querySelector('.whead')) return; const t = Math.round(S.offsetTop + wkHeadH() - 11) + 'px'; if ($('wGrab').style.top !== t) $('wGrab').style.top = t; }
-(() => { // drag it: as many rows as fit where you let go (none: folded); a tap: folded, or every row
-  const g = $('wGrab');
-  g.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); // (not a pull to refresh)
-  g.addEventListener('pointerdown', e => {
-    const wa = $('wsc').querySelector('.wad'); if (!wa || e.button > 0) return;
-    e.preventDefault(); e.stopPropagation(); // (not a hold in the week)
-    const pid = e.pointerId, y0 = e.clientY, h0 = wa.offsetHeight; let moved = false;
-    const move = ev => {
-      if (ev.pointerId !== pid) return;
-      const dy = ev.clientY - y0;
-      if (!moved && Math.abs(dy) < 5) return;
-      if (!moved) { moved = true; WAD.drag = true; g.classList.add('on'); render(); } // (every row drawn, cut by the height)
-      wa.style.height = Math.max(4, Math.min(WAD.full * 21 + 2, h0 + dy)) + 'px'; wkGrab();
-    };
-    const up = ev => {
-      if (ev.pointerId !== pid) return;
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      g.classList.remove('on');
-      if (!moved) WAD.rows = WAD.rows < 0 ? 0 : -1;
-      else { const r = Math.round((wa.offsetHeight - 2) / 21); WAD.rows = r < 1 ? -1 : r >= WAD.full ? 0 : r; }
-      WAD.drag = false; store.set('qa-wad', WAD.rows); render();
-    };
-    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  });
-})();
+/** The piles under the days hang over the hours: cut off at the times on the left (a day scrolled in under them). */
+function wkClip() { const S = $('wsc'), wa = S.querySelector('.wad'); if (!wa) return; const L = Math.round(S.scrollLeft), c = 'polygon(' + L + 'px -4px, 100% -4px, 100% 4000px, ' + L + 'px 4000px)'; if (wa._c !== c) { wa.style.clipPath = c; wa._c = c; } }
 /** Brings a day's week into view (from its Sunday), sliding there when it's near. */
 function wkShow(y, smooth) {
   if (!WK.init) return;
@@ -3767,17 +3773,19 @@ function wkCreate(col, X, Y, pid) {
   const y = col.dataset.col, Y0 = Y;
   const minAt = yy => { const r = col.getBoundingClientRect(); return (yy - r.top) / (r.height / 24) * 60; };
   const a = Math.max(0, Math.min(1425, Math.floor(minAt(Y) / 15) * 15));
-  let s = a, e = Math.min(1440, a + 60), moved = false, raf = 0;
+  let s = a, e = Math.min(1440, a + 60), moved = false, raf = 0, lab = '';
   const box = document.createElement('div'); box.className = 'wnew'; col.appendChild(box);
-  const draw = () => {
-    box.style.top = 'calc(var(--ph) * ' + (s / 60).toFixed(3) + ')'; box.style.height = 'calc(var(--ph) * ' + ((e - s) / 60).toFixed(3) + ' - 1px)';
-    box.innerHTML = '<b>New event</b><small>' + fmtMin(s) + '–' + fmtMin(e % 1440) + '</small>';
+  // the box's edge follows the finger itself; the times in it are to the quarter hour (where it settles when you let go)
+  const draw = (vs, ve) => {
+    box.style.top = 'calc(var(--ph) * ' + (vs / 60).toFixed(4) + ')'; box.style.height = 'calc(var(--ph) * ' + ((ve - vs) / 60).toFixed(4) + ' - 1px)';
+    const l = '<b>New event</b><small>' + fmtMin(s) + '–' + fmtMin(e % 1440) + '</small>';
+    if (l !== lab) { box.innerHTML = l; lab = l; }
   };
   const upd = () => {
     if (!moved) return;
-    const t = Math.max(0, Math.min(1440, Math.round(minAt(Y) / 15) * 15));
+    const raw = Math.max(0, Math.min(1440, minAt(Y))), t = Math.round(raw / 15) * 15;
     if (t > a) { s = a; e = Math.max(a + 15, t); } else { s = Math.min(t, a); e = a + 15; }
-    draw();
+    if (raw > a) draw(a, Math.max(a + 15, raw)); else draw(Math.min(raw, a), a + 15);
   };
   const onMove = ev => { if (ev.pointerId !== pid) return; X = ev.clientX; Y = ev.clientY; if (Math.abs(Y - Y0) > 6) moved = true; upd(); };
   const tick = () => { if (!DR.on) return; if (wkAuto(X, Y, false)) upd(); raf = requestAnimationFrame(tick); };
@@ -3787,10 +3795,11 @@ function wkCreate(col, X, Y, pid) {
     cancelAnimationFrame(raf);
     DR.on = false; SW.drag = false; LP.fired = Date.now();
     if (ev.type !== 'pointerup') { box.remove(); return; }
+    box.classList.add('snap'); draw(s, e); // (onto the quarter hour)
     newItem({ ymd: y, min: s, len: e - s });
     setTimeout(() => box.remove(), 350);
   };
-  draw(); WK.lastK = '';
+  draw(s, e); WK.lastK = '';
   addEventListener('pointermove', onMove); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   raf = requestAnimationFrame(tick);
 }
@@ -3811,6 +3820,7 @@ function wkTopHold(X, pid) {
   const S = $('wsc');
   S.addEventListener('scroll', () => {
     if (MODE !== 'week' || !WK.cw) return;
+    wkClip();
     cancelAnimationFrame(WK.raf); WK.raf = requestAnimationFrame(gridHead);
     clearTimeout(WK.t); WK.t = setTimeout(wkSettle, 140);
   }, { passive: true });
@@ -4101,7 +4111,7 @@ function gridHead() {
   }
   if ($('wkLabel').textContent !== lab) $('wkLabel').textContent = lab;
   const hc = hourChips(calHours(days.map(dayStats)));
-  if ($('hrs').innerHTML !== hc) { $('hrs').innerHTML = hc; if (MODE === 'week') fitFill($('wsc')); else if (isMList()) fitFill($('mlist')); }
+  if ($('hrs').innerHTML !== hc) { $('hrs').innerHTML = hc; hrsFade(); if (MODE === 'week') fitFill($('wsc')); else if (isMList()) fitFill($('mlist')); }
   const wk = MODE === 'week';
   $('prevW').setAttribute('aria-label', wk ? 'Previous week' : 'Previous month'); $('nextW').setAttribute('aria-label', wk ? 'Next week' : 'Next month');
 }
@@ -4129,7 +4139,7 @@ function monthAt(X, Y) {
   if (list && Y < root.getBoundingClientRect().top) return { cancel: true };
   const x = Math.min(innerWidth - 2, Math.max(2, X));
   const c = root && document.elementsFromPoint(x, Y).map(el => el.closest && el.closest('.mc[data-day]')).find(el => el && root.contains(el));
-  if (c) return { ymd: c.dataset.day, min: null, keep: true };
+  if (c) return { ymd: c.dataset.day, min: null, keep: true, el: c };
   if (list) return { back: true };
   const ag = $('mAgenda'), el = document.elementFromPoint(x, Y);
   if (ag.firstElementChild && el && ag.contains(el)) return dayAt(X, Y, ag);
@@ -4138,7 +4148,6 @@ function monthAt(X, Y) {
 }
 $('wv').addEventListener('click', e => {
   if (Date.now() - LP.fired < 600) return;
-  if (e.target.closest('[data-wadx], .wad.min')) { WAD.rows = 0; store.set('qa-wad', 0); render(); return; } // (the week's all-day rows: all of them)
   if (e.target.closest('#mAgenda')) { dayClick(e); return; }
   const go = e.target.closest('[data-go]');
   if (go) { openDay(go.dataset.go); return; }
@@ -4238,7 +4247,11 @@ function reveal(it) {
     if (isGrid()) return;
     const sel = MODE === 'tasks' ? '#tasks .it[data-r]' : '#days .col[data-col="' + SEL + '"] [data-r]';
     const el = [...document.querySelectorAll(sel)].find(e => { const x = rowItem(e.dataset.r); return x && x.id === it.id && (it.k === 'task' || x.st === it.st); });
-    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140));
+    if (!el) return;
+    // (room under it to bring it up above the editor, a short day too; it goes when the editor shuts)
+    const top = Math.max(0, el.getBoundingClientRect().top + scrollY - 140);
+    if (document.scrollingElement.scrollHeight < top + innerHeight) document.body.style.minHeight = (top + innerHeight) + 'px';
+    window.scrollTo(0, top);
   };
   const soon = () => requestAnimationFrame(() => { go(); setTimeout(go, 400); setTimeout(go, 1200); });
   if (!document.hidden) { soon(); return; }
@@ -4353,12 +4366,61 @@ $('ansX').onclick = () => { $('answer').hidden = true; };
 
 // sheet
 $('sheet').addEventListener('click', sheetClick);
+/**
+ * A task's Snooze buttons: tap for that one; hold one a moment and a row of times comes up, starting at it: slide
+ * along it (right for longer) and let go to snooze that long; slide well up or down first to call it off.
+ */
+const SNZ = { on: false, eat: 0 };
+const SNZ_STOPS = [['15m', '15m', '15 min'], ['30m', '30m', '30 min'], ['1h', '1h', '1 hour'], ['2h', '2h', '2 hours'], ['3h', '3h', '3 hours'], ['tonight', '7pm', 'tonight'], ['tomorrow', 'Tmrw', 'till tomorrow']];
+$('sheet').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-do="snooze"]'); if (!b || !SH || e.button > 0 || SNZ.on) return;
+  const pid = e.pointerId, X0 = e.clientX, Y0 = e.clientY;
+  let pane = null, i0 = 0, i = 0, step = 40, out = false;
+  const show = () => {
+    const [arg, , long] = SNZ_STOPS[i];
+    pane.classList.toggle('out', out);
+    pane.querySelector('.snzt').textContent = out ? 'Let go to leave it' : '💤 ' + (/^\d/.test(long) ? 'For ' : '') + long + ' · until ' + snoozeWhen(snoozeGuess(arg));
+    pane.querySelectorAll('.snzs span').forEach((x, k) => x.classList.toggle('on', k === i));
+    pane.querySelector('.snzk').style.left = (i * step) + 'px';
+  };
+  const open = () => {
+    SNZ.on = true; clearTimeout(LP.t);
+    const sh = $('sheet').getBoundingClientRect(), row = b.closest('.acts').getBoundingClientRect(), W = Math.min(420, sh.width - 20);
+    pane = document.createElement('div'); pane.className = 'snzpane';
+    pane.innerHTML = '<div class="snzt"></div><div class="snzs"><i class="snzk"></i>' + SNZ_STOPS.map(x => '<span>' + x[1] + '</span>').join('') + '</div>';
+    document.body.appendChild(pane);
+    step = (W - 20) / SNZ_STOPS.length;
+    pane.style.width = W + 'px'; pane.style.left = (sh.left + (sh.width - W) / 2) + 'px';
+    pane.querySelector('.snzk').style.width = step + 'px';
+    const top = row.top - pane.offsetHeight - 10; pane.style.top = (top > 8 ? top : row.bottom + 10) + 'px';
+    i0 = i = Math.max(0, SNZ_STOPS.findIndex(x => x[0] === b.dataset.arg));
+    show(); pane.offsetHeight; pane.classList.add('on'); b.classList.add('held');
+  };
+  const tm = setTimeout(open, 300);
+  const move = ev => {
+    if (ev.pointerId !== pid) return;
+    if (!pane) { if (Math.hypot(ev.clientX - X0, ev.clientY - Y0) > 8) done(); return; } // (a scroll: not a hold)
+    const n = Math.max(0, Math.min(SNZ_STOPS.length - 1, i0 + Math.round((ev.clientX - X0) / step))), o = Math.abs(ev.clientY - Y0) > 90;
+    if (n !== i || o !== out) { i = n; out = o; show(); }
+  };
+  const up = ev => {
+    if (ev.pointerId !== pid) return;
+    done();
+    if (!pane) return; // (a tap: the button's own)
+    SNZ.on = false; SNZ.eat = Date.now(); b.classList.remove('held');
+    const p = pane; p.classList.remove('on'); setTimeout(() => p.remove(), 200);
+    if (ev.type === 'pointerup' && !out && SH) sheetAction('snooze', SNZ_STOPS[i][0], b);
+  };
+  function done() { clearTimeout(tm); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
 $('sheet').addEventListener('change', e => { if (SORT && e.target.id === 'sortDate') { if (e.target.value) sortAct('move', e.target.value); return; } sheetChange(e); });
 $('sheet').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
 $('scrim').onclick = () => { if (Date.now() - LP.fired < 500) return; dismissSheet(); }; // (not the tap that let go of a hold)
 const SS = { y: 0, x: 0, top: 0, drag: false };
 $('sheet').addEventListener('touchstart', e => { SS.y = e.touches[0].clientY; SS.x = e.touches[0].clientX; SS.top = $('sheet').scrollTop; SS.drag = false; }, { passive: true });
 $('sheet').addEventListener('touchmove', e => {
+  if (SNZ.on) { e.preventDefault(); return; } // (sliding along the Snooze times: the sheet stays still)
   const dy = e.touches[0].clientY - SS.y, dx = e.touches[0].clientX - SS.x;
   if (!SS.drag && (SS.top > 0 || dy < 8 || Math.abs(dy) < 2 * Math.abs(dx) || e.target.closest('input, textarea, #sortCard, .wh, .calsc'))) return;
   SS.drag = true; e.preventDefault();
@@ -4433,7 +4495,7 @@ setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !document.hidden && d
 
 // pull down to refresh
 let pullY = null;
-document.addEventListener('touchstart', e => { if (e.target.closest('#wGrab')) { pullY = null; return; } const sc = e.target.closest('#wsc, #mlist'); pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') && !(sc && sc.scrollTop > 0) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+document.addEventListener('touchstart', e => { const sc = e.target.closest('#wsc, #mlist'); pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') && !(sc && sc.scrollTop > 0) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
 document.addEventListener('touchmove', e => { if (pullY == null) return; if (DR.on || e.touches.length > 1) { pullY = null; $('pull').style.height = '0'; return; } const d = e.touches[0].clientY - pullY; $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0'; }, { passive: true });
 document.addEventListener('touchend', e => { if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null; $('pull').style.height = '0'; if (d > 110) load(); });
 
