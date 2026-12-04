@@ -943,7 +943,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.6.9';
+const APP_VERSION = 'v1.7.0';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1069,17 +1069,54 @@ async function serverUndo() {
 }
 
 // ---------- data ----------
-/** Days kept on each side of today, of the day you're on and of the last load (about two and a half months). */
+/** Days kept back from today, and around the day you're on and the last load (about two and a half months). */
 const KEEP_DAYS = 75;
+/** The months ahead (loadAhead): 16 weeks, from the end of the two weeks the app opens on (about four months on in all). */
+const AHEAD_N = 112;
+function aheadFrom() { return addDays(weekStart(localYmd()), 14); }
 function nearDay(y, c, n) { return Math.abs(dateOf(y) - dateOf(c)) <= n * 864e5; }
+/** Kept on the phone: from KEEP_DAYS back to the end of the months ahead; around the day you're on (and `also`), KEEP_DAYS each way. */
+function keepDay(y, also, back, around) {
+  back = back == null ? KEEP_DAYS : back; around = around == null ? KEEP_DAYS : around;
+  return (y >= addDays(localYmd(), -back) && y <= addDays(aheadFrom(), AHEAD_N)) || nearDay(y, SEL, around) || (!!also && nearDay(y, also, around));
+}
 /**
- * Kept on the phone for the next time it opens: the days around today and the day you're on (months loaded further
- * off stay only while the app is open). Should the phone have no room, just the weeks around today.
+ * Kept on the phone for the next time it opens: the weeks back, the months ahead and the days around the day you're
+ * on (a month loaded further off stays only while the app is open). Should the phone have no room: less back and
+ * around, still the months ahead; then just the weeks around today.
  */
 function saveLocal() {
-  const pick = n => { const o = {}; Object.keys(DAYS).forEach(y => { if (nearDay(y, localYmd(), n) || nearDay(y, SEL, n)) o[y] = DAYS[y]; }); return o; };
-  if (!store.set('qa-data2', { meta: META, days: pick(KEEP_DAYS), rules: RULES })) store.set('qa-data2', { meta: META, days: pick(21), rules: RULES });
+  const pick = f => { const o = {}; Object.keys(DAYS).forEach(y => { if (f(y)) o[y] = DAYS[y]; }); return o; };
+  const save = f => store.set('qa-data2', { meta: META, days: pick(f), rules: RULES });
+  if (!save(y => keepDay(y)) && !save(y => keepDay(y, null, 14, 14))) save(y => nearDay(y, localYmd(), 21) || nearDay(y, SEL, 21));
   if (TASKS) store.set('qa-tasks', TASKS);
+}
+/**
+ * The months ahead, read the quick way (a second or so) each time QuickCal opens or comes back (at most every 2
+ * minutes; pull down for now) and kept on the phone between visits: jump weeks or months ahead right after opening and
+ * the days are there, events whole. Days a full load filled since are left alone; tasks done that the phone has stay;
+ * a change you make meanwhile isn't undone by it (what came is dropped and read again a moment later).
+ */
+const AHEAD = { at: 0, busy: false };
+async function loadAhead(force) {
+  if (!KEY || AHEAD.busy || (!force && Date.now() - AHEAD.at < 120000)) return;
+  const started = AHEAD.at = Date.now(); AHEAD.busy = true;
+  try {
+    const d = await api('data', { ahead: true, from: aheadFrom(), n: AHEAD_N }, 1);
+    if (!d.ahead || !d.days) throw new Error('Old server version');
+    if (OP_AT > started) { AHEAD.at = 0; setTimeout(loadAhead, 2000); } // (a change went out meanwhile: read again in a moment)
+    else {
+      d.days.forEach(x => {
+        if ((FULL_AT[x.ymd] || 0) > started) return;
+        const was = DAYS[x.ymd] || [], done = was.filter(i => i.k === 'task' && i.done && !x.items.some(j => j.id === i.id));
+        DAYS[x.ymd] = done.length ? x.items.concat(done).sort((a, b) => a.sort - b.sort) : x.items;
+        FULL_AT[x.ymd] = Date.now(); // (newer than the saved copy the fast first look comes from)
+      });
+      takeRules(d);
+      saveLocal(); render(); fillDesc();
+    }
+  } catch (e) { AHEAD.at = 0; /* the phone keeps what it has; a month loads the usual way when you go there */ }
+  AHEAD.busy = false;
 }
 /** The key for how a repeating event repeats (each time of it shares it). */
 function ruleKey(it) { return it.c + ' ' + it.id; }
@@ -1134,9 +1171,10 @@ async function load(from, wipe, nDays) {
     PENDING = PENDING.filter(p => !(p.confirmed && p.confirmed < started));
     // what's far from all of: this load, today and the day you're on, goes (a load months ahead in the month view
     // used to take today's weeks with it, so going back showed only today and tomorrow until they loaded again)
-    Object.keys(DAYS).forEach(y => { if (!nearDay(y, want, KEEP_DAYS) && !nearDay(y, localYmd(), KEEP_DAYS) && !nearDay(y, SEL, KEEP_DAYS)) delete DAYS[y]; });
+    Object.keys(DAYS).forEach(y => { if (!keepDay(y, want)) delete DAYS[y]; });
     takeRules(d, true);
     saveLocal(); render(); fillDesc();
+    if (!AHEAD.at) loadAhead(); // (the months ahead were dropped for a change, or failed: read again)
     $('status').textContent = '';
     if (navigator.setAppBadge) navigator.setAppBadge((META.overdueItems || []).length).catch(() => {});
   } catch (e) {
@@ -1154,6 +1192,7 @@ async function load(from, wipe, nDays) {
  * description when the copy hasn't it.
  */
 async function loadQuick() {
+  loadAhead(); // (the months ahead too, at the same time)
   if (!KEY || INFLIGHT.quick) return;
   INFLIGHT.quick = true;
   const started = Date.now();
@@ -4634,7 +4673,7 @@ setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !document.hidden && d
 let pullY = null;
 document.addEventListener('touchstart', e => { if (e.target.closest('.mseg')) { pullY = null; return; } const sc = e.target.closest('#wsc, #mlist'); pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') && !(sc && sc.scrollTop > 0) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
 document.addEventListener('touchmove', e => { if (pullY == null) return; if (DR.on || e.touches.length > 1) { pullY = null; $('pull').style.height = '0'; return; } const d = e.touches[0].clientY - pullY; $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0'; }, { passive: true });
-document.addEventListener('touchend', e => { if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null; $('pull').style.height = '0'; if (d > 110) load(); });
+document.addEventListener('touchend', e => { if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null; $('pull').style.height = '0'; if (d > 110) { load(); loadAhead(true); } });
 
 if ('serviceWorker' in navigator) {
   const opened = Date.now(), had = !!navigator.serviceWorker.controller;
