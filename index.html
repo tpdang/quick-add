@@ -931,7 +931,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.6.7';
+const APP_VERSION = 'v1.6.8';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -944,6 +944,7 @@ let KEY = store.get('qa-key', '');
 const saved = store.get('qa-data2', null);
 let META = saved ? saved.meta : null;   // overdue, calendars, lists, defaults, work calendar
 let DAYS = saved ? saved.days : {};     // ymd -> items
+let RULES = (saved && saved.rules) || {}; // 'calendar id' -> how that repeating event repeats (for the editor, at once)
 let SEL = localYmd();                   // the day shown
 let MODE = store.get('qa-mode', 'day'); if (!['two', 'three', 'week', 'month', 'tasks'].includes(MODE)) MODE = 'day';
 let LASTD = store.get('qa-lastd', ['day', 'two', 'three'].includes(MODE) ? MODE : 'day'); // 1, 2 or 3 days: what the days button goes back to (tap it again for the next)
@@ -1056,7 +1057,36 @@ async function serverUndo() {
 }
 
 // ---------- data ----------
-function saveLocal() { store.set('qa-data2', { meta: META, days: DAYS }); if (TASKS) store.set('qa-tasks', TASKS); }
+function saveLocal() { store.set('qa-data2', { meta: META, days: DAYS, rules: RULES }); if (TASKS) store.set('qa-tasks', TASKS); }
+/** The key for how a repeating event repeats (each time of it shares it). */
+function ruleKey(it) { return it.c + ' ' + it.id; }
+/**
+ * What a load brought that isn't in the items: how its repeating events repeat. Ones no event on this phone
+ * needs any more go (after a full load).
+ */
+function takeRules(d, prune) {
+  if (d.rules) Object.assign(RULES, d.rules);
+  if (!prune) return;
+  const used = {};
+  Object.keys(DAYS).forEach(y => DAYS[y].forEach(i => { if (i.k === 'event' && i.rep) used[ruleKey(i)] = 1; }));
+  Object.keys(RULES).forEach(k => { if (!used[k]) delete RULES[k]; });
+}
+/**
+ * The editor opened on an event before its description had come (the fast first load leaves a long one out when the
+ * week's are too many to keep): it fills in as soon as the full load brings it, unless you've started typing one.
+ */
+function fillDesc() {
+  if (!SH || !CUR || CUR.k !== 'event' || CUR.isNew || CUR.notes !== undefined) return;
+  let got = null;
+  for (const y of Object.keys(DAYS)) { got = DAYS[y].find(i => i.k === 'event' && i.id === CUR.id && i.st === CUR.st && i.notes !== undefined); if (got) break; }
+  if (!got) return;
+  CUR.notes = got.notes;
+  const ta = $('shDesc');
+  if (!got.notes || (ta ? ta.value : SH.desc).trim()) return;
+  SH.desc = got.notes;
+  try { const o = JSON.parse(SH0); o.desc = got.notes; SH0 = JSON.stringify(o); } catch (e) { /* (not changed by you either way) */ }
+  if (ta) { ta.value = got.notes; grow(ta); }
+}
 const INFLIGHT = {}, FULL_AT = {}, FAILED = {};
 function setMeta(d) { META = { today: d.today, overdueItems: d.overdueItems, work: d.work, calendars: d.calendars, lists: d.lists, defaults: d.defaults, at: d.at, order: d.order || (META && META.order) || [] }; }
 const AGAIN = {};
@@ -1082,7 +1112,8 @@ async function load(from, wipe, nDays) {
     // keep about three months around this one (the month view goes back and forth)
     const t0 = localYmd(), t1 = addDays(t0, 1);
     Object.keys(DAYS).forEach(y => { if (y !== t0 && y !== t1 && Math.abs(dateOf(y) - dateOf(want)) > 100 * 864e5) delete DAYS[y]; });
-    saveLocal(); render();
+    takeRules(d, true);
+    saveLocal(); render(); fillDesc();
     $('status').textContent = '';
     if (navigator.setAppBadge) navigator.setAppBadge((META.overdueItems || []).length).catch(() => {});
   } catch (e) {
@@ -1096,7 +1127,8 @@ async function load(from, wipe, nDays) {
 /**
  * The fast first look when the app opens: today and the week ahead from the script's saved copy (about a
  * second, against several for the full load, which runs at the same time). Days the full load has already
- * filled are left alone; tasks done earlier stay until the full load says otherwise.
+ * filled are left alone; tasks done earlier stay until the full load says otherwise, and so does an event's
+ * description when the copy hasn't it.
  */
 async function loadQuick() {
   if (!KEY || INFLIGHT.quick) return;
@@ -1107,11 +1139,13 @@ async function loadQuick() {
     if (d.quick && d.days && OP_AT <= started) { // (a change made meanwhile: the full load has it)
       d.days.forEach(x => {
         if ((FULL_AT[x.ymd] || 0) > started) return;
-        const done = (DAYS[x.ymd] || []).filter(i => i.k === 'task' && i.done && !x.items.some(j => j.id === i.id));
+        const was = DAYS[x.ymd] || [], done = was.filter(i => i.k === 'task' && i.done && !x.items.some(j => j.id === i.id));
+        x.items.forEach(i => { if (i.k === 'event' && i.notes === undefined) { const o = was.find(j => j.k === 'event' && j.id === i.id && j.st === i.st); if (o) i.notes = o.notes; } });
         DAYS[x.ymd] = done.length ? x.items.concat(done).sort((a, b) => a.sort - b.sort) : x.items;
       });
       if (!META || !META.full || META.full < started) setMeta(d);
-      saveLocal(); render();
+      takeRules(d);
+      saveLocal(); render(); fillDesc();
     }
   } catch (e) { /* the full load is on its way */ }
   delete INFLIGHT.quick;
@@ -1982,18 +2016,19 @@ function openSheet(it) {
   CUR = it;
   const task = it.k === 'task';
   const sp = task ? null : (it.allDay ? null : { s: it.startMin, e: it.endMin });
+  const g = !task && it.rep && !it.isNew ? RULES[ruleKey(it)] : undefined; // (how it repeats, when a load brought it)
   SH = task
     ? { name: it.name, date: it.due || '', time: it.minutes, urgent: !!it.urgent, list: it.l, notes: it.notes || '', when: !!it.isNew, pick: null, star: !!it.star, rep: repIn(it.rule) }
     : { name: it.name, date: it.date, time: sp ? sp.s : null, len: sp ? Math.max(5, Math.round((it.end - it.st) / 60000)) || 60 : 60, allDay: !!it.allDay, cal: it.c,
         urgent: !!it.urgent, loc: it.location || '', desc: it.notes || '', when: !!it.isNew, pick: null, eday: null,
         endDate: it.allDay ? addDays(it.date, Math.max(0, Math.round((it.end - it.st) / 864e5) - 1)) : null,
-        rep: it.rep && !it.isNew ? undefined : null, rep0: 'null' }; // (a repeating one: how it repeats comes from Google)
-  if (task) SH.rep0 = JSON.stringify(repOut(SH.rep));
+        rep: it.rep && !it.isNew ? (g ? repIn(g) : undefined) : null, repOdd: !!(g && g.odd), rep0: 'null' }; // (a repeating one: as the load had it, else asked of Google)
+  if (task || g) SH.rep0 = JSON.stringify(repOut(SH.rep));
   if (!task && !SH.allDay && SH.len >= 1440) SH.eday = Math.floor((SH.time + SH.len) / 1440); // (over a day: it ends on its own day)
   SH0 = sheetSig();
   renderSheet();
   openPanel();
-  if (!task && it.rep && !it.isNew) loadRep(it);
+  if (!task && it.rep && !it.isNew && !g) loadRep(it);
 }
 function opt(label, on, data, extra) { return '<button class="' + (on ? 'on ' : '') + (extra || '') + '" ' + data + '>' + label + '</button>'; }
 /** A button that opens the phone's own date or time picker in one tap (the real input sits invisibly on top). */
@@ -2407,6 +2442,7 @@ function saveSheet() {
         location: S.loc, toCal: S.cal !== it.c ? S.cal : '' }, descChanged ? { description: S.desc } : {});
   const repChanged = S.rep !== undefined && JSON.stringify(repOut(S.rep)) !== S.rep0;
   if (repChanged) fields[task ? 'rule' : 'repeat'] = S.rep ? repOut(S.rep) : 'none';
+  if (repChanged && !task) delete RULES[ruleKey(it)]; // (Google's new one comes with the load after the save)
   const fromLink = it.fromLink;
   closeSheet();
   if (fromLink) goHome();
@@ -2513,6 +2549,7 @@ function repIn(g) {
 }
 function loadRep(it) {
   whenReal(it).then(() => api('eventRepeat', itemArgs(it))).then(r => {
+    if (r.rule) { RULES[ruleKey(it)] = r.rule; saveLocal(); } // (next time, at once)
     if (CUR !== it || !SH || SH.rep !== undefined) return;
     const g = r.rule;
     SH.repOdd = !!(g && g.odd);
@@ -4516,7 +4553,7 @@ $('gymLink').onclick = e => { // the Gym's own app: a link with your key (a Home
   const ok = () => { b.textContent = 'Copied: paste it in Safari'; setTimeout(() => { b.textContent = 'Copy QuickGym\'s link'; }, 2500); };
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => prompt('Copy this link:', url)); else prompt('Copy this link:', url);
 };
-$('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; goHome(); });
+$('forget').onclick = e => twice(e.target, () => { store.del('qa-key'); store.del('qa-data2'); KEY = ''; META = null; DAYS = {}; RULES = {}; goHome(); });
 $('keyBtn').onclick = () => { const k = $('keyIn').value.trim(); if (!k) return; KEY = k; store.set('qa-key', k); goHome(); load(); };
 window.addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => {
