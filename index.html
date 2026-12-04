@@ -23,12 +23,11 @@
   input, textarea { -webkit-user-select: text; user-select: text; }
   h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0; }
   /* ↻ in place of the version number while something is on its way to or from Google */
-  .verw { position: relative; display: inline-block; }
-  .verw .ver { transition: opacity .2s; }
-  .sync { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -9px 0 0 -8px; opacity: 0; transition: opacity .2s; background: var(--blue); pointer-events: none;
+  .verw { display: inline-block; white-space: nowrap; }
+  /* (its room is kept when it's still, so nothing moves when it turns) */
+  .sync { display: inline-block; width: 14px; height: 14px; margin-left: 5px; vertical-align: 1px; opacity: 0; transition: opacity .2s; background: var(--blue); pointer-events: none;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.6'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.6'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E") center / contain no-repeat; }
-  body.busy .verw .ver { opacity: 0; }
   body.busy .sync { opacity: 1; animation: spin .9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
   h1 .ver { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--dim); opacity: .7; vertical-align: 3px; margin-left: 2px; }
   h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 20px 4px 8px; }
@@ -50,8 +49,8 @@
   .row { display: flex; gap: 8px; align-items: center; }
   .row > * { flex: 1; min-width: 0; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  .top .row > * { flex: 0 0 auto; }
-  .top h1 { white-space: nowrap; } .top .row { gap: 4px; } .top #todayBtn { min-width: 34px; padding: 0 7px; }
+  .top .row > * { flex: 0 0 auto; } .top .row > .mseg { flex: 1 1 auto; }
+  .top h1 { white-space: nowrap; flex: 0 0 auto; } .top .row { gap: 4px; flex: 1 1 auto; min-width: 0; justify-content: flex-end; } .top #todayBtn { min-width: 34px; padding: 0 7px; }
   .tdi { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 19px; border: 2px solid currentColor; border-top-width: 4px; border-radius: 5px; }
   .tdi b { font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .top #gear { min-width: 34px; padding: 0 9px; }
   .top .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 14px; white-space: nowrap; line-height: 1; }
@@ -484,11 +483,14 @@
   #pv .warn { color: #f28b82; border-color: rgba(242,139,130,.4); }
 
   /* Day / 2 days: a small switch in the title bar; the blue dot slides */
-  .mseg { position: relative; display: inline-flex; flex: 0 0 auto; height: 36px; padding: 3px; border-radius: 18px; background: var(--chip); }
+  /* the views: 1·2·3 (one button, turning through them), W, M, Tasks; as wide as the row allows (more room to tap on a
+     wider phone); slide a finger along it to pick one */
+  .mseg { position: relative; display: flex; flex: 1 1 auto; min-width: 0; max-width: 200px; height: 36px; padding: 3px; border-radius: 18px; background: var(--chip); touch-action: none; }
   .mseg::before { content: ''; position: absolute; inset: -10px -3px; } /* a tap just around it counts (the nearest one) */
-  .mseg button { position: relative; z-index: 1; width: 29px; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
+  .mseg button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; border-radius: 15px; font-size: 14px; font-weight: 600; color: #c4c7c5; transition: color .2s; }
   .mseg button.on { color: var(--onblue); }
-  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 29px; border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+  .mseg.slide button.on:not(.hov) { color: #c4c7c5; } .mseg.slide button.hov { color: var(--onblue); }
+  .mseg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 4); border-radius: 15px; background: var(--blue); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
 
   /* motion: short and quick */
   .opts button, .acts button, .pill, .btn, .free, .whenbtn, #send { transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
@@ -529,18 +531,26 @@
   .tchips { -webkit-touch-callout: none; }
   .tchips button.lift { position: relative; z-index: 2; scale: 1.1; box-shadow: 0 6px 18px rgba(0,0,0,.55); transition: scale .15s, box-shadow .15s; }
   .tchips button.drop { background: var(--green); color: #0d3b1e; scale: 1.08; transition: background .15s, color .15s, scale .15s; }
-  /* Snooze held: the times in a row above it; the one you're on in blue, and until when */
-  .snzpane { position: fixed; z-index: 60; padding: 10px 10px 11px; border-radius: 18px; background: #30343b; box-shadow: 0 12px 32px rgba(0,0,0,.55); pointer-events: none;
+  /* Snooze held: today as a bar (gone by: blocked off, hatched), the time you're on, ticks at each hour from now, and
+     Tmrw at its end */
+  .snzpane { position: fixed; z-index: 60; padding: 10px 10px 8px; border-radius: 18px; background: #30343b; box-shadow: 0 12px 32px rgba(0,0,0,.55); pointer-events: none;
     opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .15s ease, transform .18s cubic-bezier(.2,.8,.2,1); }
   .snzpane.on { opacity: 1; transform: none; }
-  .snzt { text-align: center; font-size: 15px; font-weight: 700; margin: 0 4px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snzt { text-align: center; font-size: 15px; font-weight: 700; margin: 0 4px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .snzpane.out .snzt { color: var(--muted); }
-  .snzs { position: relative; display: flex; }
-  .snzs span { position: relative; flex: 1 1 0; text-align: center; font-size: 12.5px; font-weight: 700; line-height: 32px; color: var(--muted); transition: color .1s; }
-  .snzs span.on { color: var(--onblue); }
-  .snzk { position: absolute; top: 0; height: 32px; border-radius: 16px; background: var(--blue); transition: left .12s cubic-bezier(.2,.8,.2,1), background-color .15s; }
-  .snzpane.out .snzk { background: #5f6368; }
-  .snzpane.out .snzs span.on { color: var(--text); }
+  .snzb { position: relative; display: flex; gap: 6px; height: 34px; }
+  .snzd { position: relative; height: 100%; border-radius: 10px; background: #454a52; overflow: hidden; }
+  .snzp { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #24272b 0 5px, #2c3035 5px 10px); }
+  .snzf { position: absolute; top: 0; bottom: 0; width: 0; background: rgba(168,199,250,.38); }
+  .snzh { position: absolute; bottom: 0; width: 1.5px; height: 9px; margin-left: -.75px; background: rgba(255,255,255,.5); }
+  .snzc { flex: 0 0 auto; height: 100%; border-radius: 10px; background: #454a52; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .snzpane.tm .snzc { background: var(--blue); color: var(--onblue); }
+  .snzk { position: absolute; left: -3px; top: -4px; bottom: -4px; width: 6px; border-radius: 3px; background: var(--blue); box-shadow: 0 0 0 2px #30343b; transition: opacity .1s; }
+  .snzk.tick { animation: snztick .22s ease-out; } @keyframes snztick { 50% { scale: 1 1.3; } }
+  .snzpane.tm .snzk { opacity: 0; }
+  .snzpane.out .snzk { background: #5f6368; } .snzpane.out .snzf { background: rgba(95,99,104,.4); }
+  .snzl { position: relative; height: 15px; margin-top: 3px; font-size: 10px; font-weight: 600; color: var(--muted); }
+  .snzl span { position: absolute; top: 0; }
   .acts button.held { transform: scale(.96); }
   .acts button[data-do="snooze"] { -webkit-touch-callout: none; }
   .dragpill { position: fixed; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: center; padding: 0 14px; overflow: hidden; white-space: nowrap;
@@ -602,7 +612,7 @@
 
   /* ---------- week and month (W and M in the top bar) ---------- */
   /* five buttons up top: a little tighter on a small phone */
-  @media (max-width: 385px) { .top h1 { font-size: 21px; } .mseg button, .mseg .ind { width: 27px; } .top #todayBtn, .top #gear { min-width: 32px; padding: 0 6px; } }
+  @media (max-width: 400px) { .top h1 { font-size: 21px; } .top #todayBtn, .top #gear { min-width: 32px; padding: 0 6px; } }
   #wv { display: none; position: relative; -webkit-touch-callout: none; }
   #vHome.gmode #wv { display: block; }
   #vHome.gmode #strip, #vHome.gmode #days, #vHome.gmode #status { display: none; }
@@ -634,10 +644,12 @@
   .wdays .sel:not(.today) .n { box-shadow: inset 0 0 0 2px var(--blue); }
   .wdays .hb { width: 26px; height: 3px; border-radius: 2px; background: var(--card); overflow: hidden; display: flex; }
   .wdays .hb i { display: block; flex: 0 0 auto; height: 100%; }
-  /* all-day events and tasks with no time: piled under their day, over the top of the hours (a day with none: the
-     hours right up to it) */
-  .wad { position: relative; height: 0; }
-  .wpile { position: absolute; top: 0; width: calc(var(--cw) - 2px); background: var(--bg); border-radius: 0 0 9px 9px; box-shadow: 0 1px 0 var(--line), 0 7px 10px -6px rgba(0,0,0,.7); }
+  /* all-day events and tasks with no time: piled under their day over the top of the hours, on one smooth shape (a day
+     with none: the hours right up to it); a layer of their own, under the days as the hours scroll and under the times
+     on the left as the days do */
+  .wpl { position: sticky; top: var(--hh, 60px); z-index: 3; height: 0; margin-left: var(--gw); width: calc(var(--cw) * var(--n)); }
+  .wpl svg { position: absolute; left: 0; top: -1px; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,.6)); }
+  .wpl path { fill: var(--bg); pointer-events: visiblePainted; }
   .wab { position: absolute; height: 19px; border-radius: 5px; padding: 0 5px; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 19px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .wab.past { opacity: .55; }
@@ -695,8 +707,8 @@
   /* a week a row, no gaps between months; the 1st shows its month ("Jan 1"), and a line steps round where each month starts */
   .mrow { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; margin: 1px 1px 0; }
   .mrow .mc { box-shadow: 0 0 0 1px #3d3f42; }
-  .mln { position: absolute; z-index: 1; background: color-mix(in srgb, var(--mon) 62%, #3d3f42); pointer-events: none; }
-  .mc .n.mo { width: auto; padding: 0 6px; border-radius: 11px; color: var(--mon); white-space: nowrap; }
+  .mln { position: absolute; z-index: 1; background: #e8eaed; box-shadow: 0 0 0 .5px #e8eaed; pointer-events: none; }
+  .mc .n.mo, .mc.wkend .n.mo { width: auto; padding: 0 6px; border-radius: 11px; color: var(--mon); white-space: nowrap; }
   #vHome.mmode #wkLabel { font-size: 22px; font-weight: 700; line-height: 32px; letter-spacing: -.01em; }
   .mc.today .n.mo { color: var(--onblue); }
   .mgrid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -712,9 +724,7 @@
   .mch.tk { display: flex; align-items: center; gap: 3px; background: var(--card); padding-left: 2px; }
   .mch.ghost { opacity: .55; }
   .mmore { display: block; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 13px; }
-  .shr { display: inline-block; width: 1.15em; height: .9em; margin-right: .25em; vertical-align: -.06em; background: currentColor; opacity: .8; flex: 0 0 auto;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8.5-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11c-3.3 0-8 1.7-8 4.5V19h16v-3.5C16 12.7 11.3 11 8 11zm8.5-.5c-.5 0-1 0-1.5.1 1.5 1.1 2.5 2.7 2.5 4.9V19H24v-3c0-2.7-4.4-5.5-7.5-5.5z'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8.5-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11c-3.3 0-8 1.7-8 4.5V19h16v-3.5C16 12.7 11.3 11 8 11zm8.5-.5c-.5 0-1 0-1.5.1 1.5 1.1 2.5 2.7 2.5 4.9V19H24v-3c0-2.7-4.4-5.5-7.5-5.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .shr { display: inline-block; width: 1.15em; height: .95em; margin-right: .25em; vertical-align: -.1em; fill: currentColor; opacity: .85; flex: 0 0 auto; }
   .mbar { position: absolute; z-index: 1; height: 15px; padding: 0 4px; border-radius: 4px; background: var(--c); color: #fff; font-size: 9.5px; font-weight: 700; line-height: 15px;
     white-space: nowrap; overflow: hidden; cursor: pointer; }
   /* as dots: a page a month, sideways; a dot per calendar (a ring for tasks), the day you pick below */
@@ -771,7 +781,7 @@
 <!-- Home: week strip + day timeline (one or two days) -->
 <section id="vHome" hidden>
   <div class="top"><h1>QuickCal <span class="verw"><span class="ver"></span><i class="sync" aria-hidden="true"></i></span></h1>
-    <div class="row" style="flex:0 0 auto"><div class="mseg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab" aria-label="One day">1</button><button id="mMulti" role="tab" aria-label="Three days">3</button><button id="mWeek" role="tab" aria-label="Week">W</button><button id="mMonth" role="tab" aria-label="Month">M</button><button id="mTasks" role="tab" aria-label="Tasks"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></button></div><button class="pill" id="todayBtn" aria-label="Today"><span class="tdi" aria-hidden="true"><b id="todayNum"></b></span></button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
+    <div class="row"><div class="mseg" role="tablist"><span class="ind" id="segInd" aria-hidden="true"></span><button id="mDay" class="on" role="tab" aria-label="One day, tap again for two">1</button><button id="mWeek" role="tab" aria-label="Week">W</button><button id="mMonth" role="tab" aria-label="Month">M</button><button id="mTasks" role="tab" aria-label="Tasks"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></button></div><button class="pill" id="todayBtn" aria-label="Today"><span class="tdi" aria-hidden="true"><b id="todayNum"></b></span></button><button class="pill" id="gear" aria-label="Settings">⚙</button></div></div>
   <div class="wk"><div class="nav"><button id="prevW" aria-label="Previous week">‹</button><span id="wkLabel"></span><button id="nextW" aria-label="Next week">›</button></div><div class="mstyle" id="mStyle" role="group" aria-label="How the month looks"><button data-ms="grid" aria-label="Each day's events by name"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M3.5 14.8h17M9.3 4v16M14.7 4v16"/></svg></button><button data-ms="dots" aria-label="Dots, and the day below"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="5.5" cy="6.5" r="1.6" fill="currentColor"/><circle cx="12" cy="6.5" r="1.6" fill="currentColor"/><circle cx="18.5" cy="6.5" r="1.6" fill="currentColor"/><path d="M4 13.5h16M4 18.5h11"/></svg></button></div></div>
   <div class="hrsrow" id="hrs"></div>
   <div id="strip"></div>
@@ -921,7 +931,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.6.2';
+const APP_VERSION = 'v1.6.3';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -936,7 +946,8 @@ let META = saved ? saved.meta : null;   // overdue, calendars, lists, defaults, 
 let DAYS = saved ? saved.days : {};     // ymd -> items
 let SEL = localYmd();                   // the day shown
 let MODE = store.get('qa-mode', 'day'); if (!['two', 'three', 'week', 'month', 'tasks'].includes(MODE)) MODE = 'day';
-let MULTI = store.get('qa-multi', MODE === 'two' ? 'two' : 'three'); // what the 2/3 button shows (tap it again to switch)
+let LASTD = store.get('qa-lastd', ['day', 'two', 'three'].includes(MODE) ? MODE : 'day'); // 1, 2 or 3 days: what the days button goes back to (tap it again for the next)
+const SEG = { on: false, eat: 0 }; // (a finger sliding along the views)
 let DOTSN = store.get('qa-dotsn', 1); // the month as dots: how many days below (1, 2 or 3)
 let MSTYLE = store.get('qa-mstyle', 'grid'); // the month: 'grid' (each day's events by name) or 'dots' (a dot per calendar, the day below)
 let DAYMODE = MODE === 'tasks' ? store.get('qa-daymode', 'day') : MODE; // the day view to go back to from Tasks
@@ -1188,10 +1199,10 @@ function hrsPlace() {
 function hrsFade() { const h = $('hrs'), o = h.parentNode.classList.contains('wk') && h.scrollLeft + h.clientWidth < h.scrollWidth - 2; if (h.classList.contains('over') !== o) h.classList.toggle('over', o); }
 function render() {
   if (VIEW !== 'home') return;
-  const multi = MODE === 'two' || MODE === 'three', mm = $('mMulti'), mn = MODE === 'two' || (!multi && MULTI === 'two') ? '2' : '3';
-  $('mDay').classList.toggle('on', MODE === 'day'); mm.classList.toggle('on', multi); $('mWeek').classList.toggle('on', MODE === 'week'); $('mMonth').classList.toggle('on', MODE === 'month'); $('mTasks').classList.toggle('on', MODE === 'tasks');
-  mm.textContent = mn; mm.setAttribute('aria-label', (mn === '2' ? 'Two days' : 'Three days') + (multi ? ', tap again for ' + (mn === '2' ? 'three' : 'two') : ''));
-  $('segInd').style.transform = 'translateX(' + ({ day: 0, two: 1, three: 1, week: 2, month: 3, tasks: 4 }[MODE] || 0) * 100 + '%)';
+  const dv = ['day', 'two', 'three'].includes(MODE), dn = { day: 1, two: 2, three: 3 }[dv ? MODE : LASTD] || 1, md = $('mDay');
+  md.classList.toggle('on', dv); if (md.textContent !== String(dn)) md.textContent = dn;
+  md.setAttribute('aria-label', ['One day', 'Two days', 'Three days'][dn - 1] + (dv ? ', tap again for ' + ['two', 'three', 'one'][dn - 1] : '')); $('mWeek').classList.toggle('on', MODE === 'week'); $('mMonth').classList.toggle('on', MODE === 'month'); $('mTasks').classList.toggle('on', MODE === 'tasks');
+  if (!SEG.on) $('segInd').style.transform = 'translateX(' + ({ week: 1, month: 2, tasks: 3 }[MODE] || 0) * 100 + '%)';
   const vh = $('vHome').classList; vh.toggle('tmode', MODE === 'tasks'); vh.toggle('gmode', isGrid()); vh.toggle('mmode', MODE === 'month');
   hrsPlace();
   vh.toggle('wkmode', MODE === 'week'); vh.toggle('mlmode', isMList()); vh.toggle('mdmode', MODE === 'month' && !isMList()); vh.toggle('fill', MODE === 'week' || isMList());
@@ -1644,7 +1655,7 @@ function card(it, r, ymd, past, kids, nowbar, grow) {
     (it.urgent ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div><div class="sb">' + tm + (!it.pending && !it.allDay && sp && sp.e - sp.s >= 120 && !kids ? '<span class="until">until ' + fmtMin(sp.e) + ' · </span>' : '') + '<span class="rest">' + esc(shortCal(sub)) + '</span></div>' + (kids || '') + ovx + '</div>';
 }
 /** An event from a calendar someone else shares with you (not one of yours): a small people mark before its name. */
-function shr(it) { return it && it.k === 'event' && it.c && META && META.calendars && META.calendars.length && !META.calendars.some(c => c.id === it.c) ? '<i class="shr" aria-label="Shared with you"></i>' : ''; }
+function shr(it) { return it && it.k === 'event' && it.c && META && META.calendars && META.calendars.length && !META.calendars.some(c => c.id === it.c) ? '<svg class="shr" viewBox="0 0 24 20" role="img" aria-label="Shared with you"><path d="M8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8.5-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11c-3.3 0-8 1.7-8 4.5V19h16v-3.5C16 12.7 11.3 11 8 11zm8.5-.5c-.5 0-1 0-1.5.1 1.5 1.1 2.5 2.7 2.5 4.9V19H24v-3c0-2.7-4.4-5.5-7.5-5.5z"/></svg>' : ''; }
 function shortCal(s) { return String(s || '').replace(/@[\w.-]+/g, ''); }
 
 /** "Free from 3:30pm", "Free all day", or '' when the rest of the day is busy. */
@@ -3646,7 +3657,7 @@ function renderWeek() {
   wkSize();
   if (!B.firstChild) {
     let gut = ''; for (let k = 1; k < 24; k++) gut += '<span style="top:calc(var(--ph) * ' + k + ')">' + fmtMin(k * 60) + '</span>';
-    B.innerHTML = '<div class="whead"><div class="wcorner"></div><div class="wtop"><div class="wdays"></div><div class="wad"></div></div></div><div class="wbody"><div class="wgut">' + gut + '</div><div class="wgrid"></div></div>';
+    B.innerHTML = '<div class="whead"><div class="wcorner"></div><div class="wtop"><div class="wdays"></div></div></div><div class="wpl"></div><div class="wbody"><div class="wgut">' + gut + '</div><div class="wgrid"></div></div>';
   }
   const days = []; for (let i = 0; i < WK.n; i++) days.push(addDays(WK.start, i));
   // the days across the top: tap one to open it (the bar under it is its booked hours)
@@ -3662,7 +3673,7 @@ function renderWeek() {
   const ad = allDayBars(days), key = 'wa', list = ROWMAP[key] = [], row = it => { list.push(it); return key + '|' + (list.length - 1); };
   const loose = days.map(y => (itemsOf(y) || []).filter(i => i.k === 'task' && i.minutes == null && !i.done && !(y === today && i.late)));
   const used = days.map(() => 0); ad.bars.forEach(b => { for (let d = b.d0; d <= b.d1; d++) used[d] = Math.max(used[d], b.lane + 1); });
-  let bg = '', ah = '';
+  let ah = ''; const hs = days.map(() => 0);
   ad.bars.forEach(b => {
     ah += '<div class="wab' + (b.it.end <= Date.now() ? ' past' : '') + '" data-r="' + row(b.it) + '" style="--c:' + esc(b.it.color || '#a8c7fa') + ';left:calc(var(--cw) * ' + b.d0 + ' + 2px);width:calc(var(--cw) * ' +
       (b.d1 - b.d0 + 1) + ' - 4px);top:' + (3 + b.lane * 21) + 'px">' + shr(b.it) + esc(b.it.name) + '</div>';
@@ -3673,10 +3684,11 @@ function renderWeek() {
       ah += '<div class="wtp' + (it.urgent ? ' urgent' : it.star ? ' star' : '') + (it.ghost ? ' ghost' : '') + '" data-r="' + row(it) + '" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (3 + n * 21) + 'px"><i></i>' + esc(it.name) + '</div>'; n++;
     });
     if (t.length > shown) { ah += '<button class="wtp more" data-go="' + days[d] + '" aria-label="' + t.length + ' tasks with no time, open the day" style="left:calc(var(--cw) * ' + d + ' + 2px);top:' + (3 + n * 21) + 'px">+' + (t.length - shown) + '</button>'; n++; }
-    if (n) bg += '<i class="wpile" style="left:calc(var(--cw) * ' + d + ' + 1px);height:' + (n * 21 + 4) + 'px"></i>';
+    hs[d] = n ? n * 21 + 5 : 0;
   });
-  const wa = B.querySelector('.wad'), wh = bg + ah;
+  const wa = B.querySelector('.wpl'), mh = Math.max(0, ...hs), wh = '<svg width="' + WK.n * WK.cw + '" height="' + (mh + 2) + '" aria-hidden="true"><path d="' + pileShape(hs, WK.cw) + '"/></svg>' + ah;
   if (wa._h !== wh) { wa.innerHTML = wh; wa._h = wh; }
+  const hh = B.querySelector('.whead').offsetHeight + 'px'; if (S.style.getPropertyValue('--hh') !== hh) S.style.setProperty('--hh', hh);
   // the hours: a column a day (the one you're holding stays as it is)
   const g = B.querySelector('.wgrid');
   if (g.children.length !== WK.n) { g.innerHTML = '<div class="wcol"></div>'.repeat(WK.n); }
@@ -3691,10 +3703,21 @@ function renderWeek() {
   if (!WK.pz && !DR.on) { const ph = wkPh().toFixed(2) + 'px'; if (S.style.getPropertyValue('--ph') !== ph) { S.style.setProperty('--ph', ph); S.classList.toggle('fine', parseFloat(ph) >= 64); } }
   if (WK.shiftTo != null) { S.scrollLeft = WK.shiftTo * WK.cw; WK.shiftTo = null; }
   if (!WK.init) { WK.init = true; S.scrollTop = WK.top != null ? WK.top : 7 * wkPh(); }
-  wkClip();
 }
-/** The piles under the days hang over the hours: cut off at the times on the left (a day scrolled in under them). */
-function wkClip() { const S = $('wsc'), wa = S.querySelector('.wad'); if (!wa) return; const L = Math.round(S.scrollLeft), c = 'polygon(' + L + 'px -4px, 100% -4px, 100% 4000px, ' + L + 'px 4000px)'; if (wa._c !== c) { wa.style.clipPath = c; wa._c = c; } }
+/**
+ * The shape under the piles: hanging from the row of days, as deep under each day as its pile (`hs`, 0: none), its
+ * edge curving smoothly from one depth to the next (in the shallower day, so nothing in a pile is cut).
+ */
+function pileShape(hs, cw) {
+  const w = Math.min(12, cw * 0.24); let d = 'M0,0', y = 0;
+  hs.forEach((h, i) => {
+    if (h === y) return;
+    const x = i * cw, a = h > y ? x - w : x, b = a + w; // (deeper: curves in the day before; shallower: in this one)
+    d += ' L' + a.toFixed(1) + ',' + y + ' C' + (a + w / 2).toFixed(1) + ',' + y + ' ' + (a + w / 2).toFixed(1) + ',' + h + ' ' + b.toFixed(1) + ',' + h;
+    y = h;
+  });
+  return d + ' L' + (hs.length * cw) + ',' + y + ' L' + (hs.length * cw) + ',0 Z';
+}
 /** Brings a day's week into view (from its Sunday), sliding there when it's near. */
 function wkShow(y, smooth) {
   if (!WK.init) return;
@@ -3820,7 +3843,6 @@ function wkTopHold(X, pid) {
   const S = $('wsc');
   S.addEventListener('scroll', () => {
     if (MODE !== 'week' || !WK.cw) return;
-    wkClip();
     cancelAnimationFrame(WK.raf); WK.raf = requestAnimationFrame(gridHead);
     clearTimeout(WK.t); WK.t = setTimeout(wkSettle, 140);
   }, { passive: true });
@@ -3849,7 +3871,7 @@ function wkTopHold(X, pid) {
   // hold empty time: a new event, drawn as you drag
   S.addEventListener('pointerdown', e => {
     if (DR.on || SW.drag || e.button > 0 || WK.pz || e.target.closest('[data-r], .wcorner')) return;
-    const col = e.target.closest('.wcol'), top = !col && e.target.closest('.whead'); if (!col && !top) return;
+    const col = e.target.closest('.wcol'), top = !col && e.target.closest('.whead, .wpl'); if (!col && !top) return; // (a pile's shape counts as the top)
     const x0 = e.clientX, y0 = e.clientY, pid = e.pointerId;
     const off = () => { clearTimeout(WK.ht); removeEventListener('pointermove', pre); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
     const pre = ev => { if (ev.pointerId !== pid) off(); else if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) off(); }; // (a scroll, or a second finger)
@@ -4270,7 +4292,7 @@ function selectDay(y, instant) {
 }
 function setMode(m) {
   const was = MODE; MODE = m; store.set('qa-mode', MODE);
-  if (m === 'two' || m === 'three') { MULTI = m; store.set('qa-multi', m); }
+  if (m === 'day' || m === 'two' || m === 'three') { LASTD = m; store.set('qa-lastd', m); }
   if (m !== 'tasks') { DAYMODE = m; store.set('qa-daymode', m); }
   const kind = x => x === 'tasks' ? 't' : x === 'week' || x === 'month' ? 'g' : 'd';
   if (kind(was) !== 'd' && kind(m) === 'd') NEEDJUMP = true; // the days were hidden: line them up again
@@ -4288,9 +4310,37 @@ function rowItem(v) { const p = String(v).split('|'); return (ROWMAP[p[0]] || []
 document.querySelector('.mseg').addEventListener('click', e => {
   const bs = [...document.querySelectorAll('.mseg button')];
   const b = e.target.closest('.mseg button') || bs.reduce((a, x) => { const r = x.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)); return !a || d < a.d ? { x, d } : a; }, null).x;
-  if (b.id === 'mMulti') setMode(MODE === 'two' ? 'three' : MODE === 'three' ? 'two' : MULTI); // (2 or 3 days: tap again to switch)
-  else setMode({ mDay: 'day', mWeek: 'week', mMonth: 'month', mTasks: 'tasks' }[b.id]);
+  if (Date.now() - SEG.eat < 400) return; // (slid along it: picked already)
+  segPick(b, false);
 });
+/** A view picked: the days button turns 1 → 2 → 3 → 1 when you're on it (slid onto, it stays as it is). */
+function segPick(b, slid) {
+  if (b.id === 'mDay') { const dv = ['day', 'two', 'three'].includes(MODE); setMode(!dv ? LASTD : slid ? MODE : { day: 'two', two: 'three', three: 'day' }[MODE]); }
+  else setMode({ mWeek: 'week', mMonth: 'month', mTasks: 'tasks' }[b.id]);
+}
+// slide a finger along the views: the blue follows it; let go on one to open it
+(() => {
+  const seg = document.querySelector('.mseg'), ind = $('segInd'), bs = () => [...seg.querySelectorAll('button')];
+  let sl = null;
+  seg.addEventListener('pointerdown', e => { if (e.button > 0) return; sl = { id: e.pointerId, x0: e.clientX, i: -1 }; });
+  addEventListener('pointermove', e => {
+    if (!sl || e.pointerId !== sl.id) return;
+    if (!SEG.on && Math.abs(e.clientX - sl.x0) < 8) return;
+    const b = bs(), r = b[0].getBoundingClientRect(), w = r.width, n = b.length;
+    if (!SEG.on) { SEG.on = true; seg.classList.add('slide'); ind.style.transition = 'transform .08s linear'; }
+    const x = Math.max(0, Math.min((n - 1) * w, e.clientX - r.left - w / 2)), i = Math.round(x / w);
+    ind.style.transform = 'translateX(' + x + 'px)';
+    if (i !== sl.i) { sl.i = i; b.forEach((x, k) => x.classList.toggle('hov', k === i)); }
+  });
+  const up = e => {
+    if (!sl || e.pointerId !== sl.id) return;
+    const t = sl; sl = null; if (!SEG.on) return;
+    SEG.on = false; SEG.eat = Date.now(); seg.classList.remove('slide'); ind.style.transition = '';
+    bs().forEach(x => x.classList.remove('hov'));
+    if (e.type === 'pointerup' && t.i >= 0) segPick(bs()[t.i], true); else render();
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+})();
 $('todayBtn').onclick = () => { if (MODE === 'tasks') setMode(DAYMODE); selectDay(localYmd()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('prevW').onclick = () => { if (MODE === 'week') wkGo(-1); else if (isMList()) mlShow(addMonths(mlTop(), -1), true); else if (isGrid()) gridGo(-1); else selectDay(addDays(SEL, -7)); };
 $('nextW').onclick = () => { if (MODE === 'week') wkGo(1); else if (isMList()) mlShow(addMonths(mlTop(), 1), true); else if (isGrid()) gridGo(1); else selectDay(addDays(SEL, 7)); };
@@ -4367,41 +4417,56 @@ $('ansX').onclick = () => { $('answer').hidden = true; };
 // sheet
 $('sheet').addEventListener('click', sheetClick);
 /**
- * A task's Snooze buttons: tap for that one; hold one a moment and a row of times comes up, starting at it: slide
- * along it (right for longer) and let go to snooze that long; slide well up or down first to call it off.
+ * A task's Snooze buttons: tap for that one; hold one a moment and today comes up as a bar (what's gone by blocked
+ * off), starting where that button would snooze to: slide along it to any time after now (to the quarter hour; it
+ * catches on 1, 2, 3… hours from now), or right off its end for tomorrow morning, and let go to snooze till then.
+ * Slide well up or down first to leave it.
  */
 const SNZ = { on: false, eat: 0 };
-const SNZ_STOPS = [['15m', '15m', '15 min'], ['30m', '30m', '30 min'], ['1h', '1h', '1 hour'], ['2h', '2h', '2 hours'], ['3h', '3h', '3 hours'], ['tonight', '7pm', 'tonight'], ['tomorrow', 'Tmrw', 'till tomorrow']];
 $('sheet').addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-do="snooze"]'); if (!b || !SH || e.button > 0 || SNZ.on) return;
-  const pid = e.pointerId, X0 = e.clientX, Y0 = e.clientY;
-  let pane = null, i0 = 0, i = 0, step = 40, out = false;
+  const pid = e.pointerId, X0 = e.clientX, Y0 = e.clientY, CAP = 50;
+  let pane = null, W = 300, now = 0, lo = 0, x0 = 0, val = 0, det = 0, out = false;
+  const xOf = m => m / 1440 * W;
+  const len = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h' : '') + (r ? (h ? ' ' : '') + r + 'm' : ''); };
   const show = () => {
-    const [arg, , long] = SNZ_STOPS[i];
-    pane.classList.toggle('out', out);
-    pane.querySelector('.snzt').textContent = out ? 'Let go to leave it' : '💤 ' + (/^\d/.test(long) ? 'For ' : '') + long + ' · until ' + snoozeWhen(snoozeGuess(arg));
-    pane.querySelectorAll('.snzs span').forEach((x, k) => x.classList.toggle('on', k === i));
-    pane.querySelector('.snzk').style.left = (i * step) + 'px';
+    const tm = val === 'tomorrow', x = tm ? W + 6 + CAP / 2 : xOf(val);
+    pane.classList.toggle('out', out); pane.classList.toggle('tm', tm);
+    pane.querySelector('.snzk').style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+    pane.querySelector('.snzf').style.width = Math.max(0, (tm ? W : x) - xOf(now)).toFixed(1) + 'px';
+    pane.querySelector('.snzt').textContent = out ? 'Let go to leave it' : '💤 Until ' + (tm ? snoozeWhen(snoozeGuess('tomorrow')) : fmtMin(Math.round(val)) + ' · ' + len(val - now));
+  };
+  const pick = p => { // a place along the bar: a time (caught by the hours from now), or tomorrow off its end
+    if (p > W + 10 || lo > 1435) { val = 'tomorrow'; det = 0; return; }
+    let m = Math.max(lo, Math.min(1439, p / W * 1440));
+    const k = Math.round((m - now) / 60), d = now + k * 60;
+    if (k >= 1 && d < 1440 && Math.abs(xOf(m) - xOf(d)) < 3) { m = d; det = k; } else { m = m <= lo ? lo : Math.max(lo, Math.min(1439, Math.round(m / 15) * 15)); det = 0; } // (the soonest: 10 to 15 minutes from now)
+    val = m;
   };
   const open = () => {
     SNZ.on = true; clearTimeout(LP.t);
-    const sh = $('sheet').getBoundingClientRect(), row = b.closest('.acts').getBoundingClientRect(), W = Math.min(420, sh.width - 20);
+    const sh = $('sheet').getBoundingClientRect(), row = b.closest('.acts').getBoundingClientRect(), PW = Math.min(440, sh.width - 20);
+    W = PW - 20 - CAP - 6;
+    now = (Date.now() - dateOf(localYmd()).getTime()) / 6e4; lo = Math.ceil((now + 10) / 5) * 5;
+    let ticks = ''; for (let k = 1; now + k * 60 < 1440; k++) ticks += '<i class="snzh" style="left:' + xOf(now + k * 60).toFixed(1) + 'px"></i>';
     pane = document.createElement('div'); pane.className = 'snzpane';
-    pane.innerHTML = '<div class="snzt"></div><div class="snzs"><i class="snzk"></i>' + SNZ_STOPS.map(x => '<span>' + x[1] + '</span>').join('') + '</div>';
+    pane.innerHTML = '<div class="snzt"></div><div class="snzb"><div class="snzd" style="width:' + W + 'px"><i class="snzp" style="width:' + xOf(now).toFixed(1) + 'px"></i><i class="snzf" style="left:' + xOf(now).toFixed(1) + 'px"></i>' + ticks + '</div>' +
+      '<div class="snzc" style="width:' + CAP + 'px">Tmrw</div><i class="snzk"></i></div><div class="snzl" style="width:' + W + 'px">' + ['12a', '6a', '12p', '6p'].map((t, k) => '<span style="left:' + (k * W / 4) + 'px">' + t + '</span>').join('') + '</div>';
     document.body.appendChild(pane);
-    step = (W - 20) / SNZ_STOPS.length;
-    pane.style.width = W + 'px'; pane.style.left = (sh.left + (sh.width - W) / 2) + 'px';
-    pane.querySelector('.snzk').style.width = step + 'px';
+    pane.style.width = PW + 'px'; pane.style.left = (sh.left + (sh.width - PW) / 2) + 'px';
     const top = row.top - pane.offsetHeight - 10; pane.style.top = (top > 8 ? top : row.bottom + 10) + 'px';
-    i0 = i = Math.max(0, SNZ_STOPS.findIndex(x => x[0] === b.dataset.arg));
+    // where the held button would snooze to
+    const a = b.dataset.arg, t0 = a === 'tonight' && 19 * 60 >= lo ? 19 * 60 : a === 'tomorrow' ? null : now + 60;
+    if (t0 == null || t0 >= 1440) { val = 'tomorrow'; x0 = W + 6 + CAP / 2; } else { x0 = xOf(t0); pick(x0); }
     show(); pane.offsetHeight; pane.classList.add('on'); b.classList.add('held');
   };
   const tm = setTimeout(open, 300);
   const move = ev => {
     if (ev.pointerId !== pid) return;
     if (!pane) { if (Math.hypot(ev.clientX - X0, ev.clientY - Y0) > 8) done(); return; } // (a scroll: not a hold)
-    const n = Math.max(0, Math.min(SNZ_STOPS.length - 1, i0 + Math.round((ev.clientX - X0) / step))), o = Math.abs(ev.clientY - Y0) > 90;
-    if (n !== i || o !== out) { i = n; out = o; show(); }
+    const was = det; pick(x0 + ev.clientX - X0); out = Math.abs(ev.clientY - Y0) > 90;
+    if (det && det !== was) { const k = pane.querySelector('.snzk'); k.classList.remove('tick'); k.offsetWidth; k.classList.add('tick'); } // (caught on an hour: a small pulse)
+    show();
   };
   const up = ev => {
     if (ev.pointerId !== pid) return;
@@ -4409,7 +4474,8 @@ $('sheet').addEventListener('pointerdown', e => {
     if (!pane) return; // (a tap: the button's own)
     SNZ.on = false; SNZ.eat = Date.now(); b.classList.remove('held');
     const p = pane; p.classList.remove('on'); setTimeout(() => p.remove(), 200);
-    if (ev.type === 'pointerup' && !out && SH) sheetAction('snooze', SNZ_STOPS[i][0], b);
+    if (ev.type !== 'pointerup' || out || !SH) return;
+    sheetAction('snooze', val === 'tomorrow' ? 'tomorrow' : det ? det + 'h' : Math.max(1, Math.round(val - (Date.now() - dateOf(localYmd()).getTime()) / 6e4)) + 'm', b);
   };
   function done() { clearTimeout(tm); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -4495,7 +4561,7 @@ setInterval(() => { if (VIEW === 'home' && !SH && !SORT && !document.hidden && d
 
 // pull down to refresh
 let pullY = null;
-document.addEventListener('touchstart', e => { const sc = e.target.closest('#wsc, #mlist'); pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') && !(sc && sc.scrollTop > 0) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+document.addEventListener('touchstart', e => { if (e.target.closest('.mseg')) { pullY = null; return; } const sc = e.target.closest('#wsc, #mlist'); pullY = window.scrollY <= 0 && VIEW === 'home' && !SH && !SORT && !e.target.closest('.tgrip') && !(sc && sc.scrollTop > 0) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
 document.addEventListener('touchmove', e => { if (pullY == null) return; if (DR.on || e.touches.length > 1) { pullY = null; $('pull').style.height = '0'; return; } const d = e.touches[0].clientY - pullY; $('pull').style.height = d > 20 ? Math.min(40, d / 3) + 'px' : '0'; }, { passive: true });
 document.addEventListener('touchend', e => { if (pullY == null) return; const d = e.changedTouches[0].clientY - pullY; pullY = null; $('pull').style.height = '0'; if (d > 110) load(); });
 

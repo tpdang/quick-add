@@ -16,7 +16,7 @@
 
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const APP = 'https://tpdang.github.io/quick-add/';
-const VERSION = 'v1.6.2'; // matches the number next to the title in QuickCal
+const VERSION = 'v1.6.3'; // matches the number next to the title in QuickCal
 // Every tap opens QuickCal in Safari: rows open that exact item, a day in the strip opens that day, empty space opens today.
 function params() { return String(args.widgetParameter || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
 function appUrl(key) { return APP + '#k=' + key; }
@@ -126,6 +126,17 @@ function nowNext(d) {
 }
 
 // ---------- drawing ----------
+/** Your own calendars (from the data): an event on any other is from a calendar someone shares with you. */
+let OWN = null;
+function shared(it) { return !!(it && it.k === 'event' && it.c && OWN && OWN.length && !OWN.some(c => c.id === it.c)); }
+/** The two-people mark, before the name of an event from a shared calendar (iOS's own symbol, in the text's color). */
+function sharedMark(stack, size, color) {
+  const sym = SFSymbol.named('person.2.fill'); if (!sym) return;
+  sym.applyFont(Font.semiboldSystemFont(size));
+  const im = stack.addImage(sym.image); im.imageSize = new Size(Math.round(size * 1.3), Math.round(size * 0.9)); im.applyFittingContentMode();
+  im.tintColor = color || C.text; im.imageOpacity = 0.85;
+  stack.addSpacer(3);
+}
 function text(stack, s, size, color, weight) {
   const t = stack.addText(String(s));
   t.font = weight === 'bold' ? Font.boldSystemFont(size) : weight === 'semi' ? Font.semiboldSystemFont(size) : Font.systemFont(size);
@@ -170,6 +181,7 @@ function row(parent, it, ymd, key, size, prog, f) {
     line.addSpacer(5);
   }
   // it.ghost: the next time of a repeating task, before Google Tasks shows it (faint, with ↻)
+  if (shared(it)) { if (line === r) line.centerAlignContent(); sharedMark(line, size - 2, it.done || it.ghost ? C.muted : C.text); }
   const nm = text(line, (it.ghost ? '↻ ' : '') + (it.snooze > Date.now() ? '💤 ' : '') + (it.urgent ? '‼️ ' : '') + it.name, size, it.done || it.ghost ? C.muted : C.text, prog ? 'bold' : 'semi');
   if (it.k === 'event' && it.end < Date.now()) nm.textOpacity = 0.5;
   if (prog) {
@@ -493,6 +505,7 @@ function dayColumns(w, d, key, o) {
         if (e.kind === 'pill') {
           const p = col.addStack(); p.size = new Size(colW, pillH); p.cornerRadius = 4; p.setPadding(0, 5, 0, 5); p.centerAlignContent();
           p.backgroundColor = tint(e.i.color); p.url = itemUrl(e.i, key);
+          if (shared(e.i)) sharedMark(p, o.time - 1, C.text);
           text(p, e.i.name, o.time, C.text, 'semi'); p.addSpacer();
         } else {
           const r = col.addStack(); r.topAlignContent();
@@ -557,6 +570,7 @@ function block(parent, it, ymd, key, o, W, H, e) {
   if (e.now) { c.borderWidth = 1.5; c.borderColor = C.red; }
   if (e.slim) { // one line, on the left: name, then its time from start to end (going on now: NOW til 5p)
     c.centerAlignContent(); c.addSpacer(8);
+    if (shared(it)) sharedMark(c, o.name - 2, C.text);
     const n = text(c, (it.urgent ? '‼️ ' : '') + it.name, o.name, C.text, 'semi'); n.minimumScaleFactor = 0.85;
     c.addSpacer(4);
     if (e.now) { nowTag(c, o.time); c.addSpacer(3); text(c, 'til ' + tShort(minOf(it.end)), o.time, C.red, 'semi'); }
@@ -568,7 +582,8 @@ function block(parent, it, ymd, key, o, W, H, e) {
   const tx = c.addStack(); tx.layoutVertically();
   tx.addSpacer(3);
   // each line in its own row with a spacer after it, so it sits on the left
-  const nl = tx.addStack(); text(nl, (it.urgent ? '‼️ ' : '') + it.name, o.name, C.text, 'semi'); nl.addSpacer();
+  const nl = tx.addStack(); nl.centerAlignContent(); if (shared(it)) sharedMark(nl, o.name - 2, C.text);
+  text(nl, (it.urgent ? '‼️ ' : '') + it.name, o.name, C.text, 'semi'); nl.addSpacer();
   const tl = tx.addStack(); tl.centerAlignContent();
   if (e.now) { nowTag(tl, o.time); tl.addSpacer(3); text(tl, 'til ' + tShort(minOf(it.end)), o.time, C.red, 'semi'); }
   else text(tl, rangeShort(it, ymd), o.time, C.muted);
@@ -632,7 +647,7 @@ async function build(family) {
   if (!key) { text(w, 'Open this script in Scriptable once to add your QuickCal key.', 12, C.text); w.backgroundColor = C.bg; return w; }
   w.url = appUrl(key);
   let d;
-  try { d = await getData(key); }
+  try { d = await getData(key); OWN = d.calendars || null; }
   catch (e) { w.backgroundColor = C.bg; text(w, 'QuickCal', 14, C.blue, 'bold'); text(w, 'Couldn\'t load: ' + (e.message || e), 11, C.muted).lineLimit = 3; return w; }
   if (!family.startsWith('accessory')) { w.backgroundColor = C.bg; w.setPadding(12, 14, 10, 14); }
   if (family === 'small') small(w, d, key);
