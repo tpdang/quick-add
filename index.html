@@ -943,7 +943,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.7.0';
+const APP_VERSION = 'v1.7.1';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -2973,7 +2973,8 @@ function saveSettings(e) {
     t.checked = true; say('setMsg', 'Keep at least one calendar.', true); return;
   }
   // what's saved on the phone matches what you chose, so Settings opens with it next time
-  const sv = store.get('qa-settings', null);
+  const sv = store.get('qa-settings', null), wasOn = sv ? new Set(sv.calendars.filter(c => c.on).map(c => c.id)) : null;
+  if (!wasOn || ids.some(id => !wasOn.has(id))) SET_ON = true; // (one turned on: its events everywhere are read)
   if (sv) { sv.calendars.forEach(c => { c.on = ids.includes(c.id); }); sv.calendars.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); sv.order = order; sv.defaults = { cal: $('sDefCal').value, list: $('sDefList').value }; store.set('qa-settings', sv); }
   if (META) META.order = order; // the hours show in the new order right away
   // Calendars turned off leave the days now (kept, in case you turn them back on); ones turned on come in from
@@ -2999,10 +3000,25 @@ function saveSettings(e) {
   say('setMsg', 'Saving…');
   clearTimeout(SET_T);
   SET_T = setTimeout(() => {
+    const on = SET_ON; SET_ON = false;
     api('saveSettings', { calendars: ids, order, cal: $('sDefCal').value, list: $('sDefList').value })
-      .then(() => { if (VIEW === 'set') say('setMsg', 'Saved ✓'); load(null, true); })
+      .then(() => { if (VIEW === 'set') say('setMsg', 'Saved ✓'); afterCalendars(on); })
       .catch(err => { if (VIEW === 'set') say('setMsg', err.message, true); else toast(err.message, null, true); });
   }, 700);
+}
+let SET_ON = false;
+/**
+ * After the calendars you show changed (saved at the script): what's on the phone is read again behind what you see,
+ * and nothing is cleared first (it used to be, and every week but the one reloaded went blank for seconds): the days
+ * you're on, this week, the months ahead; with a calendar turned on, the weeks back too (older days go, to load when you
+ * go to them). One turned off has left every day already.
+ */
+function afterCalendars(on) {
+  loadAhead(true); loadQuick(); load();
+  if (!on) return;
+  const back = addDays(weekStart(localYmd()), -42);
+  Object.keys(DAYS).forEach(y => { if (y < back && !nearDay(y, SEL, 21)) delete DAYS[y]; });
+  load(back, false, 42);
 }
 
 // ---------- the Tasks view ----------

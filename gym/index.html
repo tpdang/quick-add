@@ -58,7 +58,9 @@
   .lnk { color: var(--blue); font-size: 15px; padding: 6px 4px; }
   .top { display: flex; align-items: center; gap: 10px; min-height: 44px; }
   .top .sp { flex: 1; }
-  .icon { font-size: 21px; color: var(--muted); width: 38px; height: 38px; border-radius: 19px; }
+  /* the settings gear: as QuickCal's (an outline gear, white, in a round gray button) */
+  .icon { display: inline-flex; align-items: center; justify-content: center; width: 37px; height: 36px; border-radius: 18px; background: var(--chip); color: var(--text); }
+  .icon svg { display: block; }
   .back { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: var(--blue); padding: 8px 6px 8px 0; white-space: nowrap; }
   .st { font-size: 12px; color: var(--muted); text-align: right; }
   .st.off { color: var(--yellow); } .st.err { color: var(--red); }
@@ -357,7 +359,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.7.0'; // the same number as QuickCal's
+const VERSION = 'v1.7.1'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
@@ -648,7 +650,7 @@ const redraw = () => { render.force = true; render(); };
 
 function homeHtml() {
   const cur = CUR && workout(CUR), today = localYmd(), mon = weekOf(today);
-  let h = '<div class="top"><h1>QuickGym <span class="ver">' + VERSION + '</span></h1><span class="sp"></span><span class="st" id="st"></span><button class="icon" data-settings aria-label="Settings">⚙</button></div>';
+  let h = '<div class="top"><h1>QuickGym <span class="ver">' + VERSION + '</span></h1><span class="sp"></span><span class="st" id="st"></span><button class="icon" data-settings aria-label="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.87 5.02L10.33 2.55A9.6 9.6 0 0 1 13.67 2.55L14.13 5.02A7.3 7.3 0 0 1 15.43 5.55L17.51 4.14A9.6 9.6 0 0 1 19.86 6.49L18.45 8.57A7.3 7.3 0 0 1 18.98 9.87L21.45 10.33A9.6 9.6 0 0 1 21.45 13.67L18.98 14.13A7.3 7.3 0 0 1 18.45 15.43L19.86 17.51A9.6 9.6 0 0 1 17.51 19.86L15.43 18.45A7.3 7.3 0 0 1 14.13 18.98L13.67 21.45A9.6 9.6 0 0 1 10.33 21.45L9.87 18.98A7.3 7.3 0 0 1 8.57 18.45L6.49 19.86A9.6 9.6 0 0 1 4.14 17.51L5.55 15.43A7.3 7.3 0 0 1 5.02 14.13L2.55 13.67A9.6 9.6 0 0 1 2.55 10.33L5.02 9.87A7.3 7.3 0 0 1 5.55 8.57L4.14 6.49A9.6 9.6 0 0 1 6.49 4.14L8.57 5.55A7.3 7.3 0 0 1 9.87 5.02Z"/><circle cx="12" cy="12" r="3.2"/></svg></button></div>';
   if (!KEY) h += '<div class="note">This phone doesn\'t have your key yet. In QuickCal: ⚙ Settings → QuickGym → Copy QuickGym\'s link, then open that link here.</div>';
   h += '<div class="note" id="errNote" hidden></div>';
   if (cur) h += '<button class="resume" data-open="' + esc(cur.id) + '"><span class="dot"></span><span class="m"><b>' + esc(cur.name) + '</b><small><span data-elapsed>' + clock(Date.now() - cur.start) + '</span> · ' + setsOf(cur.id).filter(counts).length + ' sets done</small></span><span class="go">Resume ›</span></button>';
