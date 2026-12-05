@@ -943,7 +943,7 @@
 <script>
 'use strict';
 // Shown dimmed next to the title. Goes up with every change, so you can tell which version is on your phone.
-const APP_VERSION = 'v1.7.1';
+const APP_VERSION = 'v1.7.2';
 document.querySelectorAll('h1 .ver').forEach(el => { el.textContent = APP_VERSION; });
 const API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec';
 const $ = id => document.getElementById(id);
@@ -1164,6 +1164,7 @@ async function load(from, wipe, nDays) {
     const d = await api('data', { from: want, n });
     if (!d.days) throw new Error('Old server version');
     if (OP_AT > started) { AGAIN[id] = AGAIN[id] || 'yes'; throw Object.assign(new Error('stale'), { stale: true }); }
+    noteKeys();
     if (wipe) DAYS = {};
     d.days.forEach(x => { DAYS[x.ymd] = x.items; FULL_AT[x.ymd] = Date.now(); });
     setMeta(d); META.full = Date.now();
@@ -1407,7 +1408,20 @@ function nameRows() {
   });
   return named; // name -> where it is on the screen
 }
-function itKey(it) { return it.k + ':' + (it.id || it.name) + ':' + (it.k === 'event' ? it.st : ''); }
+function itKey(it) { return it.k + ':' + (stableId(it) || it.name) + ':' + (it.k === 'event' ? it.st : ''); }
+/**
+ * An item's id for its row as it moves and changes. One shown before Google has it (just added, or the next time of a
+ * repeating task you ticked) keeps that first id after Google gives it its own, and at the reload after that, so its
+ * row stays the same row: it doesn't fade in again when Google answers.
+ */
+const FKMAP = {};
+/** Before a load puts Google's copies in place: each one that just got its own id is remembered under its first one. */
+function noteKeys() { PENDING.forEach(stableId); if (TASKS) TASKS.items.forEach(stableId); }
+function stableId(it) {
+  if (it.pending && it.id && !it._fk) it._fk = it.id;
+  if (it._fk && it._fk !== it.id) FKMAP[it.id] = it._fk;
+  return FKMAP[it.id] || it._fk || it.id;
+}
 function flipEls() {
   if (MODE === 'tasks') return [...$('tasks').querySelectorAll('[data-fk]')].map(el => ['T|' + el.dataset.fk, el]).concat([['T|status', $('status')]]);
   const out = [];
@@ -3035,7 +3049,7 @@ async function loadTasks() {
     const d = await api('tasks');
     if (!d.items) throw new Error('Old server version');
     if (OP_AT <= started) { // (a change went out while this was loading: the load after it has it)
-      TASKS = { lists: d.lists, items: d.items, at: d.at };
+      noteKeys(); TASKS = { lists: d.lists, items: d.items, at: d.at };
       if (TLIST !== 'all' && TLIST !== 'urgent' && TLIST !== 'star' && !d.lists.some(l => l.id === TLIST)) TLIST = 'all';
       if (META) META.lists = d.lists.map(l => ({ id: l.id, name: l.name })); // (new ones made in Google Tasks, for the sheet and the box)
       store.set('qa-tasks', TASKS);
@@ -3179,8 +3193,8 @@ function tRow(it, r, o) {
   if (o.parent) sb.push('<span>↳ ' + esc(o.parent) + '</span>');
   if (it.notes) { const ls = String(it.notes).trim().split('\n'); sb.push('<span class="tnote">' + esc(ls[0]) + (ls.length > 1 ? ' …' : '') + '</span>'); }
   const grip = (o.done ? '' : '<button class="tstar' + (it.star ? ' on' : '') + (Date.now() - (it._starPop || 0) < 600 ? ' pop' : '') + '" data-star="' + r + '" aria-label="' + (it.star ? 'Unstar' : 'Star') + '">' + (it.star ? '★' : '☆') + '</button>') +
-    (o.grip && !it.pending ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : '');
-  return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(it.id) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.star ? ' star' : '') +
+    (o.grip ? '<span class="tgrip" aria-label="Drag to reorder">≡</span>' : ''); // (one Google doesn't have yet too: a move waits for it)
+  return '<div class="tr' + (o.sub ? ' sub' : '') + '" data-fk="t:' + esc(stableId(it)) + '" data-id="' + esc(it.id) + '"><div class="tsw"><div class="it task' + (it.done ? ' done' : '') + (it.urgent ? ' urgent' : '') + (it.star ? ' star' : '') +
     (it.pending || it.busy ? ' pending' : '') + '" data-r="' + r + '"><button class="ck" data-ck="' + r + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + '"></button>' +
     '<div class="tx"><div class="nm">' + esc(it.name) + (it.urgent && !it.done ? '<span class="tag"><span class="lg">Urgent</span><span class="sh">!</span></span>' : '') + '</div>' +
     (sb.length ? '<div class="sb">' + sb.join('') + '</div>' : '') + '</div>' + grip + '</div></div>' + (TRAY === it.id && !it.done ? trayHtml(it) : '') + '</div>';
@@ -3297,7 +3311,7 @@ function taskDrag(e) {
   const g = e.target.closest('.tgrip'); if (!g || SW.drag) return;
   const tr = g.closest('.tr'), byDate = !tr.closest('.tgrp'), unit = tr.classList.contains('sub') || byDate ? tr : tr.closest('.tgrp'), box = unit && unit.parentElement;
   if (!box || !box.classList.contains('tsort')) return;
-  const it = rowItem(tr.querySelector('.it').dataset.r); if (!it || it.pending) return;
+  const it = rowItem(tr.querySelector('.it').dataset.r); if (!it) return; // (one Google doesn't have yet: what you do with it waits for it, behind the scenes)
   e.preventDefault();
   const pid = e.pointerId, gap = 6, chips = $('tChips'), from = [...box.children].indexOf(unit);
   TRAY = null; SW.drag = true; unit.classList.add('drag');
@@ -3464,10 +3478,13 @@ function taskDrag(e) {
     const kids = [...box.children], at = kids.indexOf(unit);
     if (at === from) return;
     // the new order shows at once (each one's place in its list); Google gets "right after this one"
-    const ids = kids.map(k => k.dataset.id), items = allTasks();
-    ids.forEach((id, i) => { const t = items.find(x => x.id === id); if (t) t.pos = String(i).padStart(6, '0'); });
+    const ids = kids.map(k => k.dataset.id), items = allTasks(), byId = id => items.find(x => x.id === id);
+    ids.forEach((id, i) => { const t = byId(id); if (t) t.pos = String(i).padStart(6, '0'); });
     if (TASKS) store.set('qa-tasks', TASKS);
-    background(api('moveTask', { l: box.dataset.l, t: unit.dataset.id, previous: at > 0 ? ids[at - 1] : '', parent: box.dataset.parent || '' }), false);
+    // (it, the one before it or its parent may not be at Google yet: the move goes once they are, with their own ids)
+    const prev = at > 0 ? byId(ids[at - 1]) : null, par = box.dataset.parent ? byId(box.dataset.parent) : null, l = box.dataset.l;
+    background(Promise.all([whenReal(it), whenReal(prev), whenReal(par)])
+      .then(() => api('moveTask', { l, t: it.id, previous: prev ? prev.id : '', parent: par ? par.id : box.dataset.parent || '' })), false);
   };
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   document.addEventListener('touchmove', noScroll, { passive: false });
