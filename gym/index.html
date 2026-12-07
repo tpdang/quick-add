@@ -307,10 +307,12 @@
   .bmap > div > span { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
   .bmap svg { display: block; width: 100%; max-width: 150px; height: auto; margin: 4px auto 0; }
   .bmap path[data-reg] { cursor: pointer; }
-  .bmap path.sel { stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; animation: selin .3s ease-out; }
+  .bmap path[data-reg] { transition: fill .55s ease; } .bmap path[data-gl] { transition: fill .55s ease, opacity .55s ease; }
+  .bmap svg { transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s ease; will-change: transform; }
+  .bmap .bsel { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; animation: selin .3s ease-out; }
   @keyframes selin { from { stroke-opacity: 0; } }
   .blegend { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-  .blegend i { width: 20px; height: 8px; border-radius: 4px; } .blegend span { margin: 0 5px; }
+  .blegend i { width: 120px; height: 8px; border-radius: 4px; } .blegend span { margin: 0 6px; }
   .mdet { background: var(--card); border-radius: 16px; margin-top: 10px; overflow: hidden; animation: pop .22s ease-out; }
   .mdh { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 14px; }
   .mdh b { font-size: 18px; } .mdh span { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; }
@@ -346,7 +348,7 @@
   .chart .ct { font-size: 13px; color: var(--muted); padding: 4px 8px 0; font-weight: 600; }
   .bars { background: var(--card); border-radius: 16px; padding: 10px 14px; }
   .bar { display: grid; grid-template-columns: 92px 1fr 34px; align-items: center; gap: 8px; margin: 7px 0; font-size: 14px; }
-  .bar i { display: block; height: 12px; border-radius: 6px; background: var(--blue); min-width: 3px; }
+  .bar i { display: block; height: 12px; border-radius: 6px; background: var(--blue); min-width: 3px; transition: width .55s cubic-bezier(.2,.8,.2,1), background .55s ease; }
   .bar span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .cal { background: var(--card); border-radius: 16px; padding: 8px 10px 10px; }
   .calh { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px; font-weight: 600; }
@@ -395,7 +397,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.7.3'; // the same number as QuickCal's
+const VERSION = 'v1.7.4'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
@@ -667,7 +669,9 @@ function render() {
   if (VIEW.v === 'routine' && !D.routines.some(r => r.id === VIEW.id)) VIEW = { v: 'home' };
   const V = { workout: () => workoutHtml(workout(VIEW.id)), summary: () => summaryHtml(workout(VIEW.id)), exercise: () => exerciseHtml(VIEW.ex), routine: () => routineHtml(VIEW.id),
     stats: statsHtml, grid: gridHtml }[VIEW.v] || homeHtml;
+  const bsnap = VIEW.v === 'stats' && $('bmap') ? bodySnap() : null;
   $('app').innerHTML = V();
+  if (VIEW.v === 'stats' && $('bmap')) bodyFade(bsnap);
   if (VIEW.v === 'workout') document.querySelectorAll('.rnote').forEach(autosize);
   if (VIEW.v === 'routine') { sortable($('rlist'), names => { const r = D.routines.find(x => x.id === VIEW.id); r.items = names.map(n => r.items.find(i => i.ex === n)); routineOp(r); }); document.querySelectorAll('.rnote').forEach(autosize); }
   if (VIEW.v === 'workout') document.querySelectorAll('[data-exbox]').forEach(b => { const x = PREVX[b.dataset.exbox]; if (x) b.querySelectorAll('.trk').forEach(t => { t.style.transition = 'none'; t.style.transform = 'translateX(' + (-50 * x) + '%)'; }); });
@@ -1071,40 +1075,66 @@ const STABS = [['over', 'Overview'], ['mus', 'Muscles'], ['ex', 'Exercises'], ['
 let STAB = store.get('gym-stab', 'over'), STABFROM = null, MUSSEL = '', EXQ = '', EXF = '', EXS = store.get('gym-exsort', 'recent');
 if (!STABS.some(t => t[0] === STAB)) STAB = 'over';
 
-/** The body map: a figure from the front and one from the back (the right half drawn, mirrored for the left). Each muscle
- * is a shape colored by how much it was worked; BREG lists the muscle names that light each one (yours too: Lats…). */
-const BODY = 'M100,11C111,11 118,20 118,32C118,43 113,50 110,54L110,62C118,66 128,68 138,70C151,72 159,81 160,95C162,109 163,123 164,137C166,149 169,161 170,175C172,191 172,205 169,217C171,225 172,235 169,244C166,251 158,251 156,245C154,237 156,227 158,218C156,206 152,193 150,181C148,169 146,159 145,149C144,137 142,125 141,113L139,107C137,128 133,150 133,171C133,187 140,199 142,213C146,240 145,270 139,300C137,313 139,324 139,336C143,356 141,380 135,398C134,404 136,410 139,415C139,421 121,422 118,418C117,410 120,402 120,396C118,380 115,356 117,336C117,326 115,316 113,306C109,280 105,252 102,228C101,224 100,222 100,222Z';
-const BARM = ['M148,165C155,162 163,165 166,175C169,189 168.5,204 166.5,215L158.5,216C156,200 151,182 148,165Z'];
+/** The body map: a figure from the front and one from the back. Points on the right half are smoothed into curves (and
+ * mirrored for the left); each muscle is shaded on a smooth scale, from deep blue (a little) to near white (the most),
+ * with a soft glow and a sheen. BREG lists the muscle names that light each part (yours too: Lats, Rear delts…). */
+const BHALF = [[100,10],[110,12],[116,20],[118,32],[117,42],[113,51],[108,57],[109,65],[116,71],[130,75],[142,79],[152,85],[158,95],[160,107],[161,120],[163,134],[166,148],[170,162],[172,178],[171,196],[168,211],[170,222],[171,236],[167,247],[161,250],[157,242],[156,228],[157,216],[154,200],[150,182],[147,166],[146,150],[145,134],[143,120],[140,112],[139,124],[137,140],[134,158],[133,172],[135,186],[139,198],[143,214],[145,234],[144,258],[141,282],[137,304],[136,318],[138,332],[141,348],[141,364],[137,382],[133,398],[134,408],[139,415],[137,422],[122,423],[118,418],[119,408],[120,398],[119,384],[117,364],[116,346],[116,330],[113,318],[111,304],[108,282],[105,262],[103,244],[101,232],[100,228]];
+const brr = (x0, y0, x1, y1, k) => [[x0, y0], [x1 - k, y0], [x1, y0 + k], [x1, y1 - k], [x1 - k, y1], [x0, y1]];
 const BFRONT = {
-  traps: ['M111,59C117,64 127,67 136,70C128,72 119,72 112,70Z'],
-  fdelts: ['M134,74C146,72 156,80 157,94C158,104 156,112 153,118C148,110 142,104 136,100C134,92 132,82 134,74Z'],
-  chest: ['M102,79C112,76 124,74 132,77C134,86 135,96 135,102C131,114 121,121 109,122C105,122 102,120 102,116Z'],
-  biceps: ['M143,110C149,112 156,118 158,128C160,140 159,152 155,162C150,160 146,152 145,142C144,132 143,120 143,110Z'],
-  forearms: BARM,
-  abs: ['M102.5,126L113,125C115,125 117,127 117,129L117,139C117,141 115,142 113,142L102.5,142Z', 'M102.5,145L113,145C115,145 117,147 117,149L117,159C117,161 115,162 113,162L102.5,162Z',
-    'M102.5,165L113,165C115,165 117,167 117,169L117,179C117,181 115,182 113,182L102.5,182Z', 'M102.5,185L114,185C116,185 117,187 117,189C116,200 110,210 102.5,214Z'],
-  obliques: ['M120,124C126,122 131,118 134,112C133,132 131,152 132,170C133,181 135,191 137,200C131,196 125,193 120,191Z'],
-  quads: ['M116,223C121,217 126,214 130,215C130.5,242 129.5,270 128.5,297C126,301 121,301 119.5,297C117,272 114.5,248 116,223Z', 'M132,215C139,215 143.5,228 143.5,248C143.5,268 140,286 134.5,299C132.5,301 130.5,300 130.5,297C131,270 132,242 132,215Z',
-    'M108,258C113,264 117.5,280 118,298C114,304 108.5,302 106.5,294C104.5,282 105,268 108,258Z'],
-  adductors: ['M103.5,229C107,226 111,223 114,224C113,236 110.5,248 107,256C104.5,248 103.5,238 103.5,229Z'],
-  calves: ['M126,333C132,330 137.5,336 138,348C139,364 136,382 131.5,396L127,396C126,376 124.5,352 126,333Z', 'M117.5,338C120,333 123.5,336 123.5,346C123.5,362 122.5,376 121.5,388C118.5,378 116.5,360 117.5,338Z']
+  traps: [[[110,64],[120,70],[134,76],[140,80],[128,83],[116,81],[110,74]]],
+  biceps: [[[144,114],[151,117],[157,124],[160,136],[160,150],[157,160],[150,162],[147,150],[145,134]]],
+  forearms: [[[147,160],[156,158],[165,164],[171,178],[171,194],[168,208],[166,214],[158,215],[155,200],[150,182]]],
+  fdelts: [[[137,80],[147,82],[155,89],[159,100],[160,112],[157,124],[151,128],[146,118],[140,106],[136,94]]],
+  obliques: [[[119,125],[130,125],[139,118],[137,136],[134,154],[133,170],[135,186],[138,198],[128,197],[120,193],[119.5,172],[119.5,146]]],
+  chest: [[[101.5,83],[112,80],[126,80],[136,84],[142,95],[145,107],[142,116],[132,123],[118,127],[106,126],[101.5,123]]],
+  abs: [brr(102, 127, 117.5, 142, 3), brr(102, 145, 117.5, 160, 3), brr(102, 163, 117.5, 178, 3), [[102,181],[116,181],[117.5,186],[115,198],[109,208],[102,214]]],
+  adductors: [[[101.5,232],[108,226],[118,224],[116,240],[112,256],[108,268],[104,256],[102,244]]],
+  quads: [[[116,226],[124,216],[133,214],[136,232],[135,256],[132,280],[128,300],[123,306],[119,296],[116,276],[114,252]],
+    [[135,206],[141,214],[144.5,234],[143.5,258],[140.5,282],[136,302],[130,308],[129,296],[133,274],[136,250],[136,228]],
+    [[109,262],[116,272],[121,288],[123,304],[118,310],[110,306],[106,294],[105,278]]],
+  calves: [[[125,330],[134,330],[139,340],[140.5,356],[138,374],[134,390],[129,396],[126,380],[124.5,356]], [[117,334],[121,331],[123.5,342],[123.5,360],[122,378],[120.5,390],[118,378],[116.5,356]]]
 };
 const BBACK = {
-  traps: ['M100.5,55C106,59 112,63 118,65C126,68 132,70 137,72C130,78 122,85 116,93C110,103 105,114 100.5,125Z'],
-  rdelts: ['M137,74C148,74 156,82 157,96C157,106 155,114 152,118C147,108 142,102 136,98C132,90 132,82 137,74Z'],
-  lats: ['M109,126C116,113 125,105 135,102C138,113 138,125 136,139C133,155 126,169 117,181C113,176 111,168 110,160C110,148 109,137 109,126Z'],
-  lower: ['M101,138C104,138 106,142 107,150C109,166 110,182 110,198C107,202 104,205 101,206Z'],
-  triceps: ['M142,108C148,110 156,116 158,128C160,142 158,154 154,162C150,160 146,150 145,140C144,130 142,118 142,108Z'],
-  forearms: BARM,
-  glutes: ['M102,209C112,201 128,199 138,207C144,219 145,236 141,250C132,258 116,258 104,254C102,240 102,224 102,209Z'],
-  hams: ['M124,262C132,262 138,260 141,258C142,278 140,294 134,306C130,298 126,284 124,262Z', 'M105,262C110,262 116,262 121,262C121,282 118,296 115,306C110,296 105,280 105,262Z'],
-  calves: ['M123,322C130,318 138,324 140,340C141,354 137,366 131,372C127,360 124,340 123,322Z', 'M113,324C118,318 122,322 121,336C121,352 124,364 126,372C120,370 115,360 113,348C112,340 112,330 113,324Z']
+  traps: [[[100.5,60],[110,64],[122,70],[136,76],[142,82],[132,88],[122,96],[114,108],[108,124],[104,138],[100.5,146]]],
+  upper: [[[116,104],[124,94],[134,90],[142,92],[146,104],[143,114],[134,118],[122,118]]],
+  triceps: [[[144,112],[151,116],[157,124],[160,136],[160,150],[157,160],[150,163],[147,150],[145,132]]],
+  forearms: BFRONT.forearms,
+  rdelts: [[[139,82],[148,83],[155,89],[159,100],[160,112],[157,124],[151,128],[146,118],[141,106],[137,94]]],
+  lats: [[[108,128],[116,118],[128,118],[140,114],[141,128],[138,144],[134,160],[127,174],[118,186],[112,178],[109,162],[108,144]]],
+  lower: [[[101.5,140],[106,142],[109,156],[111,174],[113,192],[112,204],[106,210],[101.5,212]]],
+  glutes: [[[101.5,210],[110,203],[124,200],[136,202],[141,210],[145,226],[144.5,242],[140,254],[128,261],[114,262],[104,258],[101.5,240]]],
+  hams: [[[123,262],[134,262],[143,258],[143,278],[140,296],[135,312],[129,314],[125,296]], [[103.5,258],[113,264],[124,264],[124,286],[121,302],[116,316],[110,306],[106,288]]],
+  calves: [[[119,372],[128,370],[136,374],[134,396],[127,404],[121,400],[118,386]], [[126,322],[134,320],[140,330],[142,348],[140,364],[135,378],[129,380],[126,356]], [[115,326],[121,320],[126,326],[126,346],[127,366],[127,382],[121,380],[117,366],[115,348]]]
 };
-const BREG = { traps: ['Back', 'Traps', 'Trapezius', 'Upper back', 'Neck'], fdelts: ['Shoulders', 'Delts', 'Deltoids', 'Front delts', 'Side delts'], rdelts: ['Shoulders', 'Delts', 'Deltoids', 'Rear delts', 'Side delts'],
+const BKNEE = [[119,310],[128,308],[133,316],[130,326],[121,327],[116,318]];
+/** Closed curves through points (Catmull-Rom). */
+function bSmooth(p) {
+  const n = p.length, r = v => Math.round(v * 10) / 10; let d = 'M' + r(p[0][0]) + ',' + r(p[0][1]);
+  for (let i = 0; i < n; i++) {
+    const a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n], e = p[(i + 2) % n];
+    d += 'C' + r(b[0] + (c[0] - a[0]) / 6) + ',' + r(b[1] + (c[1] - a[1]) / 6) + ' ' + r(c[0] - (e[0] - b[0]) / 6) + ',' + r(c[1] - (e[1] - b[1]) / 6) + ' ' + r(c[0]) + ',' + r(c[1]);
+  }
+  return d + 'Z';
+}
+let BPATH = null; // (the curves, made once)
+function bPaths() {
+  if (BPATH) return BPATH;
+  const m = o => { const r = {}; Object.keys(o).forEach(k => { r[k] = o[k].map(bSmooth); }); return r; };
+  return (BPATH = { skin: bSmooth(BHALF.concat(BHALF.slice(1, -1).reverse().map(([x, y]) => [200 - x, y]))), knee: bSmooth(BKNEE), f: m(BFRONT), b: m(BBACK) });
+}
+const BREG = { traps: ['Back', 'Traps', 'Trapezius', 'Neck'], fdelts: ['Shoulders', 'Delts', 'Deltoids', 'Front delts', 'Side delts'], rdelts: ['Shoulders', 'Delts', 'Deltoids', 'Rear delts', 'Side delts'],
   chest: ['Chest', 'Pecs', 'Upper chest', 'Lower chest'], biceps: ['Biceps', 'Brachialis'], triceps: ['Triceps'], forearms: ['Forearms', 'Forearm', 'Grip'], abs: ['Core', 'Abs', 'Abdominals'],
-  obliques: ['Core', 'Obliques'], quads: ['Quads', 'Quadriceps', 'Legs'], adductors: ['Adductors', 'Inner thighs', 'Groin'], glutes: ['Glutes', 'Abductors', 'Hips'], hams: ['Hamstrings', 'Legs'],
-  calves: ['Calves', 'Calf', 'Tibialis'], lats: ['Back', 'Lats', 'Upper back'], lower: ['Back', 'Lower back', 'Erectors'] };
-const BLV = ['#45484f', '#27467a', '#3566b0', '#4f8de6', '#8fbcff']; // (not worked, then less → more)
+  obliques: ['Core', 'Obliques', 'Serratus'], quads: ['Quads', 'Quadriceps', 'Legs'], adductors: ['Adductors', 'Inner thighs', 'Groin'], glutes: ['Glutes', 'Abductors', 'Hips'], hams: ['Hamstrings', 'Legs'],
+  calves: ['Calves', 'Calf', 'Tibialis'], lats: ['Back', 'Lats'], upper: ['Back', 'Upper back', 'Rhomboids', 'Teres', 'Rotator cuff'], lower: ['Back', 'Lower back', 'Erectors'] };
+// the scale: a little (deep blue) → the most (near white), smooth in between
+const BSTOPS = [[0, [38, 58, 94]], [.25, [44, 90, 166]], [.5, [63, 127, 224]], [.75, [116, 169, 247]], [1, [214, 232, 255]]], BNONE = '#46484e';
+function bColor(t) {
+  if (!(t > 0)) return BNONE;
+  t = Math.min(1, t); let i = 0; while (i < BSTOPS.length - 2 && t > BSTOPS[i + 1][0]) i++;
+  const [ta, a] = BSTOPS[i], [tb, b] = BSTOPS[i + 1], f = (t - ta) / (tb - ta);
+  return 'rgb(' + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',') + ')';
+}
+const BGRAD = 'linear-gradient(90deg,' + BSTOPS.map(([t, c]) => 'rgb(' + c.join(',') + ') ' + t * 100 + '%').join(',') + ')';
 const sameMus = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 /** The parts of the figure a muscle lights. */
 const bregOf = g => Object.keys(BREG).filter(k => BREG[k].some(n => sameMus(n, g)));
@@ -1113,19 +1143,58 @@ function musSets(sets) {
   const byG = {}; sets.forEach(s => { const m = exMeta(s.ex); m.mains.forEach(g => { byG[g] = (byG[g] || 0) + 1; }); m.also.forEach(g => { byG[g] = (byG[g] || 0) + 0.5; }); });
   return byG;
 }
-/** 0 for none, else 1–4 (less → more) against the most. */
-const lvOf = (v, mx) => v > 0 ? Math.max(1, Math.min(4, Math.ceil(v / mx * 4 - 1e-9))) : 0;
-/** Each part's level: the sets of every muscle that lights it, against the most-worked part. */
+/** How much, against the most: 0 for none, else a little over 0 up to 1. */
+const bShare = (v, mx) => v > 0 && mx > 0 ? Math.max(.06, Math.min(1, v / mx)) : 0;
+/** Each part's shade: the sets of every muscle that lights it, against the most-worked part. */
 function bodyLevels(byG) {
   const v = {}; Object.keys(BREG).forEach(k => { v[k] = Object.keys(byG).filter(g => BREG[k].some(n => sameMus(n, g))).reduce((t, g) => t + byG[g], 0); });
-  const mx = Math.max(0, ...Object.values(v)), lv = {}; Object.keys(v).forEach(k => { lv[k] = lvOf(v[k], mx); });
+  const mx = Math.max(0, ...Object.values(v)), lv = {}; Object.keys(v).forEach(k => { lv[k] = bShare(v[k], mx); });
   return lv;
 }
+/** One figure: the skin, a soft glow under the worked muscles, each muscle with a sheen, the one picked outlined. */
 function bodySvg(front, lv, sel) {
-  const M = front ? BFRONT : BBACK, on = new Set(sel ? bregOf(sel) : []);
-  let half = '<path d="' + BODY + '" fill="#303237"/>';
-  Object.keys(M).forEach(k => M[k].forEach(d => { half += '<path data-reg="' + k + '" d="' + d + '" fill="' + BLV[lv[k] || 0] + '"' + (on.has(k) ? ' class="sel"' : '') + '/>'; }));
-  return '<svg viewBox="26 4 148 422" role="img" aria-label="' + (front ? 'Front' : 'Back') + '">' + half + '<g transform="translate(200,0) scale(-1,1)">' + half + '</g></svg>';
+  const P = bPaths(), M = front ? P.f : P.b, id = 'bm' + (front ? 'f' : 'b'), on = new Set(sel ? bregOf(sel) : []);
+  let glow = '', mus = '', out = '';
+  Object.keys(M).forEach(k => M[k].forEach(d => {
+    const t = lv[k] || 0, c = bColor(t);
+    glow += '<path data-gl d="' + d + '" fill="' + c + '" opacity="' + (t * .55).toFixed(2) + '"/>';
+    mus += '<path data-reg="' + k + '" d="' + d + '" fill="' + c + '"/><path d="' + d + '" fill="url(#' + id + 's)" stroke="none" pointer-events="none"/>';
+    if (on.has(k)) out += '<path class="bsel" d="' + d + '"/>';
+  }));
+  const mir = s => s + '<g transform="translate(200,0) scale(-1,1)">' + s + '</g>';
+  return '<svg viewBox="26 4 148 424" role="img" aria-label="' + (front ? 'Front' : 'Back') + '"><defs>' +
+    '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38393e"/><stop offset="1" stop-color="#2a2b2f"/></linearGradient>' +
+    '<radialGradient id="' + id + 's" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".55" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>' +
+    '<filter id="' + id + 'g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>' +
+    '<path d="' + P.skin + '" fill="url(#' + id + 'k)" stroke="#46474c" stroke-width=".7"/>' +
+    '<g filter="url(#' + id + 'g)" pointer-events="none">' + mir(glow) + '</g>' +
+    '<g stroke="#1c1d20" stroke-width=".7" stroke-linejoin="round">' + mir((front ? '<path d="' + P.knee + '" fill="#3a3b40" pointer-events="none"/>' : '') + mus) + '</g>' +
+    (out ? '<g pointer-events="none">' + mir(out) + '</g>' : '') + '</svg>';
+}
+/** Before the figure is drawn again: its colors and the muscle rows as they are. */
+function bodySnap() {
+  const q = s => [...document.querySelectorAll(s)];
+  return { f: q('#bmap [data-reg]').map(el => el.getAttribute('fill')), g: q('#bmap [data-gl]').map(el => [el.getAttribute('fill'), el.getAttribute('opacity')]),
+    r: Object.fromEntries(q('button.bar[data-mus]').map(b => { const i = b.querySelector('i'); return [b.dataset.mus, [i.style.width, i.style.background]]; })) };
+}
+let BSLIDE = 0; // (the stretch moved: the new figures come in from that side)
+/** After: every color goes from what it was to what it is, the rows' bars grow or shrink to theirs, and after a swipe the
+ * figures slide in. */
+function bodyFade(s) {
+  const P = [...document.querySelectorAll('#bmap [data-reg]')], G = [...document.querySelectorAll('#bmap [data-gl]')], back = [];
+  if (s && P.length === s.f.length) P.forEach((el, i) => { if (s.f[i] !== el.getAttribute('fill')) { el.style.transition = 'none'; el.style.fill = s.f[i]; back.push(() => { el.style.transition = ''; el.style.fill = ''; }); } });
+  if (s && G.length === s.g.length) G.forEach((el, i) => { const [f, o] = s.g[i]; if (f !== el.getAttribute('fill') || o !== el.getAttribute('opacity')) { el.style.transition = 'none'; el.style.fill = f; el.style.opacity = o; back.push(() => { el.style.transition = ''; el.style.fill = ''; el.style.opacity = ''; }); } });
+  if (s) document.querySelectorAll('button.bar[data-mus]').forEach(b => {
+    const i = b.querySelector('i'), w = i.style.width, c = i.style.background, o = s.r[b.dataset.mus] || ['0%', c];
+    if (o[0] === w && o[1] === c) return;
+    i.style.transition = 'none'; i.style.width = o[0]; i.style.background = o[1]; back.push(() => { i.style.transition = ''; i.style.width = w; i.style.background = c; });
+  });
+  const figs = BSLIDE ? [...document.querySelectorAll('#bmap svg')] : [];
+  figs.forEach(f => { f.style.transition = 'none'; f.style.transform = 'translateX(' + BSLIDE * 22 + 'px)'; f.style.opacity = '.5'; back.push(() => { f.style.transition = ''; f.style.transform = ''; f.style.opacity = ''; }); });
+  BSLIDE = 0;
+  if (!back.length) return;
+  if (P[0]) getComputedStyle(P[0]).fill; void document.body.offsetWidth; // (so the old colors are drawn first)
+  requestAnimationFrame(() => back.forEach(f => f()));
 }
 /** A part tapped: the muscle it stands for (the one you worked most there, or its usual name). */
 function musForReg(k) {
@@ -1197,9 +1266,9 @@ function statsMuscles({ P, sets }) {
   const byG = musSets(sets), lv = bodyLevels(byG), gs = Object.keys(byG).sort((a, b) => byG[b] - byG[a]), gmax = Math.max(1, ...Object.values(byG));
   let h = periodCtl(P);
   h += '<div class="bmap" id="bmap" data-pswipe><div><span>Front</span>' + bodySvg(true, lv, MUSSEL) + '</div><div><span>Back</span>' + bodySvg(false, lv, MUSSEL) + '</div>' +
-    '<div class="blegend"><span>Less</span>' + BLV.slice(1).map(c => '<i style="background:' + c + '"></i>').join('') + '<span>More</span></div></div>';
+    '<div class="blegend"><span>Less</span><i style="background:' + BGRAD + '"></i><span>More</span></div></div>';
   h += MUSSEL ? musDetail(MUSSEL, P, sets, byG) : '<p class="muted hint" style="text-align:center;margin-top:10px;font-size:13px">' + (sets.length ? 'Tap a muscle to see what worked it.' : 'No sets in this stretch.') + '</p>';
-  h += '<h2>Sets per muscle</h2>' + (gs.length ? '<div class="bars">' + gs.map(g => '<button class="bar' + (MUSSEL && sameMus(MUSSEL, g) ? ' on' : '') + '" data-mus="' + esc(g) + '"><span>' + esc(g) + '</span><i style="width:' + (byG[g] / gmax * 100) + '%;background:' + BLV[lvOf(byG[g], gmax)] + '"></i><span>' + halfN(byG[g]) + '</span></button>').join('') + '</div>' +
+  h += '<h2>Sets per muscle</h2>' + (gs.length ? '<div class="bars">' + gs.map(g => '<button class="bar' + (MUSSEL && sameMus(MUSSEL, g) ? ' on' : '') + '" data-mus="' + esc(g) + '"><span>' + esc(g) + '</span><i style="width:' + (byG[g] / gmax * 100) + '%;background:' + bColor(bShare(byG[g], gmax)) + '"></i><span>' + halfN(byG[g]) + '</span></button>').join('') + '</div>' +
     '<p class="muted hint" style="margin-top:6px;font-size:13px">Each main muscle counts a set; the others an exercise also works, half. Set what each exercise works in Exercises → Edit.</p>'
     : '<p class="muted hint">Nothing yet. Set the muscles each exercise works in Exercises → Edit.</p>');
   return h;
@@ -1324,6 +1393,7 @@ document.addEventListener('pointermove', e => {
   }
   let x = dx; if (x < 0 && STATR.off >= 0) x = x / 3; // (nothing after this week: a little give)
   PS.x = x; if (PS.trk) PS.trk.style.transform = 'translateX(calc(-100% + ' + x + 'px))';
+  else document.querySelectorAll('#bmap svg').forEach(f => { f.style.transition = 'none'; f.style.transform = 'translateX(' + x * .35 + 'px)'; f.style.opacity = String(1 - Math.min(.5, Math.abs(x) / PS.w)); });
   const lab = document.querySelector('.period[data-pswipe] b'); if (lab) lab.style.opacity = String(1 - Math.min(.6, Math.abs(x) / PS.w));
   PS.last.push([e.clientX, e.timeStamp]); if (PS.last.length > 5) PS.last.shift();
 });
@@ -1341,7 +1411,7 @@ document.addEventListener('pointerup', pswipeEnd); document.addEventListener('po
 function statStep(dir) {
   const trk = $('ctrk'), lab = document.querySelector('.period[data-pswipe] b');
   if (dir > 0 && STATR.off >= 0) dir = 0;
-  if (!trk) { if (dir) { STATR.off += dir; redraw(); const l = document.querySelector('.period[data-pswipe] b'); if (l) l.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160 }); } else if (lab) lab.style.opacity = ''; return; }
+  if (!trk) { document.querySelectorAll('#bmap svg').forEach(f => { f.style.transition = ''; f.style.transform = ''; f.style.opacity = ''; }); if (dir) { BSLIDE = dir; STATR.off += dir; redraw(); const l = document.querySelector('.period[data-pswipe] b'); if (l) l.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160 }); } else if (lab) lab.style.opacity = ''; return; }
   trk.style.transition = SNAP; trk.style.transform = 'translateX(' + (-100 - 100 * dir) + '%)';
   if (!dir) { if (lab) lab.style.opacity = ''; return; }
   PSBUSY = true;
