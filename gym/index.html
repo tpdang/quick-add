@@ -16,7 +16,7 @@
 <style>
   :root { color-scheme: dark; --font:'Archivo', -apple-system, system-ui, sans-serif; --bg:#1d2023; --card:#272b2f; --card2:#202427; --sunk:#17191c; --chip:#33383d; --line:#363b40;
           --text:#ece8e0; --muted:#a6abaf; --dim:#91979c; --ph:#878d92; --blue:#ece8e0; --onblue:#1d2023; --red:#e25b46; --green:#4faa64; --gbg:#22302a; --yellow:#e6bc3c; --pr:#e6bc3c;
-          --purple:#7ea6ec; --teal:#cfd3d6; --sel:rgba(236,232,224,.18); --rc:10px; --rs:6px; }
+          --purple:#7ea6ec; --teal:#cfd3d6; --sel:rgba(236,232,224,.18); --rc:10px; --rs:6px; --wide:100%; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg);
@@ -392,7 +392,7 @@
   .prl { background: #3a2f12; border-radius: 16px; padding: 10px 14px; margin-top: 12px; }
   .prl div { padding: 4px 0; font-size: 15px; } .prl b { color: var(--yellow); }
   /* ================= IRON (v1.7.7) =================
-     Cast-iron grey, bone text, Archivo (titles and numbers in its widest cut, like the numbers stamped into a plate).
+     Cast-iron grey, bone text, Archivo at its normal width (the wide cut read as squashed; --wide sets it).
      Colour only ever means a state, from the competition plate colours: green done, red failure/delete, yellow PR,
      blue drop set; buttons are bone. No gradients, glows or glass; small corners; hairlines; drawn icons, never emoji.
      The workout screen shows the next set; numbers sit in columns. A routine can wear a plate colour. */
@@ -405,7 +405,7 @@
   :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   button:active { opacity: .75; }
   .stamp, h1, .wname, .rmain b, .wstats b, .stat b, .hlc b, .set input, .set .sn, .week .d span, .rest .t, .period b, .recs td b, .bar span:last-child, .gain .d, .exname, .big,
-  .hrow .hc b, .streak b { font-stretch: 125%; font-variant-numeric: tabular-nums; }
+  .hrow .hc b, .streak b { font-stretch: var(--wide); font-variant-numeric: tabular-nums; }
 
   /* type: sentence case, weight and size carry the levels (no spaced-out capitals) */
   h1 { font-size: 27px; font-weight: 800; letter-spacing: -.01em; }
@@ -627,7 +627,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's (for your calendars)
-const VERSION = 'v1.7.7'; // the same number as QuickCal's
+const VERSION = 'v1.7.8'; // the same number as QuickCal's
 const UNIT = 'lb';
 const $ = id => document.getElementById(id);
 const store = {
